@@ -127,13 +127,13 @@
   const isChar = k => typeof k === 'string' && Object.hasOwn(CHARS, k);
   function hero(o, i, n) {
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = CHARS[char], hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * 45 : 0, y: n > 1 ? Math.sin(i / n * TAU) * 45 : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, revived: false,
+    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, revived: false,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], box: 0 };
   }
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, players = list.map((q, i) => hero(q, i, n));
     const S = {
-      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.5 * (n - 1), bossMul: 1 + 1.4 * (n - 1), gold: 0,
+      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.5 * (n - 1), bossMul: 1 + 1.4 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: 1 + 0.02 * Math.max(0, n - 4), gold: 0,
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, later: [],
       players, live: players, p: players[0], enemies: [], shots: [], eshots: [], gems: [], events: [], grid: new Map(),
     };
@@ -185,7 +185,7 @@
   function spawn(S, type, x, y) {
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
     const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul : d.hp * ramp(S, S.D.hp) * S.tough * (1 + S.t / 60 * 0.45 + late(S) * 0.5);
-    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.12), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
+    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.12) * S.pain, vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
     S.enemies.push(e); return e;
   }
 
@@ -456,7 +456,7 @@
     }
     stepShots(S);
     for (let i = 0; i < S.later.length && i < 40; i++) { const [p, x, y, r, dmg, o] = S.later[i]; blast(S, p, x, y, r, dmg, o); } // nổ phụ để cuối bước, tránh gọi lồng nhau
-    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * ramp(S, S.D.dmg)); s.life = 0; } }
+    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * ramp(S, S.D.dmg) * S.pain); s.life = 0; } }
     S.eshots = S.eshots.filter(s => s.life > 0);
     for (const g of S.gems) {
       const p = nearest(S, g.x, g.y), dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy) || 1;

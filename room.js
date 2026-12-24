@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 globalThis.Rooms = function ({ every, maxQueue = 262144 }) {
-const Sim = globalThis.Sim, MAX_P = 4, MAX_ROOMS = 8, PICK_S = 20, NAMES = Object.keys(Sim.WEAPONS), TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'];
+const Sim = globalThis.Sim, MAX_P = 10, MAX_ROOMS = 8, NAMES = Object.keys(Sim.WEAPONS), TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'];
 const rooms = new Map(), clients = new Set(); let nextRoom = 1;
 const stop = R => { if (R.timer) R.timer(); R.timer = null; };
 const send = (c, o) => { c.tx(JSON.stringify(o)); };
@@ -33,12 +33,12 @@ function loop(R) {
   while (R.acc >= Sim.DT) { R.acc -= Sim.DT; Sim.step(S); }
   flush(R);
   if (S.mode === 'levelup') {
-    if (!R.pickBy) R.pickBy = now + PICK_S * 1000;
+    if (!R.pickBy) R.pickBy = now + pickS(R) * 1000;
     if (now > R.pickBy) { for (const p of S.players) if (p.choices.length) Sim.choose(S, 0, p.id); flush(R); }
   }
   if (S.mode !== 'levelup') R.pickBy = 0;
   const over = S.mode === 'win' || S.mode === 'dead';
-  if (over || now - (R.sent || 0) >= 48) { R.sent = now; R.members.forEach(c => { if (c.queued() < maxQueue) snap(R, c); }); } // máy nào nhận không kịp thì bỏ bớt khung
+  if (over || now - (R.sent || 0) >= (R.members.length > 4 ? 80 : 48)) { R.sent = now; R.members.forEach(c => { if (c.queued() < maxQueue) snap(R, c); }); } // máy nào nhận không kịp thì bỏ bớt khung
   if (over) {
     stop(R); all(R, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold), bossGold: S.bossGold || 0, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened });
     R.S = null; R.members.forEach(c => { c.pid = null; }); sendRoom(R); sendRooms();
@@ -46,23 +46,25 @@ function loop(R) {
 }
 function flush(R) { // chuyển sự kiện vào hàng chờ từng người; thẻ lên cấp gửi ngay
   const S = R.S; if (!S.events.length) return; let level = false;
-  for (const e of S.events) { if (e.k === 'level') { level = true; continue; } for (const c of R.members) if (c.ev.length < 90 || !['hit', 'die'].includes(e.k)) c.ev.push(e); }
-  S.events.length = 0; if (level) { R.pickBy = R.pickBy || performance.now() + PICK_S * 1000; deal(R); }
+  for (const e of S.events) { if (e.k === 'level') { level = true; continue; } for (const k in e) if (typeof e[k] === 'number') e[k] = z2(e[k]); for (const c of R.members) if (c.ev.length < 90 || !['hit', 'die'].includes(e.k)) c.ev.push(e); }
+  S.events.length = 0; if (level) { R.pickBy = R.pickBy || performance.now() + pickS(R) * 1000; deal(R); }
 }
 function deal(R) {
   const S = R.S, wait = S.players.filter(p => p.choices.length && !p.gone).map(p => R.names[p.id]), left = Math.max(0, Math.ceil((R.pickBy - performance.now()) / 1000));
   R.members.forEach(c => { const p = S.players[c.pid]; send(c, { t: 'lv', level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), wait, left }); });
 }
 const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo }])), ps: p.passives });
+const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {
   const S = R.S, me = S.players[c.pid], far = c.view + 120, near = o => Math.abs(o.x - me.x) < far && Math.abs(o.y - me.y) < far;
   const B = S.boss && !S.boss.dead ? S.boss : null;
   send(c, { t: 's', T: z2(S.t), m: S.mode, k: S.kills, g: z(S.gold), L: [S.p.level, S.p.xp, S.p.next], me: gear(me), B: B && [z(B.hp), z(B.maxHp)], ev: c.ev.filter(e => e.x === undefined || near(e)),
     P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, z2(Math.max(0, p.inv)), +p.dead, z2(p.rev), p.shield]),
-    E: S.enemies.filter(near).map(e => [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st, z2(e.tm), +(e.flash > 0), z2(Math.max(0, e.stun)), z2(e.ax || 0), z2(e.ay || 0), +(e.slow > 0 && e.slowBy >= 0.5) + 2 * (e.burn > 0)]),
+    // cờ: 0-3 trạng thái, 4 vừa trúng đòn, 8 choáng, 16 băng, 32 cháy; hướng lao chỉ gửi khi đang lấy đà
+    E: S.enemies.filter(near).map(e => { const a = [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0)]; if (e.st === 1 && e.ax) a.push(z2(e.ax), z2(e.ay)); return a; }),
     // đạn bay vòng cung (phao, ngua) gửi điểm đáp; loại còn lại gửi vận tốc và thời gian còn lại
-    S: S.shots.filter(near).map(s => { const lob = s.u !== undefined; return [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo, +!!s.small, s.p.id, z2(lob ? s.u : s.life), z(lob ? s.tx : s.vx), z(lob ? s.ty : s.vy), z(s.z || 0), z(s.sx || 0)]; }),
+    S: S.shots.filter(near).map(s => { const lob = s.u !== undefined; const a = [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo + 2 * !!s.small, s.p.id, z2(lob ? s.u : s.life), z(lob ? s.tx : s.vx), z(lob ? s.ty : s.vy)]; if (lob) a.push(z(s.z || 0), z(s.sx || 0)); return a; }),
     H: S.eshots.filter(near).map(s => [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
   c.ev = [];
 }
@@ -70,7 +72,7 @@ function snap(R, c) {
 const ACT = {
   hi(c, m) { c.name = cleanName(m.name); c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) sendRoom(c.room); else sendRooms(c); },
   new(c, m) { if (c.room) return; if (rooms.size >= MAX_ROOMS) return send(c, { t: 'err', m: 'Đã hết chỗ mở phòng, hãy vào phòng có sẵn.' }); const R = { id: nextRoom++, members: [c], diff: int(m.diff, 4), S: null }; rooms.set(R.id, R); c.room = R; sendRoom(R); sendRooms(); },
-  join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.S || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : R.S ? 'Phòng đang đánh, chờ hết trận nhé.' : 'Phòng đã đủ 4 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },
+  join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.S || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : R.S ? 'Phòng đang đánh, chờ hết trận nhé.' : 'Phòng đã đủ 10 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },
   leave(c) { quit(c); sendRooms(c); },
   diff(c, m) { const R = c.room; if (R && !R.S && R.members[0] === c) { R.diff = int(m.d, 4); sendRoom(R); sendRooms(); } },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },

@@ -23,7 +23,7 @@ function assert(c, m) { if (!c) throw Error('SAI: ' + m); }
 const seeds = Array.from({ length: N }, (_, i) => i + 1);
 
 if (kind === 'tuong') { const [i, n] = (process.argv[7] || '0/1').split('/').map(Number); Object.keys(Sim.CHARS).filter((_, j) => j % n === i).forEach(c => report(c.padEnd(11), seeds.map(s => play(s, { diff: DF, up, char: c })))); }
-else if (kind.startsWith('nhom')) { const K = +kind[4], all = Object.keys(Sim.CHARS); report(`${kind} trận ${DF + 1} đồ ${UP}`, seeds.map(s => play(s, { diff: DF, players: Array.from({ length: K }, (_, i) => ({ up, char: all[(s * 5 + i * 7) % all.length] })) }))); }
+else if (kind.startsWith('nhom')) { const K = +kind.slice(4), all = Object.keys(Sim.CHARS); report(`${kind} trận ${DF + 1} đồ ${UP}`, seeds.map(s => play(s, { diff: DF, players: Array.from({ length: K }, (_, i) => ({ up, char: all[(s * 5 + i * 7) % all.length] })) }))); }
 else if (kind === 'luat') {
   const W = Object.keys(Sim.WEAPONS), P = Object.keys(Sim.PASSIVES), evo = S => S.choices.filter(c => c.kind === 'evo');
   for (const k of W) { const d = Sim.WEAPONS[k]; for (const f of ['dmg', 'cd', 'n', 'r', 'desc']) assert(d[f].length === 6, k + '.' + f + ' đủ 6 cấp'); assert(Sim.EVOS[k] && P.includes(Sim.EVOS[k].need), k + ' thiếu tiến hóa'); }

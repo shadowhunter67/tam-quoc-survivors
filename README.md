@@ -9,7 +9,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 - Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
 - 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay.
 
-## Chơi nhóm (tối đa 4 người)
+## Chơi nhóm (tối đa 10 người)
 
 1. Một người bấm **Chơi nhóm**, **Tạo phòng mới**, rồi **Chép link mời** gửi cho bạn bè.
 2. Người nhận mở link, bấm **Vào phòng**.
