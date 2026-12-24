@@ -1,7 +1,8 @@
 // Luật chơi thuần: không đụng DOM, chạy được cả trong trình duyệt lẫn Node (xem test-sim.js).
 (function (root) {
   'use strict';
-  const DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_W = 6, MAX_PAS = 6, TAU = Math.PI * 2;
+  if (!root.TuyetKy && typeof require === 'function') require('./tuyet-ky.js');
+  const TK = root.TuyetKy, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_W = 6, MAX_PAS = 6, TAU = Math.PI * 2;
 
   // ---- tướng: mỗi người một kỹ năng khởi đầu (w) và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
@@ -20,61 +21,64 @@
     truonglieu: { name: 'Trương Liêu', side: 'nguy', w: 'thuong', buff: 'Đột kích', desc: 'Mọi kỹ năng ra đòn nhanh hơn 14%', haste: 0.14 },
     dienvi: { name: 'Điển Vi', side: 'nguy', w: 'phi', buff: 'Cổ chi Ác Lai', desc: 'Máu càng ít đánh càng đau, tối đa +60%', rage: 0.6 },
     huachu: { name: 'Hứa Chử', side: 'nguy', w: 'khien', buff: 'Hổ si', desc: 'Máu tối đa +50', hp: 50 },
-    tumay: { name: 'Tư Mã Ý', side: 'nguy', w: 'set', buff: 'Ẩn nhẫn', desc: 'Mỗi phút trôi qua sát thương +9%', patient: 0.09 },
-    quachgia: { name: 'Quách Gia', side: 'nguy', w: 'bang', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 45% tăng thêm một bậc', upbox: 0.45 },
+    tumay: { name: 'Tư Mã Ý', side: 'nguy', w: 'set', buff: 'Ẩn nhẫn', desc: 'Mỗi phút trôi qua sát thương +14%', patient: 0.14 },
+    quachgia: { name: 'Quách Gia', side: 'nguy', w: 'bang', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 55% tăng thêm một bậc', upbox: 0.55 },
     tonsach: { name: 'Tôn Sách', side: 'ngo', w: 'thuong', buff: 'Tiểu Bá Vương', desc: 'Tầm và cỡ mọi kỹ năng +16%', area: 0.16 },
     tonquyen: { name: 'Tôn Quyền', side: 'ngo', w: 'khien', buff: 'Chế hành', desc: 'Thêm 3 lần đổi thẻ mỗi ván', rerolls: 3 },
     chudu: { name: 'Chu Du', side: 'ngo', w: 'hoa', buff: 'Hỏa công Xích Bích', desc: 'Mọi đòn đánh trực tiếp đều đốt cháy quân địch trong 3 giây', burn: 1 },
-    lucton: { name: 'Lục Tốn', side: 'ngo', w: 'hoa', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 10% phát nổ', boom: 0.1 },
+    lucton: { name: 'Lục Tốn', side: 'ngo', w: 'hoa', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 14% phát nổ', boom: 0.14 },
     camninh: { name: 'Cam Ninh', side: 'ngo', w: 'phi', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%', loot: 0.6 },
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', w: 'no', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
-    lubo: { name: 'Lữ Bố', side: 'quan', w: 'dao', buff: 'Vô song', desc: 'Sát thương +28% nhưng chịu đòn đau hơn 15%', dmg: 0.28, frail: 0.15 },
-    dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', w: 'gio', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 28%', charm: 0.28 },
+    lubo: { name: 'Lữ Bố', side: 'quan', w: 'dao', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
+    dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', w: 'gio', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 32%', charm: 0.32 },
     dongtrac: { name: 'Đổng Trác', side: 'quan', w: 'doc', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người được giảm 3 sát thương', armor: 3 },
     vienthieu: { name: 'Viên Thiệu', side: 'quan', w: 'no', buff: 'Loạn tiễn', desc: 'Cứ 3,5 giây bắn 8 mũi tên ra xung quanh', volley: 3.5 },
-    truonggiac: { name: 'Trương Giác', side: 'quan', w: 'set', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,6 giây một tia sét tự giáng xuống quân địch', storm: 1.6 },
+    truonggiac: { name: 'Trương Giác', side: 'quan', w: 'set', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,3 giây một tia sét tự giáng xuống quân địch', storm: 1.3 },
     hoada: { name: 'Hoa Đà', side: 'quan', w: 'doc', buff: 'Thanh nang thư', desc: 'Gục lần đầu thì tự đứng dậy với nửa máu', revive: 1 },
   };
+  for (const c in CHARS) CHARS[c].w = 'k_' + c; // kỹ năng khởi đầu là tuyệt kỹ riêng (tuyet-ky.js); w ghi ở bảng trên chỉ là loại gần giống nhất
   const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng' };
 
   // ---- kỹ năng: số liệu từng cấp. n = số phát/mục tiêu, r = cỡ hoặc tầm ----
   const WEAPONS = {
-    thuong: { name: 'Long Đảm Thương', dmg: [18, 22, 26, 31, 36, 44], cd: [1.4, 1.3, 1.25, 1.15, 1.1, 1], n: [1, 2, 2, 3, 3, 4], r: [22, 22, 26, 26, 30, 34], desc: ['Phóng thương vào quân gần nhất, xuyên mọi thứ trên đường', 'Phóng hai mũi', 'Mạnh hơn, mũi to hơn', 'Phóng ba mũi', 'Mạnh hơn, nhanh hơn', 'Phóng bốn mũi'] },
+    thuong: { name: 'Long Đảm Thương', dmg: [16, 19, 22, 26, 31, 37], cd: [1.4, 1.3, 1.25, 1.15, 1.1, 1], n: [1, 2, 2, 3, 3, 4], r: [22, 22, 26, 26, 30, 34], desc: ['Phóng thương vào quân gần nhất, xuyên mọi thứ trên đường', 'Phóng hai mũi', 'Mạnh hơn, mũi to hơn', 'Phóng ba mũi', 'Mạnh hơn, nhanh hơn', 'Phóng bốn mũi'] },
     phao: { name: 'Phích Lịch Xa', dmg: [36, 44, 50, 58, 64, 74], cd: [1.9, 1.8, 1.7, 1.6, 1.5, 1.4], n: [1, 1, 2, 2, 3, 3], r: [62, 72, 72, 84, 84, 100], desc: ['Máy bắn đá nã vào quân gần nhất, nổ lan', 'Vụ nổ rộng hơn', 'Bắn hai tảng mỗi lượt', 'Nổ rộng hơn, hồi nhanh hơn', 'Bắn ba tảng mỗi lượt', 'Vụ nổ khổng lồ'] },
     ngua: { name: 'Thiết Kỵ', dmg: [22, 26, 30, 36, 42, 52], cd: [2.6, 2.5, 2.4, 2.2, 2, 1.8], n: [3, 4, 5, 6, 7, 8], r: [46, 46, 52, 52, 58, 66], desc: ['Ngựa chiến nhảy vào chỗ đông địch, giẫm nát nơi đáp xuống', 'Nhảy bốn bước', 'Nhảy năm bước, giẫm rộng hơn', 'Nhảy sáu bước', 'Nhảy bảy bước, mạnh hơn', 'Nhảy tám bước'] },
     dao: { name: 'Thanh Long Đao', dmg: [26, 32, 38, 46, 54, 66], cd: [1.25, 1.2, 1.1, 1.05, 1, 0.9], n: [1, 1, 1, 2, 2, 2], r: [105, 115, 125, 130, 140, 155], desc: ['Vung đao quét một vòng cung rộng trước mặt', 'Đao dài hơn', 'Mạnh hơn, nhanh hơn', 'Chém thêm một nhát sau lưng', 'Đao dài hơn', 'Quét cực rộng, cực mạnh'] },
-    no: { name: 'Gia Cát Liên Nỗ', dmg: [11, 13, 15, 17, 20, 24], cd: [0.85, 0.8, 0.72, 0.66, 0.6, 0.52], n: [2, 2, 3, 3, 4, 5], r: [9, 9, 9, 10, 10, 11], desc: ['Bắn liền hai mũi tên vào những quân gần nhất', 'Mạnh hơn, nhanh hơn', 'Bắn ba mũi', 'Mạnh hơn, nhanh hơn', 'Bắn bốn mũi', 'Bắn năm mũi liên tục'] },
-    hoa: { name: 'Hỏa Kế', dmg: [9, 11, 13, 16, 19, 24], cd: [2.6, 2.5, 2.3, 2.2, 2, 1.8], n: [1, 1, 2, 2, 3, 3], r: [58, 66, 66, 76, 76, 90], desc: ['Đốt một đám lửa dưới chân địch, cháy liên tục 3 giây', 'Đám lửa rộng hơn', 'Đốt hai đám', 'Đám lửa rộng hơn', 'Đốt ba đám', 'Biển lửa'] },
-    set: { name: 'Lôi Công Trợ Uy', dmg: [30, 36, 42, 48, 56, 68], cd: [1.8, 1.7, 1.6, 1.5, 1.4, 1.2], n: [2, 2, 3, 3, 4, 5], r: [130, 130, 140, 140, 150, 160], desc: ['Sét đánh một quân rồi lan sang quân kế bên', 'Mạnh hơn', 'Lan qua ba quân', 'Mạnh hơn, nhanh hơn', 'Lan qua bốn quân', 'Lan qua năm quân'] },
-    bang: { name: 'Hàn Băng Trận', dmg: [16, 20, 24, 29, 35, 44], cd: [3, 2.9, 2.7, 2.5, 2.3, 2], n: [1, 1, 1, 1, 1, 1], r: [120, 130, 145, 155, 170, 190], desc: ['Tỏa khí lạnh quanh người, làm chậm nửa tốc độ 2,5 giây', 'Rộng hơn', 'Rộng hơn, mạnh hơn', 'Rộng hơn, nhanh hơn', 'Rộng hơn, mạnh hơn', 'Băng giá phủ kín'] },
-    batquai: { name: 'Bát Quái Trận', dmg: [13, 15, 18, 21, 25, 30], cd: [1, 1, 1, 1, 1, 1], n: [2, 3, 3, 4, 4, 5], r: [82, 86, 92, 96, 102, 110], desc: ['Hai bát quái bay vòng quanh người, chạm ai đánh người đó', 'Ba bát quái', 'Vòng rộng hơn, mạnh hơn', 'Bốn bát quái', 'Mạnh hơn', 'Năm bát quái'] },
-    phi: { name: 'Phi Kích', dmg: [17, 20, 24, 28, 33, 40], cd: [1.7, 1.6, 1.5, 1.4, 1.3, 1.15], n: [1, 1, 2, 2, 3, 3], r: [20, 24, 24, 28, 28, 32], desc: ['Ném kích đi rồi bay về tay, đánh hai lượt', 'Lưỡi kích to hơn', 'Ném hai kích', 'Lưỡi kích to hơn', 'Ném ba kích', 'Mạnh hơn, nhanh hơn'] },
-    thet: { name: 'Sư Tử Hống', dmg: [20, 25, 30, 36, 43, 52], cd: [2.4, 2.3, 2.2, 2, 1.9, 1.7], n: [1, 1, 1, 1, 1, 1], r: [135, 145, 160, 170, 185, 205], desc: ['Quát vang trước mặt, hất văng quân địch', 'Vang xa hơn', 'Vang xa hơn, mạnh hơn', 'Vang xa hơn, nhanh hơn', 'Vang xa hơn, mạnh hơn', 'Chấn động cả chiến trường'] },
-    doc: { name: 'Độc Vụ', dmg: [6, 7, 9, 11, 13, 16], cd: [0.5, 0.5, 0.48, 0.46, 0.44, 0.4], n: [1, 1, 1, 1, 1, 1], r: [72, 80, 88, 96, 106, 118], desc: ['Sương độc bao quanh người, ăn mòn quân đứng trong đó', 'Rộng hơn', 'Rộng hơn, độc hơn', 'Rộng hơn', 'Rộng hơn, độc hơn', 'Sương độc dày đặc'] },
-    gio: { name: 'Đông Phong', dmg: [10, 12, 14, 17, 20, 25], cd: [2.8, 2.6, 2.5, 2.3, 2.1, 1.9], n: [1, 1, 2, 2, 2, 3], r: [38, 44, 44, 50, 56, 60], desc: ['Thả lốc xoáy trôi chậm, cuốn và cứa quân địch liên tục', 'Lốc to hơn', 'Hai lốc xoáy', 'Lốc to hơn', 'Lốc to hơn, mạnh hơn', 'Ba lốc xoáy'] },
-    khien: { name: 'Thiết Giáp Thuẫn', dmg: [40, 50, 62, 76, 92, 115], cd: [7, 6.5, 6, 5.4, 4.8, 4], n: [1, 1, 1, 1, 1, 1], r: [110, 118, 126, 136, 148, 165], desc: ['Khiên chặn trọn một đòn rồi nổ ra xung quanh, sau đó hồi lại', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Khiên gần như luôn sẵn sàng'] },
+    no: { name: 'Gia Cát Liên Nỗ', dmg: [10, 11, 13, 15, 18, 21], cd: [0.85, 0.8, 0.72, 0.66, 0.6, 0.52], n: [2, 2, 3, 3, 4, 5], r: [9, 9, 9, 10, 10, 11], desc: ['Bắn liền hai mũi tên vào những quân gần nhất', 'Mạnh hơn, nhanh hơn', 'Bắn ba mũi', 'Mạnh hơn, nhanh hơn', 'Bắn bốn mũi', 'Bắn năm mũi liên tục'] },
+    hoa: { name: 'Hỏa Kế', dmg: [7, 8, 10, 11, 13, 16], cd: [2.6, 2.5, 2.3, 2.2, 2, 1.8], n: [1, 1, 2, 2, 3, 3], r: [58, 66, 66, 76, 76, 90], desc: ['Đốt một đám lửa dưới chân địch, cháy liên tục 3 giây', 'Đám lửa rộng hơn', 'Đốt hai đám', 'Đám lửa rộng hơn', 'Đốt ba đám', 'Biển lửa'] },
+    set: { name: 'Lôi Công Trợ Uy', dmg: [50, 60, 71, 82, 95, 113], cd: [1.5, 1.45, 1.35, 1.25, 1.15, 1], n: [3, 3, 4, 5, 6, 7], r: [130, 130, 140, 140, 150, 160], desc: ['Sét đánh một quân rồi lan sang hai quân kế bên', 'Mạnh hơn', 'Đánh bốn quân', 'Đánh năm quân, nhanh hơn', 'Đánh sáu quân', 'Đánh bảy quân'] },
+    bang: { name: 'Hàn Băng Trận', dmg: [16, 22, 29, 36, 44, 55], cd: [3, 2.9, 2.7, 2.5, 2.3, 2], n: [1, 1, 1, 1, 1, 1], r: [120, 130, 145, 155, 170, 190], desc: ['Tỏa khí lạnh quanh người, làm chậm nửa tốc độ 2,5 giây', 'Rộng hơn', 'Rộng hơn, mạnh hơn', 'Rộng hơn, nhanh hơn', 'Rộng hơn, mạnh hơn', 'Băng giá phủ kín'] },
+    batquai: { name: 'Bát Quái Trận', dmg: [18, 21, 26, 30, 35, 43], cd: [1, 1, 1, 1, 1, 1], n: [2, 3, 3, 4, 4, 5], r: [82, 86, 92, 96, 102, 110], desc: ['Hai bát quái bay vòng quanh người, chạm ai đánh người đó', 'Ba bát quái', 'Vòng rộng hơn, mạnh hơn', 'Bốn bát quái', 'Mạnh hơn', 'Năm bát quái'] },
+    phi: { name: 'Phi Kích', dmg: [15, 17, 20, 24, 28, 34], cd: [1.7, 1.6, 1.5, 1.4, 1.3, 1.15], n: [1, 1, 2, 2, 3, 3], r: [20, 24, 24, 28, 28, 32], desc: ['Ném kích đi rồi bay về tay, đánh hai lượt', 'Lưỡi kích to hơn', 'Ném hai kích', 'Lưỡi kích to hơn', 'Ném ba kích', 'Mạnh hơn, nhanh hơn'] },
+    thet: { name: 'Sư Tử Hống', dmg: [24, 30, 36, 43, 51, 62], cd: [2.4, 2.3, 2.2, 2, 1.9, 1.7], n: [1, 1, 1, 1, 1, 1], r: [135, 145, 160, 170, 185, 205], desc: ['Quát vang trước mặt, hất văng quân địch', 'Vang xa hơn', 'Vang xa hơn, mạnh hơn', 'Vang xa hơn, nhanh hơn', 'Vang xa hơn, mạnh hơn', 'Chấn động cả chiến trường'] },
+    doc: { name: 'Độc Vụ', dmg: [8, 10, 12, 15, 18, 22], cd: [0.5, 0.5, 0.48, 0.46, 0.44, 0.4], n: [1, 1, 1, 1, 1, 1], r: [72, 80, 88, 96, 106, 118], desc: ['Sương độc bao quanh người, ăn mòn quân đứng trong đó', 'Rộng hơn', 'Rộng hơn, độc hơn', 'Rộng hơn', 'Rộng hơn, độc hơn', 'Sương độc dày đặc'] },
+    gio: { name: 'Đông Phong', dmg: [11, 14, 16, 19, 23, 28], cd: [2.8, 2.6, 2.5, 2.3, 2.1, 1.9], n: [1, 1, 2, 2, 2, 3], r: [38, 44, 44, 50, 56, 60], desc: ['Thả lốc xoáy trôi chậm, cuốn và cứa quân địch liên tục', 'Lốc to hơn', 'Hai lốc xoáy', 'Lốc to hơn', 'Lốc to hơn, mạnh hơn', 'Ba lốc xoáy'] },
+    khien: { name: 'Thiết Giáp Thuẫn', dmg: [48, 59, 72, 86, 104, 128], cd: [6, 5.5, 5.1, 4.7, 4.2, 3.7], n: [1, 1, 1, 1, 1, 1], r: [110, 118, 126, 136, 148, 165], desc: ['Khiên chặn trọn một đòn, nổ ra xung quanh cả khi dựng lên lẫn khi vỡ', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Hồi nhanh hơn, nổ mạnh hơn', 'Khiên gần như luôn sẵn sàng'] },
   };
   for (const k in WEAPONS) WEAPONS[k].max = 6;
+  Object.assign(WEAPONS, TK.W); // tuyệt kỹ xếp sau 14 kỹ năng chung; own = chỉ tướng đó mới có
   // Tiến hóa: kỹ năng đạt cấp tối đa + có trợ lực `need` thì thẻ tiến hóa chắc chắn hiện ở lần chọn thẻ kế tiếp
   const EVOS = {
-    thuong: { name: 'Thất Tham Bàn Xà', need: 'chienma', dmg: 50, cd: 0.95, n: 6, r: 36, desc: 'Sáu mũi thương phóng ra rồi quay về, quét địch hai lượt' },
+    thuong: { name: 'Thất Tham Bàn Xà', need: 'chienma', dmg: 43, cd: 0.95, n: 6, r: 36, desc: 'Sáu mũi thương phóng ra rồi quay về, quét địch hai lượt' },
     phao: { name: 'Thiên Lôi Pháo', need: 'binhphap', dmg: 78, cd: 1.35, n: 3, r: 104, desc: 'Mỗi vụ nổ văng tiếp hai tảng đá nhỏ sang quân gần đó' },
     ngua: { name: 'Xích Thố', need: 'yencuong', dmg: 58, cd: 1.7, n: 8, r: 72, desc: 'Hai ngựa Xích Thố cùng phi, quân bị giẫm choáng 0,7 giây' },
     dao: { name: 'Yển Nguyệt Trảm', need: 'baokich', dmg: 82, cd: 0.8, n: 2, r: 180, desc: 'Chém trọn một vòng quanh người, chí mạng gấp đôi cơ hội' },
-    no: { name: 'Vạn Tiễn Tề Phát', need: 'trong', dmg: 26, cd: 0.42, n: 7, r: 12, desc: 'Bảy mũi tên mỗi lượt, mỗi mũi trúng tới ba quân' },
-    hoa: { name: 'Hỏa Thiêu Xích Bích', need: 'tam', dmg: 30, cd: 1.6, n: 4, r: 105, desc: 'Bốn biển lửa cháy lâu gấp rưỡi' },
-    set: { name: 'Ngũ Lôi Oanh Đỉnh', need: 'vanmay', dmg: 80, cd: 1, n: 9, r: 180, desc: 'Sét lan qua chín quân và làm choáng 0,4 giây' },
-    bang: { name: 'Tuyết Phủ Kỳ Sơn', need: 'giap', dmg: 56, cd: 1.7, n: 1, r: 230, desc: 'Đóng băng hẳn quân địch 1,2 giây' },
-    batquai: { name: 'Bát Trận Đồ', need: 'luong', dmg: 36, cd: 1, n: 8, r: 125, desc: 'Tám bát quái xoay kín quanh người, đẩy lùi quân địch' },
-    phi: { name: 'Ác Lai Song Kích', need: 'mau', dmg: 48, cd: 1, n: 5, r: 36, desc: 'Năm kích bay ra mọi hướng rồi quay về' },
-    thet: { name: 'Trường Bản Nhất Hống', need: 'thuoc', dmg: 66, cd: 1.5, n: 1, r: 250, desc: 'Tiếng quát tỏa ra mọi phía, choáng 0,8 giây' },
-    doc: { name: 'Ôn Dịch', need: 'thuoc', dmg: 21, cd: 0.36, n: 1, r: 145, desc: 'Sương độc rất rộng, quân trong sương chậm đi 35%' },
+    no: { name: 'Vạn Tiễn Tề Phát', need: 'trong', dmg: 23, cd: 0.42, n: 7, r: 12, desc: 'Bảy mũi tên mỗi lượt, mỗi mũi trúng tới ba quân' },
+    hoa: { name: 'Hỏa Thiêu Xích Bích', need: 'tam', dmg: 22, cd: 1.6, n: 4, r: 105, desc: 'Bốn biển lửa cháy lâu gấp rưỡi' },
+    set: { name: 'Ngũ Lôi Oanh Đỉnh', need: 'vanmay', dmg: 116, cd: 0.85, n: 10, r: 180, desc: 'Sét lan qua mười quân và làm choáng 0,4 giây' },
+    bang: { name: 'Tuyết Phủ Kỳ Sơn', need: 'giap', dmg: 70, cd: 1.7, n: 1, r: 230, desc: 'Đóng băng hẳn quân địch 1,2 giây' },
+    batquai: { name: 'Bát Trận Đồ', need: 'luong', dmg: 47, cd: 1, n: 8, r: 125, desc: 'Tám bát quái xoay kín quanh người, đẩy lùi quân địch' },
+    phi: { name: 'Ác Lai Song Kích', need: 'mau', dmg: 41, cd: 1, n: 5, r: 36, desc: 'Năm kích bay ra mọi hướng rồi quay về' },
+    thet: { name: 'Trường Bản Nhất Hống', need: 'thuoc', dmg: 78, cd: 1.5, n: 1, r: 250, desc: 'Tiếng quát tỏa ra mọi phía, choáng 0,8 giây' },
+    doc: { name: 'Ôn Dịch', need: 'thuoc', dmg: 25, cd: 0.36, n: 1, r: 145, desc: 'Sương độc rất rộng, quân trong sương chậm đi 35%' },
     gio: { name: 'Mượn Gió Đông', need: 'tam', dmg: 30, cd: 1.7, n: 4, r: 74, desc: 'Bốn cơn lốc lớn hút quân địch vào giữa' },
-    khien: { name: 'Hổ Vệ Quân', need: 'giap', dmg: 150, cd: 3, n: 1, r: 190, desc: 'Khiên hồi rất nhanh, mỗi lần vỡ hồi 6 máu' },
+    khien: { name: 'Hổ Vệ Quân', need: 'giap', dmg: 160, cd: 2.4, n: 1, r: 190, desc: 'Khiên hồi rất nhanh, mỗi lần vỡ hồi 6 máu' },
   };
+  Object.assign(EVOS, TK.E);
   const PASSIVES = {
     mau: { name: 'Luyện Thể', desc: 'Máu tối đa +20 và hồi ngay 20 máu mỗi cấp' },
-    giap: { name: 'Giáp Trụ', desc: 'Giảm 1,5 sát thương mỗi lần trúng đòn' },
+    giap: { name: 'Giáp Trụ', desc: 'Giảm 1,2 sát thương mỗi lần trúng đòn' },
     chienma: { name: 'Chiến Mã', desc: 'Tốc độ di chuyển +8%' },
     binhphap: { name: 'Tôn Tử Binh Pháp', desc: 'Sát thương mọi kỹ năng +12%' },
     trong: { name: 'Trống Trận', desc: 'Kỹ năng ra đòn nhanh hơn 8%' },
@@ -89,19 +93,19 @@
   const BOXES = [null, { name: 'Rương đồng', add: 1 }, { name: 'Rương bạc', add: 2 }, { name: 'Rương vàng', add: 3 }];
 
   const ENEMIES = {
-    tot: { hp: 14, sp: 62, dmg: 6, r: 15, xp: 1, coin: 1, box: 0.0016 },
-    ma: { hp: 24, sp: 78, dmg: 8, r: 17, xp: 2, coin: 2, box: 0.004 },
-    xe: { hp: 95, sp: 44, dmg: 14, r: 21, xp: 5, coin: 4, box: 0.032 },
-    cung: { hp: 18, sp: 58, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.004 },
+    tot: { hp: 14, sp: 62, dmg: 6, r: 15, xp: 1, coin: 1, box: 0.0027 },
+    ma: { hp: 24, sp: 78, dmg: 8, r: 17, xp: 2, coin: 2, box: 0.007 },
+    xe: { hp: 95, sp: 44, dmg: 14, r: 21, xp: 5, coin: 4, box: 0.052 },
+    cung: { hp: 18, sp: 58, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.007 },
     boss: { hp: 8200, sp: 72, dmg: 20, r: 40, xp: 0 },
   };
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
     { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1 },
-    { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.35, n: 1.2, dmg: 1.2, boss: 1.4, gold: 1.5 },
-    { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.4, dmg: 1.4, boss: 1.9, gold: 2.2 },
-    { name: 'Xích Bích', lord: 'taothao', hp: 2.2, n: 1.6, dmg: 1.65, boss: 2.5, gold: 3 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.7, n: 1.75, dmg: 1.85, boss: 3.4, gold: 4 },
+    { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.5, n: 1.25, dmg: 1.3, boss: 1.6, gold: 1.5 },
+    { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.42, boss: 2, gold: 2.2 },
+    { name: 'Xích Bích', lord: 'taothao', hp: 2, n: 1.5, dmg: 1.5, boss: 2.4, gold: 3 },
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.65, boss: 3, gold: 4 },
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -116,7 +120,7 @@
   function mulberry(a) {
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  const xpNeed = lv => Math.round(4 + lv * 3 + lv * lv * 0.35);
+  const xpNeed = lv => lv === 1 ? 5 : Math.round(4 + lv * 3 + lv * lv * 0.35);
 
   // opt: { diff: 0..4, up: { mau: 2, ... }, char: 'quanvu' }; chơi nhóm: { diff, players: [{ up, char }, ...] }
   // Kinh nghiệm, cấp, vàng và rương dùng chung cả đội (cấp lưu ở players[0]); máu, kỹ năng, thẻ thì mỗi người một bộ.
@@ -129,7 +133,7 @@
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, players = list.map((q, i) => hero(q, i, n));
     const S = {
-      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.3 * (n - 1), bossMul: 1 + 1.1 * (n - 1), gold: 0,
+      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.5 * (n - 1), bossMul: 1 + 1.4 * (n - 1), gold: 0,
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, later: [],
       players, live: players, p: players[0], enemies: [], shots: [], eshots: [], gems: [], events: [], grid: new Map(),
     };
@@ -174,10 +178,14 @@
   const within = (S, p, max) => S.enemies.filter(e => !e.dead && dist(e, p) < max);
   const pickOne = (S, L) => L[(S.rnd() * L.length) | 0];
 
+  // hệ số khó của trận: vào trận mới chịu 30%, tăng dần tới đủ ở giây 100, để người chơi kịp có vài thẻ
+  // Từ phút thứ 2, địch ở trận 2 đến 5 cứng dần thêm vì lúc đó người chơi đã có thẻ tiến hóa.
+  const late = S => S.diff ? Math.max(0, S.t / 60 - 2) : 0;
+  const ramp = (S, v) => 1 + (v - 1) * Math.min(1, 0.3 + 0.7 * S.t / 100);
   function spawn(S, type, x, y) {
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
-    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul : d.hp * S.D.hp * S.tough * (1 + S.t / 60 * 0.45);
-    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * S.D.dmg, vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
+    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul : d.hp * ramp(S, S.D.hp) * S.tough * (1 + S.t / 60 * 0.45 + late(S) * 0.5);
+    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.12), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
     S.enemies.push(e); return e;
   }
 
@@ -222,7 +230,7 @@
       const s = stat(p, 'khien'); p.shield = 0; kh.cd = cooldown(p, 'khien'); p.inv = 0.6; if (kh.evo) p.hp = Math.min(p.maxHp, p.hp + 6);
       nova(S, p, s.r, 4); S.later.push([p, p.x, p.y, s.r, s.dmg]); return;
     }
-    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) - 1.5 * pas(p, 'giap') - (B.armor || 0)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y });
+    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) - 1.2 * pas(p, 'giap') - (B.armor || 0)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y });
     if (B.thorn) { nova(S, p, 90, 1); S.later.push([p, p.x, p.y, 90, B.thorn]); }
     if (B.shout && p.shoutCd <= 0) { p.shoutCd = 4; nova(S, p, 190, 3); S.later.push([p, p.x, p.y, 190, 8, { stun: B.shout }]); }
     if (p.hp > 0) return;
@@ -283,8 +291,9 @@
       if (seen.size > 600) for (const [id, t] of seen) if (t < S.t) seen.delete(id);
       return true;
     },
-    khien(S, p) { p.shield = 1; S.events.push({ k: 'shield', p: p.id }); return true; },
+    khien(S, p, s) { p.shield = 1; nova(S, p, s.r, 4); blast(S, p, p.x, p.y, s.r, s.dmg); S.events.push({ k: 'shield', p: p.id }); return true; },
   };
+  const KY = TK.ra({ shoot, closest, within, blast, hurt, nova, dist, pickOne, reach, turn, query }); Object.assign(FIRE, KY.fire);
   function zap(S, p, e, s, evo) { // sét đánh e rồi lan sang quân gần đó
     const hit = new Set(); let x = e.x + 30, y = e.y - 420, dmg = s.dmg;
     for (let i = 0; i < s.n && e; i++) { S.events.push({ k: 'bolt', x: e.x, y: e.y, x2: x, y2: y, o: p.id }); hit.add(e.id); x = e.x; y = e.y; hurt(S, p, e, dmg, x, y - 10, { stun: evo ? 0.4 : 0, push: 0.4 }); dmg *= 0.88; e = closest(S, x, y, s.r, hit); }
@@ -300,6 +309,7 @@
   }
   function stepShots(S) {
     for (const s of S.shots.slice()) {
+      if (WEAPONS[s.k].own) { KY.buoc(S, s); continue; }
       if (s.k === 'phao' || s.k === 'ngua') { // bay vòng cung rồi đáp
         s.u += DT / (s.k === 'phao' ? 0.55 : 0.24); const u = Math.max(0, Math.min(1, s.u));
         s.x = s.sx + (s.tx - s.sx) * u; s.y = s.sy + (s.ty - s.sy) * u; s.z = Math.sin(u * Math.PI) * (s.k === 'phao' ? 110 : 34); if (s.u < 1) continue;
@@ -326,7 +336,7 @@
   function stepEnemy(S, e) {
     const p = nearest(S, e.x, e.y), dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, boss = e.type === 'boss';
     e.flash -= DT; e.x += e.kx * DT; e.y += e.ky * DT; e.kx *= 0.86; e.ky *= 0.86;
-    if (e.burn > 0) { const b = Math.floor(e.burn * 2); e.burn -= DT; if (Math.floor(e.burn * 2) !== b) { hurt(S, e.burnP, e, 4, e.x, e.y, { quiet: true }); if (e.dead) return; } }
+    if (e.burn > 0) { const b = Math.floor(e.burn * 2); e.burn -= DT; if (Math.floor(e.burn * 2) !== b) { hurt(S, e.burnP, e, 3, e.x, e.y, { quiet: true }); if (e.dead) return; } }
     if (e.stun > 0) { e.stun -= DT; return; } // choáng: đứng im, không gây sát thương
     let k = 1; if (e.slow > 0) { e.slow -= DT; k = 1 - e.slowBy * (boss ? 0.4 : 1); }
     if (p.B.charm && d < 210) k *= 1 - p.B.charm * (boss ? 0.4 : 1);
@@ -343,7 +353,7 @@
     } else { // trùm: tỏa đạn, gọi quân, lao thẳng
       const rage = e.hp < e.maxHp / 2;
       if (e.st === 0) {
-        const sp = rage ? e.sp * 1.3 : e.sp; e.vx = dx / d * sp; e.vy = dy / d * sp;
+        const sp = Math.max(rage ? e.sp * 1.3 : e.sp, d > 420 ? speed(p) * 1.3 / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, không cho chạy trốn mãi */ e.vx = dx / d * sp; e.vy = dy / d * sp;
         if (e.cd <= 0) {
           e.pat = ((e.pat || 0) + 1) % 3; e.cd = rage ? 2 : 2.8;
           if (e.pat === 1) { const n = rage ? 20 : 14, o = S.rnd() * TAU; for (let i = 0; i < n; i++) arrow(S, e.x, e.y, o + i / n * TAU, 150, 5); S.events.push({ k: 'volley' }); }
@@ -372,14 +382,14 @@
   }
   function director(S) {
     const m = S.t / 60;
-    S.spawnAcc += DT * (S.bossSpawned ? 2.5 : 1.3 + m * 2.4) * S.D.n * S.crowd;
+    S.spawnAcc += DT * (S.bossSpawned ? 2.5 : 1.3 + m * 2.4) * ramp(S, S.D.n) * S.crowd;
     while (S.spawnAcc >= 1) {
       S.spawnAcc--; if (S.enemies.length >= MAX_ENEMIES) continue;
       const r = S.rnd(); spawn(S, S.t > 100 && r < 0.09 ? 'xe' : S.t > 45 && r < 0.26 ? 'ma' : S.t > 75 && r < 0.35 ? 'cung' : 'tot');
     }
     if (S.t >= S.firstBox) { S.firstBox = 1e9; const q = S.live[0] || S.p, a = S.rnd() * TAU; drop(S, { x: q.x + Math.cos(a) * 240, y: q.y + Math.sin(a) * 240, v: 0, box: 1 }); S.events.push({ k: 'boxhint' }); } // rương đầu tiên luôn có, để ai cũng biết
     if (S.waves.length && S.t >= S.waves[0]) { // vòng vây
-      S.waves.shift(); const n = Math.round((26 + m * 8) * Math.sqrt(S.D.n)); // vòng vây tăng chậm hơn, không thì trận 5 chết ngay phút đầu
+      S.waves.shift(); const n = Math.round((26 + m * 8) * Math.sqrt(ramp(S, S.D.n))); // vòng vây tăng chậm hơn, không thì trận 5 chết ngay phút đầu
       const k = S.live.length > 1 ? 0.7 : 1; // nhiều người: mỗi người một vòng vây nhỏ hơn
       for (const q of S.live) for (let i = 0; i < n * k; i++) { const a = i / (n * k) * TAU; spawn(S, 'tot', q.x + Math.cos(a) * 430, q.y + Math.sin(a) * 430); }
       S.events.push({ k: 'wave' });
@@ -392,10 +402,12 @@
   function offer(S, p, box) {
     const add = box ? BOXES[box].add : 1, pool = [], fullW = Object.keys(p.weapons).length >= MAX_W, fullP = Object.keys(p.passives).length >= MAX_PAS, want = 3 + (p.B.cards || 0);
     const helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
-    for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || !fullW)) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? 3.2 : 0.75 }); }
-    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || !fullP)) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 2.4 : 1) }); }
+    for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (WEAPONS[k].own && !w) continue; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || !fullW)) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? 3.2 : 0.75 }); }
+    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || !fullP)) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 5 : 1) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5
     const out = [];
     for (const k in EVOS) if (canEvolve(p, k) && out.length < want) out.push({ kind: 'evo', k, from: 0, lv: 0 });
+    // kỹ năng đã cấp 4 trở lên mà thiếu bổ trợ để ghép: chắc chắn mời một thẻ bổ trợ đó
+    const thieu = Object.keys(p.weapons).filter(w => p.weapons[w].lv >= 4 && !p.weapons[w].evo && !pas(p, EVOS[w].need)).map(w => EVOS[w].need), gi = pool.findIndex(c => c.kind === 'p' && thieu.includes(c.k)); if (gi >= 0 && out.length < want) out.push(pool.splice(gi, 1)[0]);
     while (out.length < want && pool.length) {
       let r = S.rnd() * pool.reduce((a, c) => a + c.w, 0), i = 0; while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++;
       out.push(pool.splice(i, 1)[0]);
@@ -439,12 +451,12 @@
       for (const k in p.weapons) { const w = p.weapons[k]; if (k === 'khien' && p.shield) continue; w.cd -= DT; if (w.cd <= 0) w.cd = FIRE[k](S, p, stat(p, k), !!w.evo) ? (k === 'batquai' ? 0.1 : cooldown(p, k)) : 0.2; }
       if (!B.storm && !B.volley) continue;
       p.extra -= DT; if (p.extra > 0) continue; p.extra = B.storm || B.volley;
-      if (B.storm) { const c = within(S, p, 420); if (c.length) zap(S, p, pickOne(S, c), { n: 1, r: 1, dmg: 26 }); }
+      if (B.storm) { const c = within(S, p, 420); if (c.length) zap(S, p, pickOne(S, c), { n: 1, r: 1, dmg: 32 }); }
       else for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + S.t; shoot(S, p, { k: 'no', x: p.x, y: p.y, vx: Math.cos(a) * 600, vy: Math.sin(a) * 600, life: 0.6, r: 9, dmg: 16, left: 2, seen: new Set() }); }
     }
     stepShots(S);
     for (let i = 0; i < S.later.length && i < 40; i++) { const [p, x, y, r, dmg, o] = S.later[i]; blast(S, p, x, y, r, dmg, o); } // nổ phụ để cuối bước, tránh gọi lồng nhau
-    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * S.D.dmg); s.life = 0; } }
+    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * ramp(S, S.D.dmg)); s.life = 0; } }
     S.eshots = S.eshots.filter(s => s.life > 0);
     for (const g of S.gems) {
       const p = nearest(S, g.x, g.y), dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy) || 1;

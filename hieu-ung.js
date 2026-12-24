@@ -37,6 +37,45 @@
     g.globalAlpha = 1;
   }
 
+  // ---- tuyệt kỹ (tuyet-ky.js): mỗi tướng một biểu tượng, một cặp màu. duoi = lớp dưới chân quân địch ----
+  const NGANG = { k_macsieu: 0, k_tonquyen: 0, k_lucton: 0, k_nguyetanh: 0 }, XOAY = { k_dienvi: 11, k_nguydien: 15 }, TIEN = { k_hoangtrung: 1, k_hahaudon: 1, k_vienthieu: 1, k_tonsach: 1, k_trieuvan: 1 };
+  function kyNen(ctx, s, S, mid) { // vùng: quầng màu, viền chấm và hoa văn riêng, tất cả nằm dưới chân quân
+    g = ctx; const t = S.t, M = window.TuyetKy.MAU[s.k]; if (!M) return; const [c1, c2] = M, o = Math.max(0, Math.min(1, s.life * 2.5)), k = s.k;
+    if (!KY_VUNG[k] && !s.small) return; if (k === 'k_nguyetanh') { sang(c1, s.x, s.y + 14, 34, 0.5 * o, 0.4); return; }
+    if (s.small) { sang(c1, s.x, s.y, s.r * 1.1, 0.6 * o, 0.8); if (k === 'k_lucton') for (let i = 0; i < 3; i++) lua(s.x + (i - 1) * s.r * 0.5, s.y + (i % 2) * 7, s.id + i, t, 24, s.evo); else for (let i = 0; i < 7; i++) { const u = (t * 0.9 + H(i + s.id)) % 1, a = i * 2.4, d = s.r * 0.8 * Math.sqrt(i / 7); g.globalAlpha = (1 - u) * o; g.strokeStyle = c2; g.lineWidth = 2; g.beginPath(); g.arc(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8, 2 + u * 6, 0, TAU); g.stroke(); } g.globalAlpha = 1; return; }
+    if (k === 'k_huachu') { const u = 1 - Math.max(0, Math.min(1, s.life / 0.45)); if (u <= 0) return; sang(c1, s.x, s.y, s.r * u, 0.6 * (1 - u)); g.globalAlpha = 1 - u * 0.7; cung(s.x, s.y, s.r * u, 0, TAU, 11 * (1 - u) + 3, c1); cung(s.x, s.y, s.r * u * 0.8, 0, TAU, 3, c2); g.strokeStyle = '#4a3018'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + s.id; g.moveTo(s.x + Math.cos(a) * 14, s.y + Math.sin(a) * 14); g.lineTo(s.x + Math.cos(a + 0.14) * s.r * u * 0.5, s.y + Math.sin(a + 0.14) * s.r * u * 0.5); g.lineTo(s.x + Math.cos(a) * s.r * u * 0.9, s.y + Math.sin(a) * s.r * u * 0.9); } g.stroke(); g.globalAlpha = 1; return; }
+    if (k === 'k_quachgia') { sang(c1, s.x, s.y, 30, 0.55 * o); mid('ky1', 15, 36, '', s.x, s.y + Math.sin(t * 4 + s.id) * 1.5); g.globalAlpha = 1; return; }
+    const bao = k === 'k_gialuong' || k === 'k_taothao' || k === 'k_tumay' || k === 'k_dongtrac'; // sắp nổ: vòng báo thu nhỏ dần
+    if (bao) { g.globalAlpha = 0.8; g.setLineDash([7, 6]); cung(s.x, s.y, s.r, 0, TAU, 2, c2); g.setLineDash([]); sang(c1, s.x, s.y, s.r * 0.9, 0.35); g.globalAlpha = 0.9; cung(s.x, s.y, s.r * Math.max(0.05, Math.min(1, s.life / 0.8)), 0, TAU, 2.5, c1); g.globalAlpha = 1; return; }
+    sang(c1, s.x, s.y, s.r * 1.12, 0.48 * o, k === 'k_truonggiac' ? 0.5 : 1); g.globalAlpha = 0.7 * o; g.setLineDash([10, 8]); g.lineDashOffset = -t * 30; cung(s.x, s.y, s.r, 0, TAU, 2.5, c2); g.setLineDash([]);
+    if (k === 'k_chudu') for (let i = 0; i < 5; i++) { const a = i * 2.4 + s.id, d = s.r * 0.75 * Math.sqrt(i / 5); lua(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8 + 6, s.id + i, t, s.evo ? 38 : 29, s.evo); }
+    if (k === 'k_hoada') { g.globalAlpha = 0.75 * o; for (let i = 0; i < 6; i++) { const u = (t * 0.6 + i / 6) % 1, a = i * 2.4 + s.id, d = s.r * 0.75 * Math.sqrt((i + 0.5) / 6), x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d - u * 24; g.globalAlpha = (1 - u) * o; g.fillStyle = c2; g.fillRect(x - 6, y - 2, 12, 4); g.fillRect(x - 2, y - 6, 4, 12); } g.globalAlpha = 0.5 * o; for (let i = 0; i < 3; i++) cung(s.x, s.y, s.r * (0.35 + i * 0.2), t + i * 2, t + i * 2 + 2.4, 2, c2); }
+    g.globalAlpha = 1;
+  }
+  const KY_VUNG = { k_gialuong: 1, k_taothao: 1, k_huachu: 1, k_tumay: 1, k_quachgia: 1, k_chudu: 1, k_thuonghuong: 1, k_dieuthuyen: 1, k_dongtrac: 1, k_truonggiac: 1, k_hoada: 1, k_nguyetanh: 1 };
+  function ky(ctx, s, S, mid, bt) { // phần nổi: bt = [bảng ảnh, ô]
+    g = ctx; const t = S.t, k = s.k, [c1, c2] = window.TuyetKy.MAU[k], a = Math.atan2(s.vy, s.vx), dx = Math.cos(a), dy = Math.sin(a), o = Math.min(1, Math.max(0, s.life * 4)), look = s.evo ? 'gold' : ''; if (s.small) return;
+    if (KY_VUNG[k]) {
+      if (k === 'k_gialuong') { const h = Math.max(0, s.life) * 520, x = s.x + h * 0.35, y = s.y - h; if (h > 330) return; g.globalAlpha = 0.6; g.fillStyle = c1; g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 34, y - 92); g.lineTo(x + 7, y); g.fill(); g.globalAlpha = 1; g.fillStyle = c2; g.beginPath(); for (let i = 0; i < 10; i++) { const b = i * TAU / 10 + t * 7, q = i % 2 ? 5 : s.evo ? 18 : 13; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(b) * q, y + Math.sin(b) * q); } g.fill(); }
+      else if (k === 'k_tumay') { g.globalAlpha = 0.9; mid(bt[0], bt[1], 30, '', s.x, s.y - 46 - 4 * Math.sin(t * 9)); }
+      else if (k === 'k_dongtrac') { const h = Math.min(1, s.life / 0.6); mid(bt[0], bt[1], 34, look, s.x - h * 60, s.y - 12 - Math.sin(h * Math.PI) * 60 - h * 30, t * 6); }
+      else if (k === 'k_nguyetanh') { g.globalAlpha = o; mid(bt[0], bt[1], 52, look, s.x, s.y - 8 + Math.sin(t * 9) * 1.5); }
+      else if (k === 'k_thuonghuong') { g.strokeStyle = c2; g.lineWidth = 2.5; for (let i = 0; i < (s.evo ? 16 : 11); i++) { const u = (t * 2.6 + H(i + s.id)) % 1, b = i * 2.4, d = s.r * 0.9 * Math.sqrt((i + 0.5) / 11), x = s.x + Math.cos(b) * Math.min(d, s.r), y = s.y + Math.sin(b) * Math.min(d, s.r); g.globalAlpha = o * (0.4 + 0.6 * u); g.beginPath(); g.moveTo(x - 9 * (1 - u), y - 130 * (1 - u)); g.lineTo(x - 9 * (1 - u) - 3, y - 130 * (1 - u) - 24); g.stroke(); hat(c1, x - 9 * (1 - u), y - 130 * (1 - u), 5); } }
+      else if (k === 'k_dieuthuyen') for (let i = 0; i < (s.evo ? 22 : 14); i++) { const b = t * (1.6 + H(i) * 0.8) + i * 2.4, d = s.r * (0.35 + 0.6 * H(i + 3)), x = s.x + Math.cos(b) * d, y = s.y + Math.sin(b) * d - 10; g.globalAlpha = 0.95 * o; g.fillStyle = i % 3 ? c1 : c2; g.beginPath(); g.ellipse(x, y, 6.5, 3.2, b * 2, 0, TAU); g.fill(); }
+      else if (k === 'k_truonggiac') { g.globalAlpha = 0.85 * o; for (let i = 0; i < (s.evo ? 3 : 2); i++) mid(bt[0], bt[1], s.evo ? 58 : 48, '', s.x + (i - 0.5) * 32, s.y - 84 + Math.sin(t * 3 + i * 2) * 4); }
+      g.globalAlpha = 1; return;
+    }
+    // đạn: vệt sáng thon phía sau rồi tới hình riêng
+    if (k === 'k_quanvu') { for (let i = 0; i < 3; i++) { g.globalAlpha = [0.95, 0.5, 0.25][i] * o; g.fillStyle = i ? c1 : c2; const x = s.x - dx * i * 13, y = s.y - dy * i * 13; g.beginPath(); g.arc(x, y, s.r, a - 1.25, a + 1.25); g.arc(x - dx * s.r * 0.42, y - dy * s.r * 0.42, s.r * 0.98, a + 0.98, a - 0.98, true); g.fill(); } g.globalAlpha = 1; return; }
+    if (!XOAY[k]) { const L = s.r * (TIEN[k] ? 5 : 2.6), w = s.r * (TIEN[k] ? 0.42 : 0.7); g.globalAlpha = 0.5 * o; g.fillStyle = c1; g.beginPath(); g.moveTo(s.x - dy * w, s.y + dx * w); g.lineTo(s.x - dx * L, s.y - dy * L); g.lineTo(s.x + dy * w, s.y - dx * w); g.fill(); g.globalAlpha = 0.9 * o; g.fillStyle = c2; g.beginPath(); g.moveTo(s.x - dy * w * 0.4, s.y + dx * w * 0.4); g.lineTo(s.x - dx * L * 0.7, s.y - dy * L * 0.7); g.lineTo(s.x + dy * w * 0.4, s.y - dx * w * 0.4); g.fill(); }
+    else { g.globalAlpha = 0.7; for (let i = 0; i < 2; i++) cung(s.x, s.y, s.r * 0.95, t * XOAY[k] + i * Math.PI, t * XOAY[k] + i * Math.PI + 1.7, 3, i ? c1 : c2); }
+    for (let i = 0; i < 3; i++) { const u = (t * 4 + H(s.id + i)) % 1; g.globalAlpha = (1 - u) * o; hat(i % 2 ? c1 : c2, s.x - dx * u * s.r * 3 + (H(i + s.id * 3) - 0.5) * s.r, s.y - dy * u * s.r * 3 + (H(i * 5 + s.id) - 0.5) * s.r, 5 * (1 - u) + 1); }
+    g.globalAlpha = 1;
+    if (TIEN[k]) { g.save(); g.translate(s.x, s.y); g.rotate(a); const q = Math.max(9, s.r) * (k === 'k_trieuvan' ? 1.1 : 1); g.strokeStyle = '#1d2b3a'; g.lineWidth = 6; g.beginPath(); g.moveTo(-q * 2.2, 0); g.lineTo(0, 0); g.stroke(); g.strokeStyle = c1; g.lineWidth = 3; g.stroke(); g.fillStyle = s.evo ? '#ffd84a' : c2; g.strokeStyle = '#1d2b3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(q * 1.3, 0); g.lineTo(-q * 0.1, -q * 0.55); g.lineTo(q * 0.15, 0); g.lineTo(-q * 0.1, q * 0.55); g.closePath(); g.stroke(); g.fill(); g.restore(); return; }
+    if (k === 'k_camninh') { const q = s.p || S.players[s.o]; if (q) { g.strokeStyle = '#5b4a2a'; g.lineWidth = 4; g.setLineDash([7, 4]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(s.x, s.y); g.stroke(); g.setLineDash([]); } }
+    mid(bt[0], bt[1], s.r * 2.1, look, s.x, s.y, XOAY[k] ? t * XOAY[k] : k === 'k_camninh' ? a + 1.57 : NGANG[k] === 0 ? Math.sin(t * 14 + s.id) * 0.12 || 0.01 : 0);
+  }
+
   // ---- phần sáng của từng phát đang bay ----
   function vet(ctx, s, S) {
     g = ctx; const t = S.t, v = Math.hypot(s.vx, s.vy) || 1, dx = s.vx / v, dy = s.vy / v;
@@ -74,14 +113,19 @@
         const q = Math.min(1, u * 4), r = f.r * q, e = Math.min(1, o * 2.5); sang('#9fe0ff', f.x, f.y, r * 1.1, 0.6 * e); g.globalAlpha = 0.9 * e; g.strokeStyle = '#e6f8ff'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.2; let x = f.x, y = f.y; g.moveTo(x, y); for (let j = 1; j < 5; j++) { const b = a + (H(i * 7 + j) - 0.5) * 0.4; x = f.x + Math.cos(b) * r * j / 4; y = f.y + Math.sin(b) * r * j / 4; g.lineTo(x, y); } } g.stroke();
         for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, d = r * (i % 2 ? 0.97 : 0.7), h = (i % 2 ? 26 : 18) * q * (0.7 + H(i) * 0.6), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d; g.fillStyle = '#5fb4e8'; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + Math.cos(a) * 7, y - h); g.lineTo(x + 6, y); g.fill(); g.fillStyle = '#eafaff'; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + Math.cos(a) * 7, y - h); g.lineTo(x - 1, y); g.fill(); } return; }
       if (f.k === 'roar') { const c = f.evo ? '#ffb43c' : '#fff2cf'; g.globalAlpha = 0.32 * o; g.fillStyle = c; g.beginPath(); g.moveTo(f.x, f.y); g.arc(f.x, f.y, f.r * Math.min(1, u * 1.6), f.a - f.w, f.a + f.w); g.fill(); return; }
-      if (f.k === 'slash') { g.globalAlpha = 0.22 * o; g.fillStyle = f.evo ? '#ffd257' : '#d8f5dc'; g.beginPath(); g.moveTo(f.x, f.y); g.arc(f.x, f.y, f.r, f.a - f.w, f.a + f.w); g.fill(); return; }
+      if (f.k === 'slash') { g.globalAlpha = 0.22 * o; g.fillStyle = f.m ? window.TuyetKy.MAU[f.m][0] : f.evo ? '#ffd257' : '#d8f5dc'; g.beginPath(); g.moveTo(f.x, f.y); g.arc(f.x, f.y, f.r, f.a - f.w, f.a + f.w); g.fill(); return; }
       if (f.k === 'bolt') { sang('#7fb7ff', f.x, f.y + 8, 46, 0.9 * o, 0.5); return; }
       return;
     }
-    if (f.k === 'ring') { g.globalAlpha = o; cung(f.x, f.y, f.r * (0.4 + 0.6 * Math.sqrt(u)), 0, TAU, 5 * o + 1, f.c); if (u < 0.35) { g.globalAlpha = 0.8 * (1 - u / 0.35); cung(f.x, f.y, f.r * (0.2 + u), 0, TAU, 2, '#ffffff'); } }
+    if (f.k === 'kytia') { // nhát đâm, đường kích: lưỡi sáng thon phóng ra rồi tắt
+      const [c1, c2] = window.TuyetKy.MAU[f.m], q = Math.min(1, u * 3.2), L = f.r * q, dx = Math.cos(f.a), dy = Math.sin(f.a), w = f.w * (1 - u * 0.8), b = f.r * 0.5 * Math.max(0, u - 0.35);
+      for (const [n, c, z] of [[1, c1, 0.75], [0.45, c2, 1]]) { g.globalAlpha = z * Math.min(1, o * 1.8); g.fillStyle = c; g.beginPath(); g.moveTo(f.x + dx * L, f.y + dy * L); g.lineTo(f.x + dx * L * 0.72 - dy * w * n, f.y + dy * L * 0.72 + dx * w * n); g.lineTo(f.x + dx * b, f.y + dy * b); g.lineTo(f.x + dx * L * 0.72 + dy * w * n, f.y + dy * L * 0.72 - dx * w * n); g.fill(); }
+    } else if (f.k === 'kychem') { const [c1, c2] = window.TuyetKy.MAU[f.m]; for (let i = 0; i < 2; i++) { const a = f.a + i * 1.2, dx = Math.cos(a), dy = Math.sin(a), L = f.r * (0.5 + u * 0.7), w = 5 * o; g.globalAlpha = o; g.fillStyle = i ? c1 : c2; g.beginPath(); g.moveTo(f.x + dx * L, f.y + dy * L); g.lineTo(f.x - dy * w, f.y + dx * w); g.lineTo(f.x - dx * L, f.y - dy * L); g.lineTo(f.x + dy * w, f.y - dx * w); g.fill(); } }
+    else if (f.k === 'kiem') { const h = 70 * Math.min(1, u * 5) * (u > 0.7 ? (1 - u) / 0.3 : 1), [c1, c2] = window.TuyetKy.MAU[f.m]; g.globalAlpha = 0.95; g.fillStyle = '#1d2b3a'; g.beginPath(); g.moveTo(f.x - 9, f.y + 8); g.lineTo(f.x, f.y - h - 5); g.lineTo(f.x + 9, f.y + 8); g.fill(); g.fillStyle = c1; g.beginPath(); g.moveTo(f.x - 6, f.y + 6); g.lineTo(f.x, f.y - h); g.lineTo(f.x + 6, f.y + 6); g.fill(); g.fillStyle = c2; g.beginPath(); g.moveTo(f.x - 6, f.y + 6); g.lineTo(f.x, f.y - h); g.lineTo(f.x, f.y + 6); g.fill(); }
+    else if (f.k === 'ring') { g.globalAlpha = o; cung(f.x, f.y, f.r * (0.4 + 0.6 * Math.sqrt(u)), 0, TAU, 5 * o + 1, f.c); if (u < 0.35) { g.globalAlpha = 0.8 * (1 - u / 0.35); cung(f.x, f.y, f.r * (0.2 + u), 0, TAU, 2, '#ffffff'); } }
     else if (f.k === 'bang') { if (u < 0.25) { g.globalAlpha = 1 - u * 4; cung(f.x, f.y, f.r * u * 4, 0, TAU, 4, '#ffffff'); } }
     else if (f.k === 'slash') { // lưỡi sáng mảnh chạy theo cung, đuôi mờ dần
-      const n = f.evo ? 26 : 16, dau = Math.min(1, u * 1.9), a0 = f.a - f.w, W = f.w * 2, dai = f.evo ? 0.55 : 0.75, day = Math.min(24, f.r * 0.16), c = f.evo ? ['#ff9a2e', '#ffe9a0'] : ['#4fd08a', '#f2fff4'];
+      const n = f.evo ? 26 : 16, dau = Math.min(1, u * 1.9), a0 = f.a - f.w, W = f.w * 2, dai = f.evo ? 0.55 : 0.75, day = Math.min(24, f.r * 0.16), c = f.m ? window.TuyetKy.MAU[f.m] : f.evo ? ['#ff9a2e', '#ffe9a0'] : ['#4fd08a', '#f2fff4'];
       for (let v = 0; v < (f.evo ? 2 : 1); v++) for (let i = 0; i < n; i++) { const k = i / n, q = dau - dai * (1 - k), q2 = q + dai / n + 0.004; if (q < 0) continue; const x = a0 + W * q + v * Math.PI, y = a0 + W * q2 + v * Math.PI, z = k * k * (u > 0.53 ? (1 - u) / 0.47 : 1); g.globalAlpha = 0.75 * z; cung(f.x, f.y, f.r * 0.9 - day * 0.25, x, y, day * k, c[0]); g.globalAlpha = z; cung(f.x, f.y, f.r * 0.95, x, y, 1 + 4 * k, c[1]); }
     } else if (f.k === 'roar') { const c = f.evo ? '#ffd257' : '#fff8e2'; for (let i = 0; i < 4; i++) { const q = u * 1.3 - i * 0.12; if (q <= 0 || q > 1) continue; g.globalAlpha = 1 - q; g.strokeStyle = c; g.lineWidth = 4 * (1 - q) + 1.5; g.beginPath(); for (let j = 0; j <= 30; j++) { const a = f.a - f.w + f.w * 2 * j / 30, r = f.r * q + (j % 2 ? 5 : -5) * (1 - q); g[j ? 'lineTo' : 'moveTo'](f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); } g.stroke(); } }
     else if (f.k === 'bolt') { // tia chính có quầng, hai nhánh rẽ, chớp giật
@@ -91,5 +135,5 @@
     else if (f.k === 'khoi') { g.globalAlpha = 0.38 * o; hat(f.c, f.x, f.y, f.s * (0.6 + u)); }
     else { g.globalAlpha = Math.min(1, o * 1.6); hat(f.c, f.x, f.y, (f.s || 5) * (0.4 + 0.6 * o)); }
   }
-  window.HieuUng = { quen() { for (const k in glows) delete glows[k]; }, nen, vet, quanh, ngan, LUA, KHOI };
+  window.HieuUng = { ky, kyNen, quen() { for (const k in glows) delete glows[k]; }, nen, vet, quanh, ngan, LUA, KHOI };
 })();

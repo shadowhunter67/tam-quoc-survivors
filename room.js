@@ -75,7 +75,7 @@ const ACT = {
   diff(c, m) { const R = c.room; if (R && !R.S && R.members[0] === c) { R.diff = int(m.d, 4); sendRoom(R); sendRooms(); } },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
   in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
-  pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 2), c.pid)) { const more = R.S.events.some(e => e.k === 'level'); flush(R); if (R.S.mode === 'levelup' && !more) deal(R); } },
+  pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid)) { const more = R.S.events.some(e => e.k === 'level'); flush(R); if (R.S.mode === 'levelup' && !more) deal(R); } },
   re(c) { const R = c.room; if (R && R.S && c.pid != null && Sim.reroll(R.S, c.pid)) flush(R); },
 };
 function open(c) { c.name = ''; c.budget = 0; clients.add(c); return c; }

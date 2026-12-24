@@ -4,10 +4,10 @@ Game survivors pixel art chủ đề Tam Quốc, chạy ngay trên trình duyệ
 
 Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), kỹ năng tự ra đòn. Trụ đến phút thứ 4 rồi hạ chủ tướng địch.
 
-- 28 tướng Thục, Ngụy, Ngô, Quần hùng, mỗi người một buff và một kỹ năng khởi đầu.
-- 14 thẻ kỹ năng (đều có bản tiến hóa) và 11 thẻ bổ trợ.
+- 28 tướng Thục, Ngụy, Ngô, Quần hùng, mỗi người một buff và một tuyệt kỹ riêng, không ai giống ai.
+- 14 thẻ kỹ năng chung và 11 thẻ bổ trợ. Mọi kỹ năng và tuyệt kỹ đều có bản tiến hóa; công thức ghép hiện bằng hình trên thẻ và trong **Bảng ghép**.
 - Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
-- 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng.
+- 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay.
 
 ## Chơi nhóm (tối đa 4 người)
 
@@ -23,7 +23,7 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 
 ## Các file
 
-- `sim.js`: luật chơi. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
+- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 28 tướng. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
 - `node test-sim.js 1 luat`: kiểm tra luật chơi.
 - `thu-vien/`: [PeerJS](https://github.com/peers/peerjs) 1.5.5, giấy phép MIT.
 - `hieu-ung.js`: hiệu ứng kỹ năng. `may-choi.js`: người chơi máy, mở `index.html?may-choi=3` để xem máy tự chơi nhanh gấp 3.

@@ -2,7 +2,7 @@
 // Mã thoát 1 khi có LỖI; chuyện cân bằng chỉ ghi "CẦN XEM". Cùng mã nguồn thì luôn ra cùng con số (hạt giống cố định).
 const { Worker, isMainThread, parentPort } = require('worker_threads'), os = require('os'), fs = require('fs'), path = require('path');
 require('./sim.js'); require('./may-choi.js'); const { Sim, May } = globalThis, TD = May.TRINH_DO;
-const CH = Object.keys(Sim.CHARS), W = Object.keys(Sim.WEAPONS), P = Object.keys(Sim.PASSIVES), GEAR = n => Object.fromEntries(Object.keys(Sim.SHOP).map(k => [k, Math.min(n, Sim.SHOP[k].cost.length)]));
+const CH = Object.keys(Sim.CHARS), W = Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own), P = Object.keys(Sim.PASSIVES), GEAR = n => Object.fromEntries(Object.keys(Sim.SHOP).map(k => [k, Math.min(n, Sim.SHOP[k].cost.length)]));
 
 // ---- luật phải luôn đúng ở mọi thời điểm ----
 function soat(S) {
