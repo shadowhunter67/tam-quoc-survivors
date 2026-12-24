@@ -1,0 +1,1 @@
+{"name":"tuong-sinh-ton","version":"1.0.0","private":true,"description":"Host mang noi bo cho game Tuong Sinh Ton","scripts":{"start":"node host.js 80"},"dependencies":{"ws":"^8.23.4"}}

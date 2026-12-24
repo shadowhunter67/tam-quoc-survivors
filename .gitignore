@@ -1,0 +1,4 @@
+node_modules/
+# chỉ giữ trên máy: ghi chú nội bộ và ảnh gốc chưa cắt
+CLAUDE.md
+nguon-anh-goc/

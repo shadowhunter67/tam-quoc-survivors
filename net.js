@@ -1,0 +1,113 @@
+// Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
+(function () {
+  'use strict';
+  const TYPES = ['tot', 'ma', 'xe', 'boss'], NAMES = Object.keys(Sim.WEAPONS), LAG = 0.055; // giây nội suy giữa hai gói tin
+  const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
+  Net.can = Net.p2p ? !!window.RTCPeerConnection : location.protocol === 'http:';
+  let sent = '', sentAt = 0;
+  Net.send = o => { if (Net.ws && Net.ws.readyState === 1) Net.ws.send(JSON.stringify(o)); };
+  Net.connect = hello => {
+    if (Net.ws) { Net.send(hello); return; }
+    const ws = Net.ws = new WebSocket('ws://' + location.host + '/ws');
+    ws.onopen = () => Net.send(hello);
+    ws.onmessage = e => take(e.data);
+    ws.onclose = () => drop(ws);
+  };
+  function drop(ws) { if (Net.ws !== ws) return; const was = Net.on; clear(); stopP2P(); Net.on_.lost(was); }
+  function clear() { Net.ws = null; Net.room = null; Net.on = false; Net.code = ''; clearInterval(watch); }
+  Net.close = () => { const w = Net.ws; clear(); if (w) w.close(); stopP2P(); };
+  function take(text) { // chủ phòng có thể là người lạ: gói tin thật không bao giờ có các ký tự này nên hễ thấy là bỏ, chặn chèn mã vào trang
+    if (typeof text !== 'string' || /[<>\\]/.test(text)) return; heard = performance.now();
+    try { const m = JSON.parse(text); if (m.t === 's') snap(m); else msg(m); } catch (e) { console.warn('Gói tin hỏng', e); }
+  }
+
+  // ---- nối thẳng: chủ phòng chạy room.js ngay trong trình duyệt, người khác nối vào bằng mã phòng ----
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'tuong-sinh-ton-', MAX_GUEST = 6; let peer = null, hub = null, turn = 0, heard = 0, watch = 0, lib = null;
+  Net.cleanCode = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const loadLib = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'thu-vien/peerjs-1.5.5.min.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(); }; document.head.append(s); });
+  function stopP2P() { turn++; clearInterval(watch); if (hub) { hub.end(); hub = null; } if (peer) { peer.destroy(); peer = null; } }
+  function every(f) { // nhịp chạy trong Worker để trận không bị chậm khi chủ phòng chuyển sang tab khác
+    let w; try { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/60)'])); w = new Worker(u); URL.revokeObjectURL(u); w.onmessage = f; return () => w.terminate(); } catch (e) { const t = setInterval(f, 1000 / 60); return () => clearInterval(t); }
+  }
+  function fail(m) { Net.close(); Net.on_.err(m); }
+  const WHY = { network: 'Không nối được máy chủ tìm phòng. Kiểm tra mạng rồi thử lại.', 'peer-unavailable': 'Không có phòng này. Xem lại mã, hoặc phòng đã đóng.', 'browser-incompatible': 'Trình duyệt này không hỗ trợ nối thẳng.' };
+  Net.host = async (hello, diff, tries = 0) => {
+    Net.close(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return;
+    const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), v => ABC[v % ABC.length]).join(''), P = peer = new Peer(PRE + code);
+    const slow = setTimeout(() => { if (my === turn && !Net.ws) fail(WHY.network); }, 15000);
+    P.on('open', () => {
+      if (my !== turn || Net.ws) return; clearTimeout(slow); hub = Rooms({ every, maxQueue: 60000 }); const H = hub; Net.code = code;
+      const ws = Net.ws = { readyState: 1, close() {} }, me = H.open({ tx: s => queueMicrotask(() => { if (Net.ws === ws) take(s); }), queued: () => 0, kill() {} });
+      ws.send = s => queueMicrotask(() => { if (hub === H) H.say(me, s); }); Net.send(hello); Net.send({ t: 'new', diff });
+    });
+    P.on('connection', c => {
+      const H = hub; if (!H || H.clients.size > MAX_GUEST) return c.close(); let u = null;
+      c.on('open', () => { u = H.open({ tx: s => { if (c.open) c.send(s); }, queued: () => c.dataChannel ? c.dataChannel.bufferedAmount : 0, kill: () => c.close() }); });
+      c.on('data', d => { if (!u || typeof d !== 'string' || d.length > 2048 || hub !== H) return; H.say(u, d); if (u.name && !u.room && !u.tried) { u.tried = true; const R = [...H.rooms.keys()][0]; H.say(u, JSON.stringify({ t: 'join', id: R })); if (!u.room) setTimeout(() => c.close(), 1500); } });
+      c.on('close', () => { if (u) H.shut(u); u = null; }); c.on('error', () => c.close());
+    });
+    P.on('disconnected', () => setTimeout(() => { if (peer === P && P.disconnected && !P.destroyed) P.reconnect(); }, 3000)); // rớt máy chủ tìm phòng: trận vẫn chạy, chỉ nối lại để người mới vào được
+    P.on('error', e => { if (my !== turn || Net.ws) return; clearTimeout(slow); if (e.type === 'unavailable-id' && tries < 3) Net.host(hello, diff, tries + 1); else fail(WHY[e.type] || WHY.network); });
+  };
+  Net.join = async (hello, code) => {
+    Net.close(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return;
+    const P = peer = new Peer(); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail('Không nối thẳng được tới chủ phòng. Mạng một trong hai bên có thể đang chặn.'); }, 20000);
+    P.on('open', () => {
+      if (my !== turn || in_ || Net.ws) return; const c = P.connect(PRE + code, { reliable: true, serialization: 'raw' }), ws = { readyState: 0, send: s => { if (c.open) c.send(s); }, close: () => c.close() };
+      c.on('open', () => { if (my !== turn) return; in_ = true; clearTimeout(slow); ws.readyState = 1; Net.ws = ws; Net.code = code; Net.send(hello); clearInterval(watch); watch = setInterval(() => { if (Net.on && !document.hidden && performance.now() - heard > 12000) drop(ws); }, 1000); });
+      c.on('data', take); c.on('close', () => { if (my === turn) drop(ws); });
+    });
+    P.on('error', e => { if (my !== turn || in_) return; clearTimeout(slow); fail(WHY[e.type] || WHY.network); });
+  };
+  addEventListener('pagehide', stopP2P); // đóng trang thì báo ngay cho người còn lại
+
+  function msg(m) {
+    if (m.t === 'rooms') { if (Net.p2p) return; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
+    else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
+    else if (m.t === 'go') { Net.names = m.names; Net.diff = m.diff; }
+    else if (m.t === 'you') { Net.S = make(m.id, Net.names.length); Net.on = true; sent = ''; Net.on_.go(Net.S); }
+    else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.level = m.level; S.p.choices = m.ch; S.p.rerolls = m.rr; Net.on_.cards(m); }
+    else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
+    else if (m.t === 'bye') Net.on_.bye(m.name);
+    else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
+  }
+  function make(id, n) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 }));
+    const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], gems: [], events: [], boss: null, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
+    for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
+  }
+  // cập nhật danh sách theo id: vật cũ trượt dần tới chỗ mới, vật mới hiện ngay
+  function merge(S, key, rows, fill) {
+    const old = S.M[key], now = new Map();
+    for (const a of rows) { let o = old.get(a[0]); const isNew = !o; if (isNew) o = { id: a[0] }; fill(o, a); aim(o, isNew); now.set(a[0], o); }
+    S.M[key] = now; return [...now.values()];
+  }
+  function aim(o, snapTo) { if (snapTo || Math.abs(o.tx_ - o.x) > 220 || Math.abs(o.ty_ - o.y) > 220) { o.x = o.tx_; o.y = o.ty_; } o.rem = LAG; }
+  function snap(m) {
+    const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
+    m.P.forEach((a, i) => {
+      const p = S.players[i]; if (!a) { p.gone = true; return; }
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8];
+      if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh); }
+    });
+    S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; S.p.weapons = m.me.w; S.p.passives = m.me.ps;
+    S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; [e.tx_, e.ty_, e.st, e.tm] = a.slice(2, 6); e.flash = a[6] ? 0.1 : 0; [e.stun, e.ax, e.ay] = a.slice(7); });
+    S.shots = merge(S, 'S', m.S, (s, a) => { s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!a[5]; s.small = !!a[6]; s.o = a[7]; if (s.k === 'xe') { s.life = a[8]; s.vx = a[9]; s.vy = a[10]; } else { s.u = a[8]; s.tx = a[9]; s.ty = a[10]; } s.tz = a[11]; if (s.z === undefined) s.z = s.tz; s.sx = a[12]; s.screen = !!a[13]; });
+    S.eshots = merge(S, 'H', m.H, (s, a) => { s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
+    S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.heal = a[3] === -1; g.coin = a[3] < -1 ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
+    if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
+    S.events.push(...m.ev); if (m.m === 'play') Net.on_.resume();
+  }
+  Net.step = (dt, x, y) => { // mỗi khung hình: gửi phím, đoán trước vị trí mình, trượt các vật còn lại
+    const S = Net.S, p = S.p, now = performance.now(), l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    const key = x.toFixed(2) + ',' + y.toFixed(2); if (key !== sent || now - sentAt > 500) { sent = key; sentAt = now; Net.send({ t: 'in', x: +x.toFixed(2), y: +y.toFixed(2) }); }
+    if (S.mode !== 'play') return; S.t += dt;
+    if (!p.dead) {
+      p.moving = l > 0.1; if (p.moving) { const v = Sim.speed(p) * dt; p.x += x * v; p.y += y * v; p.fx = x; }
+      const ex = p.tx_ - p.x, ey = p.ty_ - p.y; if (Math.hypot(ex, ey) > 150) { p.x = p.tx_; p.y = p.ty_; } else { const f = Math.min(1, dt * (p.moving ? 3 : 8)); p.x += ex * f; p.y += ey * f; }
+    }
+    const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; if (o.tz !== undefined) o.z += (o.tz - o.z) * f; o.rem -= dt; };
+    for (const q of S.players) if ((q !== p || p.dead) && q.tx_ !== undefined) go(q);
+    for (const e of S.enemies) { go(e); e.tm -= dt; } for (const s of S.shots) { go(s); if (s.k === 'xe') s.life -= dt; } for (const s of S.eshots) go(s); for (const m of S.gems) go(m);
+  };
+})();
