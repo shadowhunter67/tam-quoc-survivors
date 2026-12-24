@@ -1,7 +1,7 @@
 // Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
 (function () {
   'use strict';
-  const TYPES = ['tot', 'ma', 'xe', 'boss'], NAMES = Object.keys(Sim.WEAPONS), LAG = 0.055; // giây nội suy giữa hai gói tin
+  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], NAMES = Object.keys(Sim.WEAPONS), LAG = 0.055; // giây nội suy giữa hai gói tin
   const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
   Net.can = Net.p2p ? !!window.RTCPeerConnection : location.protocol === 'http:';
   let sent = '', sentAt = 0;
@@ -64,15 +64,15 @@
   function msg(m) {
     if (m.t === 'rooms') { if (Net.p2p) return; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
     else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
-    else if (m.t === 'go') { Net.names = m.names; Net.diff = m.diff; }
+    else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.diff = m.diff; }
     else if (m.t === 'you') { Net.S = make(m.id, Net.names.length); Net.on = true; sent = ''; Net.on_.go(Net.S); }
-    else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.level = m.level; S.p.choices = m.ch; S.p.rerolls = m.rr; Net.on_.cards(m); }
+    else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
     else if (m.t === 'bye') Net.on_.bye(m.name);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
   }
   function make(id, n) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: i, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 }));
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', shield: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], gems: [], events: [], boss: null, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }
@@ -87,14 +87,17 @@
     const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
       const p = S.players[i]; if (!a) { p.gone = true; return; }
-      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8];
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.shield = a[9];
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh); }
     });
     S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; S.p.weapons = m.me.w; S.p.passives = m.me.ps;
-    S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; [e.tx_, e.ty_, e.st, e.tm] = a.slice(2, 6); e.flash = a[6] ? 0.1 : 0; [e.stun, e.ax, e.ay] = a.slice(7); });
-    S.shots = merge(S, 'S', m.S, (s, a) => { s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!a[5]; s.small = !!a[6]; s.o = a[7]; if (s.k === 'xe') { s.life = a[8]; s.vx = a[9]; s.vy = a[10]; } else { s.u = a[8]; s.tx = a[9]; s.ty = a[10]; } s.tz = a[11]; if (s.z === undefined) s.z = s.tz; s.sx = a[12]; s.screen = !!a[13]; });
+    S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; [e.tx_, e.ty_, e.st, e.tm] = a.slice(2, 6); e.flash = a[6] ? 0.1 : 0; [e.stun, e.ax, e.ay] = a.slice(7, 10); e.slow = a[10] & 1; e.burn = a[10] & 2; });
+    S.shots = merge(S, 'S', m.S, (s, a) => {
+      s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!a[5]; s.small = !!a[6]; s.o = a[7];
+      if (s.k === 'phao' || s.k === 'ngua') { s.u = a[8]; s.tx = a[9]; s.ty = a[10]; s.tz = a[11]; if (s.z === undefined) s.z = s.tz; s.sx = a[12]; } else { s.life = a[8]; s.vx = a[9]; s.vy = a[10]; }
+    });
     S.eshots = merge(S, 'H', m.H, (s, a) => { s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
-    S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.heal = a[3] === -1; g.coin = a[3] < -1 ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
+    S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.box = a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
     S.events.push(...m.ev); if (m.m === 'play') Net.on_.resume();
   }
@@ -108,6 +111,6 @@
     }
     const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; if (o.tz !== undefined) o.z += (o.tz - o.z) * f; o.rem -= dt; };
     for (const q of S.players) if ((q !== p || p.dead) && q.tx_ !== undefined) go(q);
-    for (const e of S.enemies) { go(e); e.tm -= dt; } for (const s of S.shots) { go(s); if (s.k === 'xe') s.life -= dt; } for (const s of S.eshots) go(s); for (const m of S.gems) go(m);
+    for (const e of S.enemies) { go(e); e.tm -= dt; } for (const s of S.shots) { go(s); if (s.life !== undefined) s.life -= dt; } for (const s of S.eshots) go(s); for (const m of S.gems) go(m);
   };
 })();

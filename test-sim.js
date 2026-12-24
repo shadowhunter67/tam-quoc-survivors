@@ -1,72 +1,74 @@
-// Máy tự chơi để dò lỗi và đo cân bằng: node test-sim.js [số ván] [kiểu] [mức khó 1-5] [cấp mọi món cửa hàng 0-5] [quân khởi đầu xe|phao|ma]
-// Kiểu: ngau-nhien, dung-yen, evo-xe, evo-phao, evo-ma (dồn thẻ cho một bản tiến hóa), luat (kiểm tra luật tiến hóa)
-require('./sim.js'); const { Sim } = globalThis; const N = +process.argv[2] || 20, kind = process.argv[3] || 'ngau-nhien', DF = (+process.argv[4] || 1) - 1, UP = +process.argv[5] || 0;
+// Máy tự chơi để dò lỗi và đo cân bằng: node test-sim.js [số ván] [kiểu] [trận 1-5] [cấp mọi món cửa hàng 0-5] [mã tướng]
+// Kiểu: luat (kiểm tra luật), ngau-nhien (thẻ bừa), khon (chọn thẻ có chủ đích), dung-yen, tuong (từng tướng một, thêm "i/n" ở tham số 6 để chia việc),
+//       evo-<mã kỹ năng> (dồn cho một bản tiến hóa), nhom2, nhom3, nhom4
+require('./sim.js'); const { Sim } = globalThis; const N = +process.argv[2] || 20, kind = process.argv[3] || 'ngau-nhien', DF = (+process.argv[4] || 1) - 1, UP = +process.argv[5] || 0, CH = process.argv[6];
 const up = {}; for (const k in Sim.SHOP) up[k] = Math.min(UP, Sim.SHOP[k].cost.length);
-function bot(S) { // tránh địch gần, ưu tiên đi nhặt kinh nghiệm
-  const p = S.p; let best = -1e9, bx = 0, by = 0;
+function bot(S, p = S.p) { // tránh địch gần, ưu tiên nhặt rương rồi kinh nghiệm
+  let best = -1e9, bx = 0, by = 0, g = null, gd = 500; for (const q of S.gems) { const d = Math.hypot(q.x - p.x, q.y - p.y) - (q.box ? 300 : 0); if (d < gd) { gd = d; g = q; } }
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); let sc = 0;
-    for (const e of S.enemies) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); const R = e.type === 'boss' ? 200 : 95; if (d < R) sc -= (dx * x + dy * y) / d * (R - d) * (e.type === 'boss' ? 4 : 1) / 20; }
-    for (const s of S.eshots) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy); if (d < 110) sc -= (dx * x + dy * y) / d * 3; }
-    let g = null, gd = 500; for (const q of S.gems) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < gd) { gd = d; g = q; } }
-    if (g) sc += ((g.x - p.x) * x + (g.y - p.y) * y) / (gd || 1) * 3;
+    for (const e of S.enemies) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1, R = e.type === 'boss' ? 200 : 95; if (d < R) sc -= (dx * x + dy * y) / d * (R - d) * (e.type === 'boss' ? 4 : 1) / 20; }
+    for (const s of S.eshots) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 110) sc -= (dx * x + dy * y) / d * 3; }
+    if (g) sc += ((g.x - p.x) * x + (g.y - p.y) * y) / (Math.hypot(g.x - p.x, g.y - p.y) || 1) * 3;
     if (sc > best) { best = sc; bx = x; by = y; }
   }
   return [bx, by];
 }
-function pick(S) {
-  const C = S.choices, r = (S.rnd() * C.length) | 0; if (!kind.startsWith('evo-')) return r;
-  const k = kind.slice(4), need = Sim.EVOS[k].need, f = [c => c.kind === 'evo', c => c.kind === 'w' && c.k === k, c => c.k === need && c.lv === 1, c => c.kind === 'w'];
+function pick(S, p = S.p) {
+  const C = p.choices, r = (S.rnd() * C.length) | 0; if (kind === 'ngau-nhien' || kind === 'dung-yen') return r;
+  const only = kind.startsWith('evo-') ? kind.slice(4) : null, mine = Object.keys(p.weapons), need = mine.filter(k => !p.weapons[k].evo).map(k => Sim.EVOS[k].need);
+  const f = [c => c.kind === 'evo', only && (c => c.k === only && c.kind === 'w'), only && (c => c.k === Sim.EVOS[only].need && c.from === 0), c => c.kind === 'w' && c.from > 0, c => c.kind === 'p' && c.from === 0 && need.includes(c.k), c => c.kind === 'w', c => c.kind === 'p' && c.from > 0].filter(Boolean);
   for (const t of f) { const i = C.findIndex(t); if (i >= 0) return i; } return r;
 }
-if (kind.startsWith('nhom')) { // nhom2, nhom3, nhom4: đội máy cùng chơi, có cứu nhau
-  const K = +kind[4]; let win = 0, rv = 0, dn = 0, gold = 0, worst = 0; const ts = [], lv = [];
-  for (let s = 1; s <= N; s++) {
-    const S = Sim.create(s, { diff: DF, players: Array.from({ length: K }, (_, i) => ({ up, start: ['xe', 'phao', 'ma', 'xe'][i] })) }); let n = 0;
-    while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 480) {
-      if (S.mode === 'levelup') { for (const p of S.players) if (p.choices.length) { const i = [c => c.kind === 'evo', c => c.kind === 'w' && p.weapons[c.k]].map(f => p.choices.findIndex(f)).find(i => i >= 0); Sim.choose(S, i === undefined ? 0 : i, p.id); } continue; }
-      if (n++ % 6 === 0) for (const p of S.players) { if (p.dead) continue; const d = S.players.find(q => q.dead), V = Object.create(S, { p: { value: p } }), b = bot(V); let [x, y] = b; if (d) { const a = Math.hypot(d.x - p.x, d.y - p.y); if (a > 50) { x = x * 0.6 + (d.x - p.x) / a; y = y * 0.6 + (d.y - p.y) / a; } } p.ix = x; p.iy = y; }
-      const t0 = performance.now(); Sim.step(S); worst = Math.max(worst, performance.now() - t0); for (const e of S.events) { if (e.k === 'revive') rv++; if (e.k === 'down') dn++; } S.events.length = 0;
-      if (S.players.some(p => !Number.isFinite(p.x + p.y + p.hp))) throw Error('NaN');
-    }
-    if (S.mode === 'win') win++; ts.push(S.t); lv.push(S.p.level); gold += S.gold;
-  }
-  const md = a => a.sort((x, y) => x - y)[a.length >> 1].toFixed(0); console.log(`${kind} mức ${DF + 1} đồ ${UP} | thắng ${win}/${N} | giây ${md(ts)} | cấp ${md(lv)} | vàng ${Math.round(gold / N)} | ngã ${dn} cứu ${rv} | bước lâu nhất ${worst.toFixed(1)}ms`); process.exit(0);
-}
-function assert(c, m) { if (!c) throw Error('SAI: ' + m); }
-if (kind === 'luat') {
-  for (const k in Sim.EVOS) {
-    const mk = (lv, need) => { const S = Sim.create(7); S.weapons = { [k]: { lv, cd: 9 } }; S.passives = need ? { [Sim.EVOS[k].need]: 1 } : {}; S.p.xp = S.p.next; Sim.step(S, 0, 0); assert(S.mode === 'levelup', 'phải lên cấp'); return S; };
-    const evo = S => S.choices.filter(c => c.kind === 'evo');
-    assert(!evo(mk(5, true)).length, k + ' cấp 5 chưa được tiến hóa'); assert(!evo(mk(6, false)).length, k + ' thiếu nâng cấp phụ');
-    const S = mk(6, true); assert(evo(S).length === 1 && S.choices[0].kind === 'evo' && S.choices.length === 3, k + ' phải có thẻ tiến hóa ở vị trí đầu');
-    Sim.choose(S, 0); assert(S.weapons[k].evo, k + ' đã tiến hóa');
-    S.p.xp = S.p.next; Sim.step(S, 0, 0); assert(!evo(S).length, k + ' không mời lần hai'); Sim.choose(S, 0);
-    S.p.next = 1e9; S.p.hp = S.p.maxHp = 1e6; S.t = 150; let stun = false, small = false, back = false;
-    for (let i = 0; i < 60 * 25; i++) { Sim.step(S, 0, 0); stun = stun || S.enemies.some(e => e.stun > 0); small = small || S.shots.some(s => s.small); back = back || S.shots.some(s => s.k === 'xe' && s.evo && !s.back); }
-    assert(k !== 'ma' || stun, 'Mã phải làm choáng'); assert(k !== 'phao' || small, 'Pháo phải nổ dây chuyền'); assert(k !== 'xe' || back, 'Xe phải quay về');
-  }
-  // cửa hàng, vàng, mức khó
-  const A = Sim.create(1), B = Sim.create(1, { diff: 4, up: { mau: 5, luc: 5, toc: 5, vang: 5, doi: 2 }, start: 'ma' });
-  assert(A.p.hp === 100 && A.rerolls === 0 && A.weapons.xe && A.gold === 0, 'ván mặc định không có nâng cấp');
-  assert(B.p.hp === 150 && B.p.maxHp === 150 && B.rerolls === 2 && B.weapons.ma && !B.weapons.xe, 'nâng cấp vào đúng ván mới');
-  const ea = Sim.spawn(A, 'tot', 300, 0), eb = Sim.spawn(B, 'tot', 300, 0); assert(Math.abs(eb.hp / ea.hp - Sim.DIFFS[4].hp) < 1e-9 && Math.abs(eb.dmg / ea.dmg - Sim.DIFFS[4].dmg) < 1e-9, 'mức 5 nhân máu và sát thương');
-  Sim.step(A, 1, 0); Sim.step(B, 1, 0); assert(Math.abs(B.p.x / A.p.x - 1.15) < 1e-9, 'tốc độ +15%');
-  assert(!Sim.reroll(B), 'không đổi thẻ ngoài lúc lên cấp'); B.p.xp = B.p.next; Sim.step(B, 0, 0); assert(Sim.reroll(B) && Sim.reroll(B) && !Sim.reroll(B) && B.choices.length === 3 && B.mode === 'levelup', 'đổi thẻ đúng số lần');
-  A.gems.push({ x: A.p.x, y: A.p.y, v: 0, coin: 4, pull: 0 }); const xp = A.p.xp; Sim.step(A, 0, 0); assert(A.gold === 4 && A.p.xp === xp, 'nhặt vàng'); Sim.choose(B, 0); B.gems.push({ x: B.p.x, y: B.p.y, v: 0, coin: 4, pull: 0 }); B.p.xp = 0; Sim.step(B, 0, 0); assert(Math.abs(B.gold - 24) < 1e-9, 'vàng x4 mức 5, +50% hậu cần');
-  console.log('luat: OK'); process.exit(0);
-}
-let win = 0, kills = 0, gold = 0, peak = 0, worst = 0; const ts = [], lv = [], evoT = [], bossT = [], end = [];
-for (let s = 1; s <= N; s++) {
-  const S = Sim.create(s, { diff: DF, up, start: process.argv[6] || 'xe' }); let mv = [0, 0], n = 0, ev = 0;
+const md = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+function play(seed, opt) { // chơi trọn một ván, trả về S
+  const S = Sim.create(seed, opt), K = S.players.length; let n = 0; S.box0 = 0; S.lvUp = 0; S.worst = 0;
   while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 480) {
-    if (S.mode === 'levelup') { if (!Sim.choose(S, pick(S))) throw Error('choose'); if (!ev && Object.values(S.weapons).some(w => w.evo)) { ev = S.t; evoT.push(ev); } continue; }
-    if (kind !== 'dung-yen' && n++ % 6 === 0) mv = bot(S);
-    const t0 = performance.now(); Sim.step(S, mv[0], mv[1]); worst = Math.max(worst, performance.now() - t0);
-    S.events.length = 0; peak = Math.max(peak, S.enemies.length);
-    if (![S.p.x, S.p.y, S.p.hp].every(Number.isFinite) || S.enemies.some(e => !Number.isFinite(e.x + e.y + e.hp))) throw Error('NaN ván ' + s);
+    if (S.mode === 'levelup') { for (const p of S.players) if (p.choices.length) { if (S.mode === 'levelup') Sim.choose(S, pick(S, p), p.id); } continue; }
+    if (n++ % 6 === 0) for (const p of S.players) {
+      if (p.dead) continue; let [x, y] = kind === 'dung-yen' ? [0, 0] : bot(S, p); const d = K > 1 && S.players.find(q => q.dead);
+      if (d) { const a = Math.hypot(d.x - p.x, d.y - p.y); if (a > 50) { x = x * 0.6 + (d.x - p.x) / a; y = y * 0.6 + (d.y - p.y) / a; } } p.ix = x; p.iy = y;
+    }
+    const t0 = performance.now(); Sim.step(S); S.worst = Math.max(S.worst, performance.now() - t0); S.events.length = 0;
+    if (S.players.some(p => !Number.isFinite(p.x + p.y + p.hp)) || S.enemies.some(e => !Number.isFinite(e.x + e.y + e.hp))) throw Error('NaN');
   }
-  if (S.mode === 'win') { win++; bossT.push(S.t - Sim.BOSS_TIME); } ts.push(S.t); lv.push(S.p.level); kills += S.kills; gold += S.gold;
+  return S;
 }
-const med = a => a.length ? +a.slice().sort((x, y) => x - y)[a.length >> 1].toFixed(0) : '-';
-console.log(`${kind.padEnd(11)} mức ${DF + 1} đồ ${UP} | vàng ${Math.round(gold / N)} | thắng ${win}/${N} | giây ${med(ts)} | cấp ${med(lv)} | hạ ${Math.round(kills / N)} | tiến hóa ${evoT.length}/${N} lúc giây ${med(evoT)} | hạ trùm sau ${med(bossT)}s | đông nhất ${peak} | bước lâu nhất ${worst.toFixed(1)}ms`);
+function report(label, L) { console.log(`${label} | thắng ${L.filter(S => S.mode === 'win').length}/${L.length} | giây ${md(L.map(S => S.t)).toFixed(0)} | cấp ${md(L.map(S => S.p.level))} | hạ ${md(L.map(S => S.kills))} | vàng ${Math.round(L.reduce((a, S) => a + S.gold, 0) / L.length)} | rương đ/b/v ${[1, 2, 3].map(b => (L.reduce((a, S) => a + S.opened[b], 0) / L.length).toFixed(1)).join('/')} | tiến hóa ${(L.reduce((a, S) => a + S.players.reduce((q, p) => q + Object.values(p.weapons).filter(w => w.evo).length, 0), 0) / L.length).toFixed(1)} | bước lâu nhất ${Math.max(...L.map(S => S.worst)).toFixed(1)}ms`); }
+function assert(c, m) { if (!c) throw Error('SAI: ' + m); }
+const seeds = Array.from({ length: N }, (_, i) => i + 1);
+
+if (kind === 'tuong') { const [i, n] = (process.argv[7] || '0/1').split('/').map(Number); Object.keys(Sim.CHARS).filter((_, j) => j % n === i).forEach(c => report(c.padEnd(11), seeds.map(s => play(s, { diff: DF, up, char: c })))); }
+else if (kind.startsWith('nhom')) { const K = +kind[4], all = Object.keys(Sim.CHARS); report(`${kind} trận ${DF + 1} đồ ${UP}`, seeds.map(s => play(s, { diff: DF, players: Array.from({ length: K }, (_, i) => ({ up, char: all[(s * 5 + i * 7) % all.length] })) }))); }
+else if (kind === 'luat') {
+  const W = Object.keys(Sim.WEAPONS), P = Object.keys(Sim.PASSIVES), evo = S => S.choices.filter(c => c.kind === 'evo');
+  for (const k of W) { const d = Sim.WEAPONS[k]; for (const f of ['dmg', 'cd', 'n', 'r', 'desc']) assert(d[f].length === 6, k + '.' + f + ' đủ 6 cấp'); assert(Sim.EVOS[k] && P.includes(Sim.EVOS[k].need), k + ' thiếu tiến hóa'); }
+  for (const c in Sim.CHARS) assert(W.includes(Sim.CHARS[c].w) && Sim.SIDES[Sim.CHARS[c].side], c + ' sai kỹ năng hoặc phe'); for (const d of Sim.DIFFS) assert(Sim.CHARS[d.lord], 'trùm ' + d.lord);
+  const lvl = S => { S.p.xp = S.p.next; Sim.step(S, 0, 0); assert(S.mode === 'levelup', 'phải lên cấp'); };
+  for (const k of W) { // mỗi kỹ năng: gây được sát thương ở mọi cấp, và tiến hóa đúng điều kiện
+    const mk = (lv, need) => { const S = Sim.create(7); S.p.weapons = { [k]: { lv, cd: 9 } }; S.p.passives = need ? { [Sim.EVOS[k].need]: 1 } : {}; lvl(S); return S; };
+    assert(!evo(mk(5, true)).length, k + ' cấp 5 chưa được tiến hóa'); assert(!evo(mk(6, false)).length, k + ' thiếu trợ lực'); const S = mk(6, true); assert(evo(S).length === 1 && S.choices[0].kind === 'evo' && S.choices.length === 3, k + ' phải có thẻ tiến hóa ở đầu');
+    Sim.choose(S, 0); assert(S.p.weapons[k].evo, k + ' đã tiến hóa'); lvl(S); assert(!evo(S).length && !S.choices.some(c => c.kind === 'w' && c.k === k), k + ' không mời lại');
+    for (const lv of [1, 6, 'evo']) {
+      const T = Sim.create(3); T.p.weapons = { [k]: { lv: lv === 'evo' ? 6 : lv, evo: lv === 'evo', cd: 0 } }; T.p.next = 1e9; T.p.hp = T.p.maxHp = 1e6; T.t = 90; T.waves = []; if (lv === 'evo') for (const x of [60, -90]) { const e = Sim.spawn(T, 'tot', x, 40); e.hp = 1e6; } let stun = false, slow = false;
+      for (let i = 0; i < 60 * 14; i++) { Sim.step(T, 0, 0); if (T.mode === 'levelup') Sim.choose(T, 0); T.events.length = 0; stun = stun || T.enemies.some(e => e.stun > 0); slow = slow || T.enemies.some(e => e.slow > 0); }
+      assert(T.kills > 0, `${k} cấp ${lv} phải hạ được quân`); if (lv === 'evo' && ['ngua', 'set', 'bang', 'thet'].includes(k)) assert(stun, k + ' phải làm choáng'); if (k === 'bang') assert(slow, 'băng phải làm chậm');
+    }
+  }
+  for (const b of [1, 2, 3]) { // rương cộng đúng số cấp, không vượt trần
+    const S = Sim.create(5, { char: 'quanvu' }); S.p.weapons.dao.lv = 1; S.gems.push({ id: 1, x: 0, y: 0, v: 0, pull: 0, box: b }); Sim.step(S, 0, 0); assert(S.mode === 'levelup' && S.p.box === b && S.p.level === 1, 'nhặt rương phải mở thẻ, không tính lên cấp');
+    for (const c of S.choices) assert(c.lv - c.from === b, `rương ${b} phải cộng ${b} cấp`); const c = S.choices[0]; Sim.choose(S, 0); assert((c.kind === 'w' ? S.p.weapons[c.k].lv : S.p.passives[c.k]) === c.lv && S.mode === 'play', 'cộng cấp');
+    const T = Sim.create(5); for (const k of W.slice(0, 6)) T.p.weapons[k] = { lv: 5, cd: 9 }; T.boxes.push(3); Sim.step(T, 0, 0); assert(T.choices.every(c => c.kind !== 'w' || c.lv <= 6), 'không vượt cấp 6'); assert(T.choices.every(c => c.kind !== 'w' || c.from > 0), 'đủ 6 kỹ năng thì không mời thêm');
+  }
+  { const S = Sim.create(9, { players: [{ char: 'quanvu' }, { char: 'gialuong' }] }); S.boxes.push(2); Sim.step(S); assert(S.players[0].choices.length === 3 && S.players[1].choices.length === 4, 'cả đội cùng mở rương, Gia Cát Lượng 4 thẻ'); Sim.choose(S, 0, 0); assert(S.mode === 'levelup', 'chờ đồng đội'); Sim.choose(S, 0, 1); assert(S.mode === 'play', 'đủ người thì đi tiếp'); }
+  { // buff từng tướng
+    const T = (c, f, o) => { const S = Sim.create(4, Object.assign({ char: c }, o)); S.waves = []; S.p.next = 1e9; S.firstBox = 1e9; f(S); return S; }, foe = (S, x) => { const e = Sim.spawn(S, 'tot', x, 0); e.hp = 1e5; return e; }, run = (S, s) => { for (let i = 0; i < s * 60; i++) Sim.step(S, 0, 0); };
+    T('hoada', S => { S.p.hp = 1; S.p.weapons = {}; foe(S, 5); run(S, 0.1); assert(!S.p.dead && S.p.hp > 40 && S.p.revived, 'Hoa Đà đứng dậy'); });
+    T('truongphi', S => { S.p.weapons = {}; const e = foe(S, 5); run(S, 0.1); assert(e.stun > 0, 'Trương Phi làm choáng'); }); T('hahaudon', S => { S.p.weapons = {}; const e = foe(S, 5); run(S, 0.1); assert(e.hp < 1e5 - 40, 'Hạ Hầu Đôn phản đòn'); });
+    T('huachu', S => { assert(S.p.maxHp === 150, 'Hứa Chử +50 máu'); run(S, 1); foe(S, 5); run(S, 0.1); assert(S.p.hp === 150 && !S.p.shield, 'khiên chặn đòn'); }); T('chudu', S => { S.p.weapons = { no: { lv: 1, cd: 0 } }; const e = foe(S, 150); run(S, 1); assert(e.burn > 0, 'Chu Du đốt cháy'); });
+    T('truonggiac', S => { S.p.weapons = {}; const e = foe(S, 200); e.sp = 0; run(S, 0.2); assert(e.hp < 1e5, 'Trương Giác gọi sét'); }); T('vienthieu', S => { S.p.weapons = {}; run(S, 0.1); assert(S.shots.length === 8, 'Viên Thiệu bắn 8 tên'); }); T('tonquyen', S => assert(S.p.rerolls === 3, 'Tôn Quyền 3 lần đổi thẻ'));
+    T('nguyetanh', S => { S.p.weapons = { no: { lv: 5, cd: 9 } }; S.p.passives = { trong: 1 }; S.p.next = 1; lvl(S); assert(evo(S).length === 1, 'Hoàng Nguyệt Anh tiến hóa từ cấp 5'); }); T('macsieu', S => assert(Sim.speed(S.p) > 190, 'Mã Siêu nhanh hơn'));
+    let up = 0; for (let i = 0; i < 40; i++) { const S = Sim.create(i, { char: 'quachgia' }); S.gems.push({ id: 1, x: 0, y: 0, v: 0, pull: 0, box: 1 }); Sim.step(S, 0, 0); up += S.p.box === 2; } assert(up > 8 && up < 30, 'Quách Gia nâng bậc rương ' + up);
+  }
+  console.log('luat: OK');
+} else report(`${kind}${CH ? ' ' + CH : ''} trận ${DF + 1} đồ ${UP}`, seeds.map(s => play(s, { diff: DF, up, char: CH || (kind.startsWith('evo-') ? Object.keys(Sim.CHARS).find(c => Sim.CHARS[c].w === kind.slice(4)) : Object.keys(Sim.CHARS)[s % 28]) })));

@@ -1,8 +1,13 @@
-# Tướng Sinh Tồn
+# Tam Quốc Sinh Tồn
 
-Game sinh tồn pixel art chủ đề cờ tướng, chạy ngay trên trình duyệt: **https://shadowhunter67.github.io/tuong-sinh-ton/**
+Game sinh tồn pixel art chủ đề Tam Quốc, chạy ngay trên trình duyệt: **https://shadowhunter67.github.io/tuong-sinh-ton/**
 
-Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), các quân Xe, Pháo, Mã tự ra đòn. Trụ đến phút thứ 4 rồi hạ Tướng đen.
+Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), kỹ năng tự ra đòn. Trụ đến phút thứ 4 rồi hạ chủ tướng địch.
+
+- 28 tướng Thục, Ngụy, Ngô, Quần hùng, mỗi người một buff và một kỹ năng khởi đầu.
+- 14 thẻ kỹ năng (đều có bản tiến hóa) và 11 thẻ bổ trợ.
+- Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
+- 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng.
 
 ## Chơi nhóm (tối đa 4 người)
 
