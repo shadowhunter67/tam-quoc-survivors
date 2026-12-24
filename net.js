@@ -22,7 +22,7 @@
   }
 
   // ---- nối thẳng: chủ phòng chạy room.js ngay trong trình duyệt, người khác nối vào bằng mã phòng ----
-  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'tuong-sinh-ton-', MAX_GUEST = 6; let peer = null, hub = null, turn = 0, heard = 0, watch = 0, lib = null;
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'tam-quoc-survivors-', MAX_GUEST = 6; let peer = null, hub = null, turn = 0, heard = 0, watch = 0, lib = null;
   Net.cleanCode = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const loadLib = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'thu-vien/peerjs-1.5.5.min.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(); }; document.head.append(s); });
   function stopP2P() { turn++; clearInterval(watch); if (hub) { hub.end(); hub = null; } if (peer) { peer.destroy(); peer = null; } }

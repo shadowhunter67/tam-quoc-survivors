@@ -1,6 +1,6 @@
-# Tam Quốc Sinh Tồn
+# Tam Quốc Survivors
 
-Game sinh tồn pixel art chủ đề Tam Quốc, chạy ngay trên trình duyệt: **https://shadowhunter67.github.io/tuong-sinh-ton/**
+Game survivors pixel art chủ đề Tam Quốc, chạy ngay trên trình duyệt: **https://shadowhunter67.github.io/tam-quoc-survivors/**
 
 Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), kỹ năng tự ra đòn. Trụ đến phút thứ 4 rồi hạ chủ tướng địch.
 

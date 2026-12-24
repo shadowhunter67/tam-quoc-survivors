@@ -245,7 +245,7 @@
   }
   function showMenu() {
     screen = 'menu';
-    overlay(`<canvas id="duel" width="460" height="230"></canvas><h1 class="home">Tam Quốc Sinh Tồn</h1><p>Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch.<br>Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>
+    overlay(`<canvas id="duel" width="460" height="230"></canvas><h1 class="home">Tam Quốc Survivors</h1><p>Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch.<br>Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>
       <div class="lab">Chọn tướng</div><div id="pk">${picker()}</div>
       <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" ${i > save.open ? 'disabled' : ''}><b>${i + 1}. ${d.name}</b><small>${i > save.open ? 'Thắng trận ' + i + ' để mở' : (i < save.won ? 'Đã thắng · ' : '') + 'Vàng x' + String(d.gold).replace('.', ',')}</small></button>`).join('')}</div>
       <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button></div>`);
