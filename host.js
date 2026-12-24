@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 require('./sim.js'); require('./room.js'); // tạo globalThis.Sim, globalThis.Rooms
 const PORT = +process.argv[2] || 7801, MAX_CONN = 60;
 const JS = 'text/javascript; charset=utf-8', MP3 = 'audio/mpeg';
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'sim.js': JS, 'room.js': JS, 'net.js': JS, 'view.js': JS, 'sprites.js': JS, 'sprites.png': 'image/png', 'nhac/menu.mp3': MP3, 'nhac/tran.mp3': MP3, 'nhac/trum.mp3': MP3 }; // ngoài danh sách này đều 404
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'sim.js': JS, 'room.js': JS, 'net.js': JS, 'view.js': JS, 'hieu-ung.js': JS, 'may-choi.js': JS, 'sprites.js': JS, 'sprites.png': 'image/png', 'nhac/menu.mp3': MP3, 'nhac/tran.mp3': MP3, 'nhac/trum.mp3': MP3 }; // ngoài danh sách này đều 404
 
 const srv = http.createServer((q, r) => {
   const n = q.url.split('?')[0].slice(1) || 'index.html';

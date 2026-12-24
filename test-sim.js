@@ -1,25 +1,9 @@
 // Máy tự chơi để dò lỗi và đo cân bằng: node test-sim.js [số ván] [kiểu] [trận 1-5] [cấp mọi món cửa hàng 0-5] [mã tướng]
 // Kiểu: luat (kiểm tra luật), ngau-nhien (thẻ bừa), khon (chọn thẻ có chủ đích), dung-yen, tuong (từng tướng một, thêm "i/n" ở tham số 6 để chia việc),
 //       evo-<mã kỹ năng> (dồn cho một bản tiến hóa), nhom2, nhom3, nhom4
-require('./sim.js'); const { Sim } = globalThis; const N = +process.argv[2] || 20, kind = process.argv[3] || 'ngau-nhien', DF = (+process.argv[4] || 1) - 1, UP = +process.argv[5] || 0, CH = process.argv[6];
+require('./sim.js'); require('./may-choi.js'); const { Sim, May } = globalThis; const N = +process.argv[2] || 20, kind = process.argv[3] || 'ngau-nhien', DF = (+process.argv[4] || 1) - 1, UP = +process.argv[5] || 0, CH = process.argv[6];
 const up = {}; for (const k in Sim.SHOP) up[k] = Math.min(UP, Sim.SHOP[k].cost.length);
-function bot(S, p = S.p) { // tránh địch gần, ưu tiên nhặt rương rồi kinh nghiệm
-  let best = -1e9, bx = 0, by = 0, g = null, gd = 500; for (const q of S.gems) { const d = Math.hypot(q.x - p.x, q.y - p.y) - (q.box ? 300 : 0); if (d < gd) { gd = d; g = q; } }
-  for (let i = 0; i < 16; i++) {
-    const a = i / 16 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); let sc = 0;
-    for (const e of S.enemies) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1, R = e.type === 'boss' ? 200 : 95; if (d < R) sc -= (dx * x + dy * y) / d * (R - d) * (e.type === 'boss' ? 4 : 1) / 20; }
-    for (const s of S.eshots) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 110) sc -= (dx * x + dy * y) / d * 3; }
-    if (g) sc += ((g.x - p.x) * x + (g.y - p.y) * y) / (Math.hypot(g.x - p.x, g.y - p.y) || 1) * 3;
-    if (sc > best) { best = sc; bx = x; by = y; }
-  }
-  return [bx, by];
-}
-function pick(S, p = S.p) {
-  const C = p.choices, r = (S.rnd() * C.length) | 0; if (kind === 'ngau-nhien' || kind === 'dung-yen') return r;
-  const only = kind.startsWith('evo-') ? kind.slice(4) : null, mine = Object.keys(p.weapons), need = mine.filter(k => !p.weapons[k].evo).map(k => Sim.EVOS[k].need);
-  const f = [c => c.kind === 'evo', only && (c => c.k === only && c.kind === 'w'), only && (c => c.k === Sim.EVOS[only].need && c.from === 0), c => c.kind === 'w' && c.from > 0, c => c.kind === 'p' && c.from === 0 && need.includes(c.k), c => c.kind === 'w', c => c.kind === 'p' && c.from > 0].filter(Boolean);
-  for (const t of f) { const i = C.findIndex(t); if (i >= 0) return i; } return r;
-}
+const bot = (S, p) => May.lai(S, p), pick = (S, p = S.p) => { const r = S.rnd(); return kind === 'ngau-nhien' || kind === 'dung-yen' ? (r * p.choices.length) | 0 : May.chon(S, p, r, kind.startsWith('evo-') ? kind.slice(4) : null); };
 const md = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function play(seed, opt) { // chơi trọn một ván, trả về S
   const S = Sim.create(seed, opt), K = S.players.length; let n = 0; S.box0 = 0; S.lvUp = 0; S.worst = 0;
