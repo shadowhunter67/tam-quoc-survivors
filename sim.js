@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   if (!root.TuyetKy && typeof require === 'function') require('./tuyet-ky.js');
-  const TK = root.TuyetKy, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_W = 6, MAX_PAS = 6, TAU = Math.PI * 2;
+  const TK = root.TuyetKy, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TAU = Math.PI * 2;
 
   // ---- tướng: mỗi người một kỹ năng khởi đầu (w) và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
@@ -399,11 +399,16 @@
 
   // ---- chọn thẻ: lên cấp (box = 0) hoặc mở rương (box = 1..3, mỗi thẻ cộng tới 1..3 cấp) ----
   const canEvolve = (p, k) => { const w = p.weapons[k]; return !!w && !w.evo && w.lv >= WEAPONS[k].max - (p.B.early || 0) && pas(p, EVOS[k].need) > 0; };
+  // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng, vẫn lên cấp được, nhưng không chiếm ô.
+  const merged = (p, k) => Object.keys(p.weapons).some(w => p.weapons[w].evo && EVOS[w].need === k);
+  const slots = p => Object.keys(p.weapons).length + Object.keys(p.passives).filter(k => !merged(p, k)).length;
   function offer(S, p, box) {
-    const add = box ? BOXES[box].add : 1, pool = [], fullW = Object.keys(p.weapons).length >= MAX_W, fullP = Object.keys(p.passives).length >= MAX_PAS, want = 3 + (p.B.cards || 0);
+    const add = box ? BOXES[box].add : 1, pool = [], free = MAX_O - slots(p), want = 3 + (p.B.cards || 0), raw = Object.keys(p.weapons).filter(w => !p.weapons[w].evo);
+    // còn đúng một ô mà chưa cặp nào ghép được: chỉ mời thứ ghép được với đồ đang có, để không bao giờ kẹt đầy ô mà không ghép được
+    const last = free === 1 && raw.length && !raw.some(w => pas(p, EVOS[w].need)), fits = k => WEAPONS[k] ? pas(p, EVOS[k].need) > 0 : raw.some(w => EVOS[w].need === k), room = k => free > 0 && (!last || fits(k));
     const helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
-    for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (WEAPONS[k].own && !w) continue; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || !fullW)) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? 3.2 : 0.75 }); }
-    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || !fullP)) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 5 : 1) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5
+    for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (WEAPONS[k].own && !w) continue; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || room(k))) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? 3.2 : 0.75 }); }
+    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 5 : 1) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5
     const out = [];
     for (const k in EVOS) if (canEvolve(p, k) && out.length < want) out.push({ kind: 'evo', k, from: 0, lv: 0 });
     // kỹ năng đã cấp 4 trở lên mà thiếu bổ trợ để ghép: chắc chắn mời một thẻ bổ trợ đó
@@ -474,5 +479,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, WEAPONS, EVOS, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, isChar, create, step, choose, reroll, leave, speed, stat, orbit, spawn };
+  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, WEAPONS, EVOS, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, orbit, spawn };
 })(typeof window !== 'undefined' ? window : globalThis);
