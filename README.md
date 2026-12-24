@@ -25,6 +25,7 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 
 - `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 28 tướng. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
 - `node test-sim.js 1 luat`: kiểm tra luật chơi.
+- `node dong-dau.js`: đóng dấu phiên bản, chạy trước khi đẩy lên để người chơi nhận được bản mới.
 - `thu-vien/`: [PeerJS](https://github.com/peers/peerjs) 1.5.5, giấy phép MIT.
 - `hieu-ung.js`: hiệu ứng kỹ năng. `may-choi.js`: người chơi máy, mở `index.html?may-choi=3` để xem máy tự chơi nhanh gấp 3.
 - `node cham-game.js`: máy chơi hơn nghìn ván rồi chấm lỗi, độ khó, nhịp chơi, cân bằng; báo cáo ở `bao-cao/danh-gia.md`.

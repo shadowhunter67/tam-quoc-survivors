@@ -26,6 +26,12 @@
   function toe(x, y, n, o) { n = calm ? 0 : Math.round(n * nhe); for (let i = 0; i < n && fx.length < 320; i++) { const a = o.a === undefined ? Math.random() * 6.283 : o.a + (Math.random() * 2 - 1) * o.w, v = o.v * (0.35 + Math.random() * 0.65), d = o.d ? o.d * Math.random() : 0; fx.push({ k: o.k || 'p', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), g: o.g || 0, c: o.c[i % o.c.length], s: o.s || 5, t: 0, T: o.T * (0.6 + Math.random() * 0.4) }); } }
   const KHO = ['Dễ', 'Vừa', 'Khó', 'Rất khó', 'Cực khó'];
   Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = [i < 16 ? 'ky1' : 'ky2', i % 16]; });
+  const BAN = (/\?v=([\w.-]+)/.exec((document.currentScript || {}).src) || [])[1] || ''; // phiên bản, do dong-dau.js ghi vào index.html
+  async function xemBanMoi() { // về trang chính thì hỏi máy chủ xem có bản mới không; mất mạng hoặc mở từ file thì thôi
+    if (!BAN || !location.protocol.startsWith('http')) return; let moi = '';
+    try { moi = (/view\.js\?v=([\w.-]+)/.exec(await (await fetch(location.pathname, { cache: 'no-store' })).text()) || [])[1]; } catch (e) { return; }
+    const o = $('ban-moi'); if (o && moi && moi !== BAN) { o.innerHTML = '<button class="go">Có bản mới, bấm để cập nhật</button>'; o.firstChild.onclick = () => location.reload(); }
+  }
   const MAX_P = 10, TEAM = ['#ff5a47', '#5aa9ff', '#6fe07a', '#d58bff', '#ffa63d', '#3fe0d8', '#ff8ac2', '#f4f1e6', '#b98a5e', '#c6e03f']; // màu vòng chân và tên từng người
   function sprite(name, f, hgt, look) {
     const px = Math.max(8, Math.round(hgt * Z * dpr)), k = name + f + '|' + px + look; if (cache[k]) return cache[k];
@@ -240,10 +246,10 @@
   }
   function showMenu() {
     screen = 'menu';
-    overlay(`<canvas id="duel" width="460" height="230"></canvas><h1 class="home">Tam Quốc Survivors</h1><p>Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch.<br>Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>
+    overlay(`<canvas id="duel" width="460" height="230"></canvas><h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div><p>Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch.<br>Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>
       <div class="lab">Chọn tướng</div><div id="pk">${picker()}</div>
       <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}"><b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${save.beat >> i & 1 ? '<br>Đã thắng' : ''}</small></button>`).join('')}</div>
-      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="ghep">Bảng ghép</button></div>`); $('ghep').onclick = () => bangGhep(showMenu);
+      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="ghep">Bảng ghép</button></div>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu);
     if (Net.can) $('party').onclick = openNet;
     dirty = true; $('go').onclick = start; $('shop').onclick = showShop; $('go').focus({ preventScroll: true });
     const sel = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { f(b); store(); $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
@@ -408,7 +414,7 @@
   }
   atlas.onload = () => { addEventListener('resize', resize); resize(); showMenu(); if (Net.p2p && Net.can && hashCode_()) openNet(); requestAnimationFrame(frame); };
   atlas.onerror = () => { $('ov').classList.add('on'); $('box').textContent = 'Không tải được sprites.png. File này phải nằm cạnh index.html.'; };
-  atlas.src = 'sprites.png';
+  atlas.src = 'sprites.png' + (BAN && '?v=' + BAN);
   window.__game = { get S() { return S; }, get screen() { return screen; }, draw }; // để kiểm thử
   if (MAY) { const s = document.createElement('script'); s.src = 'may-choi.js'; document.body.append(s); }
 })();
