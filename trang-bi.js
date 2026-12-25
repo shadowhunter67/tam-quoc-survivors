@@ -1,8 +1,8 @@
 // Trang bị rơi từ trùm. Bốn ô: vũ khí, giáp, mũ, bảo vật. Ba bậc: trắng (1 dòng), xanh (2 dòng), hoàng kim (báu vật riêng của từng tướng, chỉ rơi khi hạ đúng tướng đó).
-// Trùng món đã có thì món đó lên một bậc rèn (+10% chỉ số, tối đa +5); đủ +5 rồi thì đổi thành vàng. Mã món: 't:vk:dmg', 'x:vk:dmg.crit', 'h:lubo'; gửi qua mạng thêm bậc rèn: 'h:lubo+2'.
+// Trùng món đã có thì món đó lên một bậc rèn (+20% chỉ số, tối đa +5); đủ +5 rồi thì đổi thành vàng. Mã món: 't:vk:dmg', 'x:vk:dmg.crit', 'h:lubo'; gửi qua mạng thêm bậc rèn: 'h:lubo+2'.
 (function (root) {
   'use strict';
-  const O = { vk: 'Vũ khí', giap: 'Giáp', mu: 'Mũ', bao: 'Bảo vật' }, BAC = { t: 'Trắng', x: 'Xanh', h: 'Hoàng kim' }, MAX = 5, REN = 0.1, CHU = 1.5, BAN = { t: 40, x: 90, h: 250 };
+  const O = { vk: 'Vũ khí', giap: 'Giáp', mu: 'Mũ', bao: 'Bảo vật' }, BAC = { t: 'Trắng', x: 'Xanh', h: 'Hoàng kim' }, MAX = 5, REN = 0.2, CHU = 1.5, BAN = { t: 40, x: 90, h: 250 };
   // một dòng chỉ số: [câu, cách viết số]
   const pt = v => (Math.round(v * 1000) / 10).toLocaleString('vi-VN') + '%', so = v => (Math.round(v * 100) / 100).toLocaleString('vi-VN');
   const DONG = { dmg: ['Sát thương', pt], crit: ['Tỉ lệ chí mạng', pt], haste: ['Tốc độ ra đòn', pt], hp: ['Máu tối đa', so], armor: ['Giảm mỗi đòn trúng người', so], dodge: ['Né đòn', pt], wise: ['Kinh nghiệm', pt], regen: ['Hồi máu mỗi giây', so], area: ['Tầm và cỡ chiêu', pt], greed: ['Vàng', pt], pace: ['Tốc độ chạy', pt], loot: ['Rương rơi', pt], far: ['Sát thương lên quân ở xa', pt], rage: ['Sát thương khi cạn máu, tối đa', pt], thorn: ['Phản đòn', so], leech: ['Máu hồi khi hạ đủ 12 quân', so], patient: ['Sát thương thêm mỗi phút', pt], upbox: ['Cơ hội rương lên một bậc', pt], boom: ['Cơ hội quân ngã phát nổ', pt], charm: ['Làm chậm quân ở gần', pt] };
