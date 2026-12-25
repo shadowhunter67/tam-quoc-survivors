@@ -74,11 +74,11 @@
   };
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
-    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1 },
-    { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.5, n: 1.25, dmg: 1.42, boss: 1.6, gold: 1.5 },
-    { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.56, boss: 2, gold: 2.2 },
-    { name: 'Xích Bích', lord: 'taothao', hp: 2, n: 1.5, dmg: 1.66, boss: 2.4, gold: 3 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô thì mở giới hạn
+    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: 2.5 },
+    { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.5, n: 1.25, dmg: 1.42, boss: 1.6, gold: 1.5, nhom: 1 },
+    { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.56, boss: 2, gold: 2.2, nhom: 0.7 },
+    { name: 'Xích Bích', lord: 'taothao', hp: 2, n: 1.5, dmg: 1.66, boss: 2.4, gold: 3, nhom: 0.5 },
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, nhom: 0.1, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô thì mở giới hạn
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -105,9 +105,9 @@
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], box: 0 };
   }
   function create(seed, opt) {
-    const o = opt || {}, list = o.players || [o], n = list.length, players = list.map((q, i) => hero(q, i, n));
+    const o = opt || {}, list = o.players || [o], n = list.length, players = list.map((q, i) => hero(q, i, n)), kho = n > 1 ? DIFFS[o.diff || 0].nhom : 0; // kho: chơi nhóm thì địch cứng và đánh đau thêm, trận đầu tăng nhiều hơn trận sau
     const S = {
-      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.5 * (n - 1), bossMul: 1 + 1.4 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: 1 + 0.02 * Math.max(0, n - 4), gold: 0,
+      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho), bossMul: 1 + 1.4 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(0.35, 0.1 + 0.05 * n) * kho), gold: 0,
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, later: [],
       players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay'), gems: [], events: [], grid: new Map(),
     };
