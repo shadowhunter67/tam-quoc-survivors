@@ -29,5 +29,6 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 - `node dong-dau.js`: đóng dấu phiên bản, chạy trước khi đẩy lên để người chơi nhận được bản mới.
 - `canh.js`, `anh/`: cảnh năm chiến trường, quân địch riêng từng trận, tranh nền; ảnh do `cat-canh.py` cắt sẵn.
 - `thu-vien/`: [PeerJS](https://github.com/peers/peerjs) 1.5.5, giấy phép MIT; font [Dela Gothic One](https://github.com/syakuzen/DelaGothic), giấy phép OFL 1.1.
+- `wiki.html`, `wiki.js`: wiki tuyệt kỹ 36 tướng, có số liệu từng cấp, bảng so sánh và sân tập; số lấy thẳng từ `sim.js`, riêng lời giải thích cách ra đòn (`CO_CHE`) phải sửa tay khi đổi kỹ năng.
 - `hieu-ung.js`: hiệu ứng kỹ năng. `may-choi.js`: người chơi máy, mở `index.html?may-choi=3` để xem máy tự chơi nhanh gấp 3.
 - `node cham-game.js`: máy chơi hơn nghìn ván rồi chấm lỗi, độ khó, nhịp chơi, cân bằng; báo cáo ở `bao-cao/danh-gia.md`.
