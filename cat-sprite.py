@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(D, 'nguon-anh-goc'); N = 128  # điểm ảnh thật mỗi ô
 SHEETS = {'shu1': ['luubi', 'quanvu', 'truongphi', 'trieuvan'], 'shu2': ['gialuong', 'macsieu', 'hoangtrung', 'nguydien'], 'wei1': ['taothao', 'hahaudon', 'truonglieu', 'dienvi'], 'wei2': ['huachu', 'tumay', 'quachgia', 'vienthieu'],
-          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung']}
+          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'tan1': ['tumaviem', 'doduc', 'vuongtuan', 'duongho'], 'tan2': ['dangngai', 'chunghoi', 'vanuong', 'nguyenco'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung']}
 RIDE = ['ma-do', 'd-ma']; BALL = ['dan-phao']
 def shrink(im, w, h):
     a = np.asarray(im.convert('RGBA')).astype(float) / 255; a[..., :3] *= a[..., 3:]
@@ -56,7 +56,7 @@ for name, fr in frames.items():
     lo = out[0][int((b - t) * .8):, :, 3]; xs = np.nonzero(lo.sum(0))[0]  # ax = giữa hai bàn chân, để vũ khí dài không làm lệch người
     meta[name] = dict(x=0, y=y, w=int(r - l), h=int(b - t), ax=round(float(xs.min() + xs.max()) / 2, 1), n=4); y += int(b - t)
 I = 48
-for name, k in (('ky1', 4), ('ky2', 4), ('icon', 5), ('bieu-tuong', 3), ('bieu-tuong-2', 2)):  # lưới biểu tượng k x k (ky1, ky2: tuyệt kỹ theo thứ tự CHARS), trải thành các hàng 9 ô
+for name, k in (('ky1', 4), ('ky2', 4), ('ky3', 4), ('icon', 5), ('bieu-tuong', 3), ('bieu-tuong-2', 2)):  # lưới biểu tượng k x k (ky1 đến ky3: tuyệt kỹ theo thứ tự CHARS), trải thành các hàng 9 ô
     s = shrink(Image.open(f'{SRC}/{name}.png'), I * k, I * k); c = [s[r * I:r * I + I, q * I:q * I + I] for r in range(k) for q in range(k)]
     C = 9; c += [np.zeros((I, I, 4), 'uint8')] * (-len(c) % C); g = np.concatenate([np.concatenate(c[i:i + C], 1) for i in range(0, len(c), C)]); rows.append(g); meta[name] = dict(x=0, y=y, w=I, h=I, ax=I / 2, n=k * k, c=C); y += g.shape[0]
 W = max(r.shape[1] for r in rows); sheet = np.concatenate([np.pad(r, ((0, 0), (0, W - r.shape[1]), (0, 0))) for r in rows])

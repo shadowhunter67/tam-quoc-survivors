@@ -27,7 +27,7 @@
   function toe(x, y, n, o) { n = calm ? 0 : Math.round(n * nhe); for (let i = 0; i < n && fx.length < 320; i++) { const a = o.a === undefined ? Math.random() * 6.283 : o.a + (Math.random() * 2 - 1) * o.w, v = o.v * (0.35 + Math.random() * 0.65), d = o.d ? o.d * Math.random() : 0; fx.push({ k: o.k || 'p', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), g: o.g || 0, c: o.c[i % o.c.length], s: o.s || 5, t: 0, T: o.T * (0.6 + Math.random() * 0.4) }); } }
   const ten = c => Sim.isChar(c) ? Sim.CHARS[c].name : 'Trùm', VH = i => !!Sim.DIFFS[i].endless; // VH: trận vô hạn
   const KHO = ['Dễ', 'Vừa', 'Khó', 'Rất khó', 'Cực khó, vô hạn'];
-  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = [i < 16 ? 'ky1' : 'ky2', i % 16]; });
+  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; });
   const BAN = (/\?v=([\w.-]+)/.exec((document.currentScript || {}).src) || [])[1] || ''; // phiên bản, do dong-dau.js ghi vào index.html
   async function xemBanMoi() { // về trang chính thì hỏi máy chủ xem có bản mới không; mất mạng hoặc mở từ file thì thôi
     if (!BAN || !location.protocol.startsWith('http')) return; let moi = '';
@@ -161,6 +161,7 @@
       case 'nova': if (e.c === 0) { fx.push({ k: 'bang', x: e.x, y: e.y, r: e.r, t: 0, T: 0.85 }); toe(e.x, e.y, 16, { c: ['#ffffff', '#bfeaff'], v: 90, up: 30, T: 0.8, s: 5, d: e.r }); } else { ring(e.x, e.y, e.r, NOVA[e.c] || '#fff'); toe(e.x, e.y - 14, e.c === 4 ? 16 : 7, { c: [NOVA[e.c] || '#fff', '#ffffff'], v: 380, g: 260, T: 0.45, s: 6 }); } tone('nv' + e.c, 0.1, e.c ? 300 : 1200, e.c ? 90 : 500, 0.3, 0.1, e.c ? 'triangle' : 'sine'); break;
       case 'bolt': if (fx.length < 350) fx.push({ k: 'bolt', x: e.x, y: e.y, x2: e.x2, y2: e.y2, z: Array.from({ length: 8 }, () => Math.random() * 26 - 13), t: 0, T: 0.24 }); toe(e.x, e.y, 4, { c: ['#ffffff', '#9fd0ff'], v: 260, g: 300, T: 0.3, s: 4 }); tone('bo', 0.05, 1500, 80, 0.2, 0.12, 'sawtooth'); break;
       case 'kytia': fx.push({ k: 'kytia', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, m: e.m, t: 0, T: 0.26 }); toe(e.x + Math.cos(e.a) * e.r * 0.8, e.y + Math.sin(e.a) * e.r * 0.8, 3, { c: TuyetKy.MAU[e.m], v: 240, a: e.a, w: 0.6, T: 0.3, s: 5 }); tone('kt', 0.06, 620, 180, 0.12, 0.08, 'sawtooth'); break;
+      case 'kyroi': fx.push({ k: 'kyroi', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, m: e.m, evo: e.evo, t: 0, T: 0.28 }); toe(e.x + Math.cos(e.a) * e.r * 0.9, e.y + Math.sin(e.a) * e.r * 0.9, 4, { c: TuyetKy.MAU[e.m], v: 230, T: 0.3, s: 5 }); tone('kr', 0.06, 1500, 260, 0.1, 0.08, 'sawtooth'); break;
       case 'kychem': fx.push({ k: 'kychem', x: e.x, y: e.y, a: e.a, r: e.r, m: e.m, t: 0, T: 0.24 }); toe(e.x, e.y, 3, { c: TuyetKy.MAU[e.m], v: 240, T: 0.3, s: 5 }); tone('kc', 0.05, 1200, 420, 0.09, 0.06, 'sawtooth'); break;
       case 'kyno': { const M = TuyetKy.MAU[e.m]; if (e.m === 'k_taothao') { if (fx.length < 300) fx.push({ k: 'kiem', x: e.x, y: e.y, m: e.m, t: 0, T: 0.4 }); toe(e.x, e.y, 3, { c: ['#8f7c52', M[1]], v: 170, g: 420, up: 90, T: 0.4, s: 6 }); } else { ring(e.x, e.y, e.r, M[0]); toe(e.x, e.y, 8, { c: M, v: 280, g: 260, up: 60, T: 0.5, s: 7 }); } tone('kn', 0.05, 300, 70, 0.22, 0.12); break; }
       case 'dodge': nums.push({ x: e.x, y: e.y, v: 'Né!', crit: true, t: 0 }); tone('dg', 0, 600, 1200, 0.1, 0.07, 'sine'); break;
@@ -246,7 +247,7 @@
   const money = n => `<span class="money">${ico('coin', 30)}${n.toLocaleString('vi-VN')}</span>`;
   // bảng chọn tướng, dùng chung cho màn hình chính và phòng chơi nhóm
   function picker(k0 = save.char, side = tab || Sim.CHARS[k0].side) {
-    const c = Sim.CHARS[k0]; return `<div class="opts four" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
+    const c = Sim.CHARS[k0]; return `<div class="opts phe" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
       <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${mat(k, 60)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
       <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk" data-tt="${c.w}">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
   }

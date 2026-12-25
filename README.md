@@ -4,7 +4,7 @@ Game survivors pixel art chủ đề Tam Quốc, chạy ngay trên trình duyệ
 
 Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), kỹ năng tự ra đòn. Trụ đến phút thứ 4 rồi hạ chủ tướng địch.
 
-- 28 tướng Thục, Ngụy, Ngô, Quần hùng, mỗi người một buff và một tuyệt kỹ riêng, không ai giống ai.
+- 36 tướng Thục, Ngụy, Ngô, Tấn, Quần hùng, mỗi người một buff và một tuyệt kỹ riêng, không ai giống ai.
 - 14 thẻ kỹ năng chung và 11 thẻ bổ trợ. Mọi kỹ năng và tuyệt kỹ đều có bản tiến hóa; mang tối đa 6 ô, ghép kỹ năng với bổ trợ thì hai thẻ còn một ô. Công thức hiện bằng hình trên thẻ và trong **Bảng ghép**.
 - Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
 - 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay; trận 5 là vô hạn, không giới hạn số kỹ năng.
@@ -23,7 +23,7 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 
 ## Các file
 
-- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 28 tướng. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
+- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 36 tướng. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
 - `node test-sim.js 1 luat`: kiểm tra luật chơi.
 - `node dong-dau.js`: đóng dấu phiên bản, chạy trước khi đẩy lên để người chơi nhận được bản mới.
 - `canh.js`, `anh/`: cảnh năm chiến trường, quân địch riêng từng trận, tranh nền; ảnh do `cat-canh.py` cắt sẵn.

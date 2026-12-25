@@ -19,7 +19,7 @@ function soat(S) {
 }
 // ---- chơi một ván và ghi lại trải nghiệm ----
 function van(o) { // { s: hạt giống, td: trình độ, d: trận, char, up, only, w: thay kỹ năng đầu, pas: bổ trợ cho sẵn, nhom, yen: đứng yên, pha: quấy phá }
-  const list = o.nhom ? Array.from({ length: o.nhom }, (_, i) => ({ up: o.up, char: CH[(o.s * 5 + i * 7) % 28] })) : null, S = Sim.create(o.s, list ? { diff: o.d, players: list } : { diff: o.d, up: o.up, char: o.char }), R = May.rng(o.s + 99);
+  const list = o.nhom ? Array.from({ length: o.nhom }, (_, i) => ({ up: o.up, char: CH[(o.s * 5 + i * 7) % CH.length] })) : null, S = Sim.create(o.s, list ? { diff: o.d, players: list } : { diff: o.d, up: o.up, char: o.char }), R = May.rng(o.s + 99);
   if (o.w) S.p.weapons = { [o.w]: { lv: 1, cd: 0.6 } }; if (o.pas) S.p.passives = { [o.pas]: 3 }; if (o.pas === 'mau') { S.p.maxHp += 60; S.p.hp += 60; }
   const ai = S.players.map((p, i) => May.nguoi(o.td, o.s * 10 + i, o.only)), loi = new Set(), the = [], moc = [0]; let n = 0, thap = 0, trung = 0, yen = 0, yenMax = 0, evo = 0, can = 0, dong = 0;
   while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 600 && !S.bosses) { // trận 5 vô hạn: hạ trùm đầu tiên tính là thắng
@@ -43,7 +43,7 @@ function tronTrum() { const S = Sim.create(3); S.t = Sim.BOSS_TIME - 1; S.waves 
 function hanhTrinh(o) {
   const up = {}, L = [], thu = [0, 0, 0, 0, 0]; let gold = 0, d = 0; const uu = ['mau', 'luc', 'toc', 'ruong', 'vang', 'doi'];
   for (let i = 0; i < 40 && d < 5; i++) {
-    const r = van({ s: o.s * 1000 + i, td: o.td, d, up, char: CH[(o.s * 11 + i * 3) % 28] }); L.push(r); thu[d]++; gold += r.gold; if (r.win) d++;
+    const r = van({ s: o.s * 1000 + i, td: o.td, d, up, char: CH[(o.s * 11 + i * 3) % CH.length] }); L.push(r); thu[d]++; gold += r.gold; if (r.win) d++;
     for (;;) { let b = null, g = 1e9; for (const k of uu) { const c = Sim.SHOP[k].cost[up[k] || 0]; if (c && c < g) { g = c; b = k; } } if (!b || g > gold) break; gold -= g; up[b] = (up[b] || 0) + 1; } // mua món rẻ nhất
   }
   return { L, thu, d, phut: L.reduce((a, r) => a + r.t + r.the.length * 3 + 10, 0) / 60 }; // mỗi thẻ nghĩ 3 giây, mỗi ván 10 giây bấm nút
@@ -58,8 +58,8 @@ for (const k of [2, 3, 4]) giao('nhom ' + k, 6, () => ({ nhom: k, td: 'thuong', 
 for (const c of CH) giao('tuong ' + c, 14, () => ({ char: c, td: 'thuong', d: 1, up: GEAR(1) }));
 for (const k of W) giao('kn ' + k, 14, () => ({ char: 'tonquyen', w: k, only: k, td: 'thuong', d: 1, up: GEAR(1) })); // Tôn Quyền: buff không tăng sát thương nên so kỹ năng công bằng
 for (const k of ['', ...P]) giao('bt ' + k, 12, () => ({ char: 'tonquyen', pas: k, td: 'thuong', d: 1, up: GEAR(1) }));
-for (let d = 0; d < 5; d++) for (const g of [0, 5]) giao(`tran ${d} ${g}`, 12, s => ({ td: 'thuong', d, up: GEAR(g), char: CH[s * 5 % 28] }));
-giao('đứng yên', 28, s => ({ yen: true, td: 'gioi', d: 0, char: CH[s % 28] })); giao('lặp a', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) })); giao('lặp b', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) }));
+for (let d = 0; d < 5; d++) for (const g of [0, 5]) giao(`tran ${d} ${g}`, 12, s => ({ td: 'thuong', d, up: GEAR(g), char: CH[s * 5 % CH.length] }));
+giao('đứng yên', CH.length, s => ({ yen: true, td: 'gioi', d: 0, char: CH[s % CH.length] })); giao('lặp a', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) })); giao('lặp b', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) }));
 
 const res = [], loi = []; let next = 0, done = 0, treo = 0; const may = Math.max(2, Math.min(20, os.cpus().length * 0.7 | 0));
 console.log(`Chạy ${jobs.length} việc trên ${may} luồng...`);

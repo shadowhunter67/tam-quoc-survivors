@@ -35,9 +35,17 @@
     vienthieu: { name: 'Viên Thiệu', side: 'quan', w: 'no', buff: 'Loạn tiễn', desc: 'Cứ 3,5 giây bắn 8 mũi tên ra xung quanh', volley: 3.5 },
     truonggiac: { name: 'Trương Giác', side: 'quan', w: 'set', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,3 giây một tia sét tự giáng xuống quân địch', storm: 1.3 },
     hoada: { name: 'Hoa Đà', side: 'quan', w: 'doc', buff: 'Thanh nang thư', desc: 'Gục lần đầu thì tự đứng dậy với nửa máu', revive: 1 },
+    tumaviem: { name: 'Tư Mã Viêm', side: 'tan', w: 'phao', buff: 'Thái Khang thịnh thế', desc: 'Kinh nghiệm nhặt được +18%', wise: 0.18 },
+    doduc: { name: 'Đỗ Dự', side: 'tan', w: 'thuong', buff: 'Thế như chẻ tre', desc: 'Mỗi quân hạ được +0,5% sát thương, tối đa +35%; trúng đòn thì mất một nửa', streak: 0.005 },
+    vuongtuan: { name: 'Vương Tuấn', side: 'tan', w: 'ngua', buff: 'Thuận dòng xuôi nam', desc: 'Chạy liên tục thì ra đòn nhanh dần, sau 4 giây được +24%', flow: 0.24 },
+    duongho: { name: 'Dương Hỗ', side: 'tan', w: 'bang', buff: 'Khinh cừu hoãn đới', desc: 'Bình máu rơi nhiều gấp rưỡi và hồi thêm một nửa', kind: 0.5 },
+    dangngai: { name: 'Đặng Ngải', side: 'tan', w: 'phao', buff: 'Đồn điền', desc: 'Mỗi phút trôi qua được thêm 12 máu tối đa', farm: 12 },
+    chunghoi: { name: 'Chung Hội', side: 'tan', w: 'phi', buff: 'Dã tâm', desc: 'Mỗi ô kỹ năng, bổ trợ đang có cho +4% sát thương', ambit: 0.04 },
+    vanuong: { name: 'Văn Ương', side: 'tan', w: 'thet', buff: 'Đơn kỵ phá vạn quân', desc: 'Mỗi quân địch ở gần cho +2,5% sát thương, tối đa +40%', crowd: 0.025 },
+    nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', w: 'gio', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 12% máu', lvheal: 0.12 },
   };
   for (const c in CHARS) CHARS[c].w = 'k_' + c; // kỹ năng khởi đầu là tuyệt kỹ riêng (tuyet-ky.js); w ghi ở bảng trên chỉ là loại gần giống nhất
-  const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng' };
+  const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng', tan: 'Tấn' };
 
   // ---- kỹ năng: số liệu từng cấp. n = số phát/mục tiêu, r = cỡ hoặc tầm ----
   const WEAPONS = {
@@ -128,7 +136,7 @@
   const isChar = k => typeof k === 'string' && Object.hasOwn(CHARS, k);
   function hero(o, i, n) {
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = CHARS[char], hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, revived: false,
+    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, chuoi: 0, da: 0, vay: 0, vu: 0, revived: false,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], box: 0 };
   }
   function create(seed, opt) {
@@ -149,7 +157,7 @@
   const SOLO = ['bang', 'thet', 'doc', 'khien', 'dao', 'ngua']; // kỹ năng không tính theo số phát
   // số liệu hiện tại của một kỹ năng, dùng chung cho luật và phần vẽ (bát quái, sương độc)
   function stat(p, k) { const w = p.weapons[k], d = WEAPONS[k], E = EVOS[k], i = w.lv - 1; return { dmg: w.evo ? E.dmg : d.dmg[i], n: (w.evo ? E.n : d.n[i]) + (SOLO.includes(k) ? 0 : p.B.more || 0), r: (w.evo ? E.r : d.r[i]) * area(p) }; }
-  const cooldown = (p, k) => { const w = p.weapons[k]; return (w.evo ? EVOS[k].cd : WEAPONS[k].cd[w.lv - 1]) * Math.pow(0.92, pas(p, 'trong')) / (1 + (p.B.haste || 0)); };
+  const cooldown = (p, k) => { const w = p.weapons[k]; return (w.evo ? EVOS[k].cd : WEAPONS[k].cd[w.lv - 1]) * Math.pow(0.92, pas(p, 'trong')) / (1 + (p.B.haste || 0) + (p.B.flow || 0) * p.da / 4); };
   const orbit = (t, i, n) => t * 2.6 + i / n * TAU; // góc của bát quái thứ i
   function gain(S, v, p) { const g = v * S.D.gold * (p || S.p).greed; S.gold += g; return Math.round(g); }
   function nearest(S, x, y) { const L = S.live; let b = L[0]; if (L.length > 1) { let bd = 1e18; for (const p of L) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; b = p; } } } return b || S.p; }
@@ -197,7 +205,7 @@
   function hurt(S, p, e, dmg, sx, sy, o) {
     if (e.dead) return; o = o || NONE; const B = p.B, boss = e.type === 'boss';
     let m = (1 + 0.12 * pas(p, 'binhphap')) * p.power * (0.9 + S.rnd() * 0.2);
-    if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * S.t / 60;
+    if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * S.t / 60; if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     const crit = !o.quiet && S.rnd() < ((B.crit || 0) + 0.04 + 0.06 * pas(p, 'baokich')) * (o.crit || 1); if (crit) m *= 2;
     dmg *= m; e.hp -= dmg; if (!o.quiet) e.flash = 0.1;
     if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'xe' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
@@ -211,6 +219,7 @@
       S.bosses++; S.bossGold += gain(S, 100); S.bossAt = S.t + BOSS_GAP; drop(S, { x: e.x, y: e.y, v: 0, box: 3 }); S.events.push({ k: 'bossdie', lord: S.lord, n: S.bosses }); return;
     }
     if (boss) { S.bosses = 1; S.mode = 'win'; for (const g of S.gems) if (g.coin) gain(S, g.coin); S.bossGold = gain(S, 100); S.events.push({ k: 'win' }); return; }
+    if (B.streak && p.chuoi < 70) p.chuoi++;
     if (B.leech && !p.dead && ++p.eaten % 12 === 0) p.hp = Math.min(p.maxHp, p.hp + B.leech);
     if (B.boom && S.rnd() < B.boom) { S.events.push({ k: 'boom', x: e.x, y: e.y, r: 75 }); S.later.push([p, e.x, e.y, 75, 30]); }
     loot(S, p, e);
@@ -219,7 +228,7 @@
     const d = ENEMIES[e.type];
     if (S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
     if (S.rnd() < d.box * p.loot * (1 + 0.2 * pas(p, 'vanmay')) / S.crowd) dropBox(S, p, e.x, e.y);
-    if (S.rnd() < 0.03) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
+    if (S.rnd() < 0.03 * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
     else if (S.gems.length < 350) drop(S, { x: e.x, y: e.y, v: d.xp });
     else { const m = pickOne(S, S.gems); if (m.v > 0) m.v += d.xp; else S.p.xp += d.xp; } // không gộp vào bình máu/đồng vàng/rương, vì sẽ mất kinh nghiệm
   }
@@ -236,7 +245,7 @@
       const s = stat(p, 'khien'); p.shield = 0; kh.cd = cooldown(p, 'khien'); p.inv = 0.6; if (kh.evo) p.hp = Math.min(p.maxHp, p.hp + 6);
       nova(S, p, s.r, 4); S.later.push([p, p.x, p.y, s.r, s.dmg]); return;
     }
-    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) - 1.2 * pas(p, 'giap') - (B.armor || 0)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y });
+    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) - 1.2 * pas(p, 'giap') - (B.armor || 0)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y }); p.chuoi >>= 1;
     if (B.thorn) { nova(S, p, 90, 1); S.later.push([p, p.x, p.y, 90, B.thorn]); }
     if (B.shout && p.shoutCd <= 0) { p.shoutCd = 4; nova(S, p, 190, 3); S.later.push([p, p.x, p.y, 190, 8, { stun: B.shout }]); }
     if (p.hp > 0) return;
@@ -440,7 +449,7 @@
   function resume(S) { if (S.mode === 'levelup' && S.players.every(q => !q.choices.length)) { S.mode = 'play'; checkLevel(S); } } // cả đội chọn xong mới chạy tiếp
   function checkLevel(S) {
     const p = S.p; if (S.mode !== 'play') return; let box = 0;
-    if (S.boxes.length) box = S.boxes.shift(); else if (p.xp >= p.next && S.t - S.lvAt >= LV_GAP) { S.lvAt = S.t; p.xp -= p.next; p.level++; p.next = need(S, p.level); } else return;
+    if (S.boxes.length) box = S.boxes.shift(); else if (p.xp >= p.next && S.t - S.lvAt >= LV_GAP) { S.lvAt = S.t; p.xp -= p.next; p.level++; p.next = need(S, p.level); for (const q of S.live) if (q.B.lvheal) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * q.B.lvheal); } else return;
     for (const q of S.players) if (!q.gone) offer(S, q, box);
   }
   function leave(S, pid) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.choices = []; S.live = S.live.filter(q => q !== p); checkOver(S); resume(S); }
@@ -454,13 +463,15 @@
       const l = Math.hypot(p.ix, p.iy), B = p.B; p.inv -= DT; p.shoutCd -= DT; p.moving = l > 0.1;
       if (p.moving) { const n = Math.max(1, l), sp = speed(p); p.x += p.ix / n * sp * DT; p.y += p.iy / n * sp * DT; p.fx = p.ix / l; p.fy = p.iy / l; }
       p.hp = Math.min(p.maxHp, p.hp + (0.35 + (B.regen || 0) + 0.5 * pas(p, 'thuoc')) * DT);
+      if (B.flow) p.da = p.moving ? Math.min(4, p.da + DT) : Math.max(0, p.da - DT * 4);
+      if (B.farm && S.t >= (p.vu + 1) * 60) { p.vu++; p.maxHp += B.farm; p.hp += B.farm; }
       if (B.share) for (const q of live) if (q !== p && dist(q, p) < 220) q.hp = Math.min(q.maxHp, q.hp + B.share * DT);
     }
     director(S); rebuild(S);
     for (const e of S.enemies) if (!e.dead) stepEnemy(S, e);
     separate(S); rebuild(S);
     for (const p of live) {
-      if (p.dead) continue; const B = p.B;
+      if (p.dead) continue; const B = p.B; if (B.crowd) { p.vay = 0; query(S, p.x, p.y, 150, () => p.vay++); }
       for (const k in p.weapons) { const w = p.weapons[k]; if (k === 'khien' && p.shield) continue; w.cd -= DT; if (w.cd <= 0) w.cd = FIRE[k](S, p, stat(p, k), !!w.evo) ? (k === 'batquai' ? 0.1 : cooldown(p, k)) : 0.2; }
       if (!B.storm && !B.volley) continue;
       p.extra -= DT; if (p.extra > 0) continue; p.extra = B.storm || B.volley;
@@ -478,7 +489,7 @@
       if (d >= 18) continue; g.done = true;
       if (g.box) openBox(S, p, g);
       else if (g.coin) { const v = gain(S, g.coin, p); S.events.push({ k: 'coin', p: p.id, x: p.x, y: p.y - 50, v }); }
-      else { if (g.heal) p.hp = Math.min(p.maxHp, p.hp + g.heal); else S.p.xp += g.v; S.events.push({ k: g.heal ? 'heal' : 'gem', p: p.id }); }
+      else { if (g.heal) p.hp = Math.min(p.maxHp, p.hp + g.heal * (1 + (p.B.kind || 0))); else S.p.xp += g.v * (1 + (p.B.wise || 0)); S.events.push({ k: g.heal ? 'heal' : 'gem', p: p.id }); }
     }
     S.gems = S.gems.filter(g => !g.done); S.enemies = S.enemies.filter(e => !e.dead);
     for (const p of S.players) if (p.dead && !p.gone) { // đồng đội đứng cạnh 3 giây thì được cứu dậy
