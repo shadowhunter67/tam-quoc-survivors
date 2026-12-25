@@ -88,11 +88,11 @@
   };
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
-    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hanh: 'tho', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: 2.5 },
-    { name: 'Hổ Lao Quan', lord: 'lubo', hanh: 'kim', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: 1.3 },
-    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.65, n: 1.38, dmg: 1.48, boss: 2, gold: 2.2, nhom: 1 },
-    { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: 1 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hanh: 'thuy', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, nhom: 0.7, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô rồi thì mỗi trùm hạ được cho thêm 1 ô
+    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hanh: 'tho', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: [2.5, 2.5] },
+    { name: 'Hổ Lao Quan', lord: 'lubo', hanh: 'kim', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: [1.1, 2] },
+    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.65, n: 1.38, dmg: 1.48, boss: 2, gold: 2.2, nhom: [1.3, 0.9] },
+    { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: [1.1, 0.9] },
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hanh: 'thuy', hp: 2.25, n: 1.6, dmg: 1.72, boss: 3, gold: 4, nhom: [0, -0.2], don: [0.93, 0.88], endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô rồi thì mỗi trùm hạ được cho thêm 1 ô
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -134,9 +134,10 @@
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0 };
   }
   function create(seed, opt) {
-    const o = opt || {}, list = o.players || [o], n = list.length, duyen = n > 1 ? KD.co(list.map(q => isChar(q.char) ? q.char : 'quanvu')) : [], players = list.map((q, i) => hero(q, i, n, duyen)), kho = n > 1 ? DIFFS[o.diff || 0].nhom : 0; // kho: chơi nhóm thì địch cứng và đánh đau thêm, trận đầu tăng nhiều hơn trận sau
+    const o = opt || {}, list = o.players || [o], n = list.length, duyen = n > 1 ? KD.co(list.map(q => isChar(q.char) ? q.char : 'quanvu')) : [], players = list.map((q, i) => hero(q, i, n, duyen)), kho = n > 1 ? (([a, b]) => a + (b - a) * Math.min(1, (n - 2) / 2))(DIFFS[o.diff || 0].nhom) : 0; // kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
+    const don = DIFFS[o.diff || 0].don || [1, 1]; // chơi đơn trận 5 không có ai cứu nên địch nhẹ tay hơn một chút [máu, sát thương]
     const S = {
-      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho), bossMul: 1 + 1.4 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(0.4, 0.05 * n) * kho), gold: 0,
+      diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: (n > 1 ? 1 : don[0]) * (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho), bossMul: 1 + 1.2 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: (n > 1 ? 1 : don[1]) * (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(kho < 0 ? 0.2 : 0.4, 0.05 * n) * kho), gold: 0,
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, ruongAt: 0, gd: 0, later: [], hen: [],
       players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay'), gems: [], events: [], grid: new Map(), duyenCho: 0, duyen: duyen.map((i, j) => ({ i, cd: 8 + j * 3, mo: false, p: KD.DUYEN[i].t.map(c => players.find(p => p.char === c)) })),
     };

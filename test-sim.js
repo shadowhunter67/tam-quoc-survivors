@@ -89,6 +89,9 @@ else if (kind === 'luat') {
     const S = Sim.create(9, { char: 'quanvu' }), p = S.p, cong = a => { lvl(S); Sim.choose(S, 0, 0, a); }; cong('than'); assert(p.tn.than === 5 && Sim.goiY(p) === 'than', 'bấm chỉ số nào thì cộng chỉ số đó và nhớ cho lần sau'); cong(); assert(p.tn.than === 10, 'không bấm thì theo lựa chọn lần trước'); cong('suc'); for (const a of ['constructor', 7, null, {}]) cong(a); assert(p.tn.suc === 25 && Object.keys(p.tn).length === 4, 'mã chỉ số lạ thì coi như không bấm ' + JSON.stringify(p.tn)); while (p.tn.suc < 40) cong(); assert(Sim.goiY(p) === 'sinh', 'đủ chỉ số chính thì tự chuyển sang chỉ số phụ');
     const M = Sim.create(9, { char: 'luubi' }); M.p.weapons = { k_quanvu: { lv: 6, evo: true, cd: 9 } }; M.p.tn.suc = M.p.tn.sinh = 90; lvl(M); assert(!M.choices.some(x => x.kind === 'tt'), 'tuyệt kỹ mượn thì không lên Tối thượng');
   }
+  { // hệ số nhóm: thêm người thì địch luôn cứng hơn, trùm nhiều máu hơn; sát thương nằm trong khoảng hợp lý
+    for (let d = 0; d < 5; d++) { let cu = 0, trum = 0; for (let n = 1; n <= 10; n++) { const S = Sim.create(1, n > 1 ? { diff: d, players: Array.from({ length: n }, () => ({ char: 'luubi' })) } : { diff: d, char: 'luubi' }); assert(S.tough > cu && S.bossMul > trum && S.pain > 0.8 && S.pain < 2.4, `hệ số nhóm ${n} người trận ${d + 1} lệch`); cu = S.tough; trum = S.bossMul; } }
+  }
   { // trang bị: đủ báu vật cho mọi tướng, chỉ số có thật, tên không trùng, mã bậy bị loại, đúng chủ gấp rưỡi
     const T = globalThis.TrangBi, M = Object.values(T.MON); assert(M.filter(m => m.bac === 'h').map(m => m.chu).join() === Object.keys(Sim.CHARS).join(), 'báu vật phải theo đúng thứ tự tướng');
     const cu = [Sim.WEAPONS, Sim.EVOS, Sim.TT, Sim.PASSIVES, Sim.SHOP, Sim.NGUA].flatMap(o => Object.values(o).map(x => x.name.toLowerCase())), t = M.map(m => m.ten.toLowerCase()); assert(new Set(t).size === t.length && !t.some(x => cu.includes(x)), 'tên trang bị bị trùng');
