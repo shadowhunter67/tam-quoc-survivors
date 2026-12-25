@@ -127,6 +127,7 @@ else if (kind === 'luat') {
     for (const k in Sim.SHOP) if (Sim.SHOP[k].b) { const p = Sim.create(1, { char: 'quanvu', up: { [k]: 1 } }).p; for (const x in Sim.SHOP[k].b) assert(p.B[x] >= Sim.SHOP[k].b[x], 'món ' + k + ' không có tác dụng'); }
   }
   { const SP = JSON.parse(/\{.*\}/s.exec(require('fs').readFileSync(require('path').join(__dirname, 'sprites.js'), 'utf8'))[0]); for (const n of ['tt1', 'tt2', 'tt3', 'nam-cham', 'tb1', 'tb2', 'tb3', 't-ho', 't-bachho', 't-hac', 't-hacvang', 't-ngua', 't-nguavang', 't-trau', 't-traulua', 'rong-do', 'rong-vang']) assert(SP[n], 'bảng ảnh thiếu ' + n); }
+{ const mau = t => { const S = Sim.create(1, { diff: 4, char: 'quanvu' }); S.bosses = 2; S.t = t; return Math.round(Sim.spawn(S, 'boss', 0, 0).maxHp); }; assert(mau(480) === mau(900), 'trùm thứ ba trận 5 không được trâu thêm theo giờ'); }
   assert(require('./dong-dau.js').dung, 'quên chạy node dong-dau.js');
   console.log('luat: OK');
 } else report(`${kind}${CH ? ' ' + CH : ''} trận ${DF + 1} đồ ${UP}`, seeds.map(s => play(s, { diff: DF, up, char: CH || (kind.startsWith('evo-') ? Object.keys(Sim.CHARS).find(c => Sim.CHARS[c].w === kind.slice(4)) : Object.keys(Sim.CHARS)[s % Object.keys(Sim.CHARS).length]) })));
