@@ -65,6 +65,7 @@ function snap(R, c) {
     E: S.enemies.filter(near).map(e => { const a = [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0)]; if (e.st === 1 && e.ax) a.push(z2(e.ax), z2(e.ay)); return a; }),
     // đạn bay vòng cung (phao, ngua) gửi điểm đáp; loại còn lại gửi vận tốc và thời gian còn lại
     S: S.shots.filter(near).map(s => { const lob = s.u !== undefined; const a = [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo + 2 * !!s.small, s.p.id, z2(lob ? s.u : s.life), z(lob ? s.tx : s.vx), z(lob ? s.ty : s.vy)]; if (lob) a.push(z(s.z || 0), z(s.sx || 0)); return a; }),
+    V: S.vung.filter(h => h.cho <= 0 && near(h)).map(h => [z(h.x), z(h.y), z(h.r), z2(h.t), z2(h.T)]),
     H: S.eshots.filter(near).map(s => [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
   c.ev = [];
 }

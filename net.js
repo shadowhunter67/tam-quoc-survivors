@@ -74,7 +74,7 @@
   }
   function make(id, n) {
     const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', shield: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
-    const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
+    const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }
   // cập nhật danh sách theo id: vật cũ trượt dần tới chỗ mới, vật mới hiện ngay
@@ -97,6 +97,7 @@
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!(a[5] & 1); s.small = !!(a[5] & 2); s.o = a[6];
       if (s.k === 'phao' || s.k === 'ngua') { s.u = a[7]; s.tx = a[8]; s.ty = a[9]; s.tz = a[10]; if (s.z === undefined) s.z = s.tz; s.sx = a[11]; } else { s.life = a[7]; s.vx = a[8]; s.vy = a[9]; }
     });
+    S.vung = (m.V || []).map(([x, y, r, t, T]) => ({ x, y, r, t, T }));
     S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
     S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.box = a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
@@ -112,6 +113,6 @@
     }
     const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; if (o.tz !== undefined) o.z += (o.tz - o.z) * f; o.rem -= dt; };
     for (const q of S.players) if ((q !== p || p.dead) && q.tx_ !== undefined) go(q);
-    for (const e of S.enemies) go(e); for (const s of S.shots) { go(s); if (s.life !== undefined) s.life -= dt; } for (const s of S.eshots) go(s); for (const m of S.gems) go(m);
+    for (const e of S.enemies) go(e); for (const s of S.shots) { go(s); if (s.life !== undefined) s.life -= dt; } for (const s of S.eshots) go(s); for (const h of S.vung) h.t = Math.max(0, h.t - dt); for (const m of S.gems) go(m);
   };
 })();

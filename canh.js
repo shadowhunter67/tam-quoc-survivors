@@ -129,7 +129,11 @@
   }
   const quangTuong = (g, x, y, c) => dot(g, c || '#fff2c0', x, y, 105, 78, 0.34); // quầng sáng nhẹ giúp luôn thấy mình đang ở đâu
 
-  window.Canh = {
+  function baoNo(g, h, M) { // vùng trùm sắp đánh: nền đỏ mờ dưới chân quân, vòng trong nở dần, chạm viền là nổ
+    const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = 0.16 + 0.16 * u; g.fillStyle = '#ff2a14'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.fill(); g.globalAlpha = 0.3; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.fill();
+    g.globalAlpha = 0.95; g.strokeStyle = u > 0.75 ? '#ffffff' : '#ff5a3c'; g.lineWidth = 3; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); g.strokeStyle = M ? M[1] : '#ffe0b0'; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.stroke(); g.globalAlpha = 1;
+  }
+  window.Canh = { baoNo,
     anh, nen, troi, bong, dot, ngoc, ruong, ten, lan, haoKhi, quangTuong, V, bui: b => TRAN[b].bui, quen() { ve = {}; dat_ = null; datKhoa = ''; }, set xong(f) { C_.xong = f; },
     sanDau(x, w, h, b, t, calm) { // sân khấu ở trang chính: bức cảnh của trận đang chọn, thêm hạt bay của trận đó
       const im = anh('tran-' + (b + 1) + '.webp'); x.globalAlpha = 1; if (!im) { x.fillStyle = A.dat[b + 1]; x.fillRect(0, 0, w, h); return; }

@@ -14,6 +14,7 @@
     tam = tam || 95; let best = -1e9, bx = 0, by = 0, g = null, gd = 500; for (const q of S.gems) { const d = Math.hypot(q.x - p.x, q.y - p.y) - (q.box ? 300 : 0); if (d < gd) { gd = d; g = q; } }
     const near = []; for (const e of S.enemies) { const boss = e.type === 'boss', R = boss ? tam * 2.1 : tam, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < R) { const f = (R - d) * (boss ? 4 : 1) / 20 / d; near.push(dx * f, dy * f); } }
     for (const s of S.eshots) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < tam * 1.16) near.push(dx / d * 3, dy / d * 3); }
+    for (const h of S.vung) if (h.cho <= 0) { const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < h.r + tam * 0.35) near.push(dx / d * 6, dy / d * 6); }
     let nx = 0, ny = 0; for (let i = 0; i < near.length; i += 2) { nx -= near[i]; ny -= near[i + 1]; }
     if (g) { const d = Math.hypot(g.x - p.x, g.y - p.y) || 1; nx += (g.x - p.x) / d * 3; ny += (g.y - p.y) / d * 3; }
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), sc = nx * x + ny * y; if (sc > best) { best = sc; bx = x; by = y; } }
