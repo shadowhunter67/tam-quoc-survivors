@@ -226,12 +226,19 @@
   }
   const money = n => `<span class="money">${ico('coin', 30)}${n.toLocaleString('vi-VN')}</span>`;
   // bảng chọn tướng, dùng chung cho màn hình chính và phòng chơi nhóm
-  function picker() {
-    const c = Sim.CHARS[save.char], side = tab || c.side; return `<div class="opts four" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
+  function picker(k0 = save.char, side = tab || Sim.CHARS[k0].side) {
+    const c = Sim.CHARS[k0]; return `<div class="opts four" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
       <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${mat(k, 60)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
-      <div class="bio"><span class="vien">${mat(save.char, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
+      <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
   }
+  function giuCao() { // giữ khung chọn tướng đứng yên: đo phe đông nhất và mô tả dài nhất ở bề ngang hiện tại rồi chừa sẵn chỗ
+    const el = $('pk'); if (!el) return; const o = el.cloneNode(false); o.removeAttribute('id'); o.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${el.offsetWidth}px`; el.parentNode.append(o); let a = 0, b = 0; const cao = q => Math.ceil(o.querySelector(q).getBoundingClientRect().height);
+    for (const k in Sim.CHARS) { o.innerHTML = picker(k, Sim.CHARS[k].side); a = Math.max(a, cao('.chars')); b = Math.max(b, cao('.bio')); }
+    o.remove(); el.style.setProperty('--ca', a + 'px'); el.style.setProperty('--cb', b + 'px');
+  }
+  addEventListener('resize', giuCao);
   function bindPicker(el, done) {
+    if (!el.style.getPropertyValue('--cb')) giuCao();
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { tab = b.dataset.s; el.innerHTML = picker(); bindPicker(el, done); });
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { save.char = b.dataset.c; store(); el.innerHTML = picker(); bindPicker(el, done); done(); });
   }
@@ -410,7 +417,7 @@
     const one = (n, px, fl) => { const m = SP[n], q = 2; Canh.dot(x, fl > 0 ? '#ffe9a8' : '#ff5a3a', px, h - 100, 150, 130, 0.5); Canh.bong(x, px, h - 22, 80); x.save(); x.imageSmoothingEnabled = false; x.translate(px, h - 22); x.scale(fl * q, q); x.drawImage(atlas, m.x + f * m.w, m.y, m.w, m.h, -m.ax, -m.h, m.w, m.h); x.restore(); };
     one(save.char, 185, 1); one(Sim.DIFFS[save.diff].lord, w - 185, -1);
   }
-  Canh.xong = () => { dirty = true; }; if (document.fonts) document.fonts.load('20px "Dela Gothic One"', 'Quốc 0').then(() => { cache = {}; dirty = true; }, () => {});
+  Canh.xong = () => { dirty = true; }; if (document.fonts) document.fonts.load('20px "Dela Gothic One"', 'Quốc 0').then(() => { cache = {}; dirty = true; giuCao(); }, () => {});
   atlas.onload = () => { document.documentElement.style.setProperty('--sp', `url("${atlas.src}")`); addEventListener('resize', resize); resize(); showMenu(); if (Net.p2p && Net.can && hashCode_()) openNet(); requestAnimationFrame(frame); };
   atlas.onerror = () => { $('ov').classList.add('on'); $('box').textContent = 'Không tải được sprites.png. File này phải nằm cạnh index.html.'; };
   atlas.src = 'sprites.png' + (BAN && '?v=' + BAN);
