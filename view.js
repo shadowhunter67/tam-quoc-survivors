@@ -148,7 +148,7 @@
   function banner(t, k) { hangBao.push([t, k]); if (hangBao.length > 3) hangBao.shift(); if (!henBao) henBao = setTimeout(bao, Math.max(0, 1300 - (performance.now() - lucBao))); }
   function bao() { if ($('ov').classList.contains('on')) { henBao = setTimeout(bao, 300); return; } const b = $('ban'), [t, k] = hangBao.shift(); lucBao = performance.now(); b.textContent = t; if (k && (SP[k] || ICON[k])) b.insertAdjacentHTML('afterbegin', SP[k] ? mat(k, 58) : ico(k, 58)); b.style.opacity = 1; clearTimeout(banner.t); banner.t = setTimeout(() => b.style.opacity = 0, 2200); henBao = hangBao.length ? setTimeout(bao, 1300) : 0; }
   // tin báo địch lên một giai đoạn (sự kiện gd trong sim.js)
-  const GDN = ['', 'Cung thủ địch bắn chùm ba mũi!', 'Lực sĩ địch ném đá, đừng đứng yên!', 'Tử sĩ ôm thuốc nổ, kỵ binh xông theo hàng!', 'Địch bắn mưa tên, chùm năm mũi!'];
+  const GDN = ['', 'Cung thủ địch bắn chùm ba mũi!', 'Lực sĩ địch bắt đầu ném đá!', 'Tử sĩ ôm thuốc nổ, kỵ binh xông theo hàng!', 'Địch bắn mưa tên, chùm năm mũi!'];
   let dauT = 0; const BOXC = ['', '#d08a4e', '#dfe8ee', '#ffd23f'], NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
   const ring = (x, y, r, c, trum) => fx.push({ k: 'ring', x, y, r, c, trum, t: 0, T: trum ? 0.5 : 0.35 });
   function drain() {
@@ -185,7 +185,6 @@
       case 'gian': banner(ten(e.lord) + ' nổi giận!', e.lord); shake = 14; arp('b', [147, 165, 196, 220]); break;
       case 'level': if (!S.p.box) arp('l', [523, 659, 784, 1047]); if (S.mode === 'levelup') showCards(); break;
       case 'gd': if (e.n) { banner(GDN[e.n] || 'Quân địch đánh dồn dập hơn!'); arp('gd', [196, 220, 262]); } break;
-      case 'nham': if (!S.daNham) { S.daNham = true; banner('Treo máy là bị ném đá, đổi hướng chạy đi!'); } break;
       case 'quaino': { const lon = e.q === 4; if (e.q === 3 || lon) { ring(e.x, e.y, e.r, lon ? '#ff9a4a' : '#ff5a47'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r * 0.8, t: 0, T: 0.9 }); toe(e.x, e.y, lon ? 12 : 8, { c: VFX.LUA, v: 300, g: 480, up: 110, T: 0.5, s: 7 }); } if (e.q !== 3) toe(e.x, e.y, e.q === 2 ? 3 : 8, { c: ['#8f7c52', '#c9b083', '#5c4a30'], v: 230, g: 520, up: 110, T: 0.5, s: 6 }); if (e.q !== 2) toe(e.x, e.y, 3, { k: 'khoi', c: VFX.KHOI, v: 40, up: 35, T: 0.7, s: 15, d: e.r * 0.5 }); if (Math.hypot(e.x - S.p.x, e.y - S.p.y) < 260 && e.q !== 2) shake = Math.max(shake, lon ? 7 : 4); tone('qn' + e.q, 0.06, e.q === 2 ? 700 : 130, e.q === 2 ? 200 : 36, e.q === 2 ? 0.1 : 0.3, e.q === 2 ? 0.05 : 0.2); break; }
       case 'themo': banner('Hạ trùm: thêm 1 ô kỹ năng, giờ có ' + e.n + ' ô'); arp('e', [392, 523, 659, 784, 1047]); break;
       case 'moo': banner('Đã nâng hết 6 ô! Từ giờ mỗi trùm hạ được cho thêm 1 ô'); arp('e', [392, 523, 659, 784, 1047]); break;

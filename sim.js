@@ -130,7 +130,7 @@
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
     const hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, o: 0, nx: 1e9, ny: 0, tx: 0, ty: 0, hx: 0, hy: 0, thang: 0, yen: 0, phao: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
+    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0 };
   }
   function create(seed, opt) {
@@ -262,27 +262,19 @@
     S.shots = S.shots.filter(s => !s.done);
   }
 
-  // ---- giai đoạn (S.gd): địch học thêm cách đánh ở các mốc giây trong MOC, trận vô hạn thì mỗi trùm ngã lên thêm một bậc. Người chơi mạnh mấy cũng không đứng yên một chỗ được. Trận đầu học chậm hơn một mốc ----
+  // ---- giai đoạn (S.gd): địch học thêm cách đánh ở các mốc giây trong MOC, trận vô hạn thì mỗi trùm ngã lên thêm một bậc. Không có đòn nào phạt riêng người đứng yên: người dùng cho phép treo máy. Trận đầu học chậm hơn một mốc ----
   // 1: cung thủ bắn chùm 3 mũi. 2: lực sĩ ném đá vào chỗ người chơi đứng, kỵ binh phi xa hơn. 3: tử sĩ nổ khi ngã, kỵ binh xông theo hàng. 4: mưa tên, chùm 5 mũi. Sau đó: dồn dập hơn
   const MOC = [70, 135, 200], bacDich = S => Math.max(0, MOC.filter(t => S.t >= t).length - (S.diff ? 0 : 1)) + (S.D.endless ? S.bosses : 0);
-  // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 tử sĩ nổ, 4 pháo đá nhắm người đứng yên
+  // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 tử sĩ nổ
   const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + late(S) * 0.3) * S.pain * grow(S, 1.25) }); };
   function hangKy(S, p) { // một hàng kỵ binh phi thẳng qua chỗ người chơi, có làn đỏ báo trước
     const a = S.rnd() * TAU, c = Math.cos(a), n = Math.sin(a), N = 4 + Math.min(4, S.gd - 2), v = 330; if (S.enemies.length > MAX_ENEMIES - 20) return;
     for (let i = 0; i < N; i++) { const o = (i - (N - 1) / 2) * 50, e = spawn(S, 'ma', p.x - c * S.spawnR - n * o, p.y - n * S.spawnR + c * o); e.st = 1; e.tm = S.spawnR * 1.9 / v; e.vx = c * v; e.vy = n * v; e.ax = c; e.ay = n; }
   }
-  // Pháo đá nhắm người đứng yên hoặc quanh quẩn: (tx, ty) là chỗ đứng trung bình mấy giây gần đây; chạy vòng nhỏ thì pháo rơi vào giữa vòng, trùm cả vòng.
-  const QUANH = 95;
   function donQuai(S) {
-    const moi = bacDich(S); if (moi !== S.gd) { S.gd = moi; if (!S.boss || S.boss.dead || S.D.endless) S.events.push({ k: 'gd', n: moi }); } const g = moi; if (S.t < 25) return;
+    const moi = bacDich(S); if (moi !== S.gd) { S.gd = moi; if (!S.boss || S.boss.dead || S.D.endless) S.events.push({ k: 'gd', n: moi }); } const g = moi; if (!g) return;
     for (const p of S.live) {
       if (p.choices.length || p.dead) continue;
-      p.tx += (p.x - p.tx) * DT / 2.5; p.ty += (p.y - p.ty) * DT / 2.5; const xa = Math.hypot(p.x - p.tx, p.y - p.ty) > QUANH;
-      if (xa && Math.hypot(p.x - p.nx, p.y - p.ny) > 85) { p.nx = p.x; p.ny = p.y; p.yen = 0; } else p.yen += DT * (S.players.some(q => q.dead && !q.gone && dist(q, p) < 110) ? 0.3 : 1); // đang cứu đồng đội thì được nương tay
-      if ((p.phao -= DT) <= 0 && p.yen > Math.max(1.8, 5.2 - g * 0.8)) { p.phao = Math.max(0.75, 1.75 - g * 0.13); quaiNo(S, 4, p.moving ? p.tx : p.x, p.moving ? p.ty : p.y, p.moving ? 100 : 86, 0.95, (g ? 1.6 : 1.1) * (1 + Math.min(3, p.yen / 15))); S.events.push({ k: 'nham', p: p.id }); }
-      // đè một phím chạy thẳng mãi cũng là treo máy: pháo rơi đón đầu, rẽ hướng là tránh được
-      if (p.moving && p.fx * p.hx + p.fy * p.hy > 0.92) p.thang += DT; else { p.hx = p.fx; p.hy = p.fy; p.thang = 0; }
-      if (p.phao <= 0 && p.thang > Math.max(3.5, 6.5 - g * 0.6)) { p.phao = Math.max(0.75, 1.75 - g * 0.13); const d = speed(p) * 0.95; quaiNo(S, 4, p.x + p.fx * d, p.y + p.fy * d, 86, 0.95, (g ? 1.6 : 1.1) * (1 + Math.min(3, p.thang / 15))); S.events.push({ k: 'nham', p: p.id }); }
       if (g < 2 || (p.nem -= DT) > 0) continue; p.nem = Math.max(1.5, 7 - g * 0.75) * (0.8 + S.rnd() * 0.4) * Math.sqrt(S.live.length); const r = S.rnd();
       if (g >= 3 && r < 0.22) hangKy(S, p);
       else if (g >= 4 && r < 0.55) for (let i = 0; i < 6; i++) { const b = S.rnd() * TAU, d = i ? 62 + S.rnd() * 62 : 0; quaiNo(S, 2, p.x + Math.cos(b) * d, p.y + Math.sin(b) * d, 38, 0.9 + i * 0.1, 0.5); }
