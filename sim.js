@@ -124,6 +124,7 @@
   // opt: { diff: 0..4, up: { mau: 2, ... }, char: 'quanvu' }; chơi nhóm: { diff, players: [{ up, char }, ...] }
   // Kinh nghiệm, cấp, vàng và rương dùng chung cả đội (cấp lưu ở players[0]); máu, kỹ năng, thẻ thì mỗi người một bộ.
   const isChar = k => typeof k === 'string' && Object.hasOwn(CHARS, k);
+  const MAX_SAN = 3, locSan = L => [...new Set((Array.isArray(L) ? L : [L]).filter(isChar))].slice(0, MAX_SAN); // danh sách tướng truy nã, bỏ mã lạ và mã trùng
   function hero(o, i, n, duyen) {
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = Object.assign({}, CHARS[char]), ngua = KD.isNgua(o.ngua) ? o.ngua : '', N = KD.NGUA[ngua], cong = (b, x) => { for (const k in b) B[k] = (B[k] || 0) + b[k] * x; };
     for (const k in SHOP) if (SHOP[k].b && u(k)) cong(SHOP[k].b, u(k)); for (const j of duyen) if (KD.DUYEN[j].t.includes(char)) cong(KD.DUYEN[j].b, 1); // buff của tướng + cửa hàng + kỳ duyên + ngựa
@@ -135,11 +136,11 @@
   }
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, duyen = n > 1 ? KD.co(list.map(q => isChar(q.char) ? q.char : 'quanvu')) : [], players = list.map((q, i) => hero(q, i, n, duyen)), kho = n > 1 ? (([a, b]) => a + (b - a) * Math.min(1, (n - 2) / 2))(DIFFS[o.diff || 0].nhom) : 0; // kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
-    const don = DIFFS[o.diff || 0].don || [1, 1]; // chơi đơn trận 5 không có ai cứu nên địch nhẹ tay hơn một chút [máu, sát thương]
+    const san = locSan(o.san), don = DIFFS[o.diff || 0].don || [1, 1]; // chơi đơn trận 5 không có ai cứu nên địch nhẹ tay hơn một chút [máu, sát thương]
     const S = {
       diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: (n > 1 ? 1 : don[0]) * (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho), bossMul: 1 + 1.2 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: (n > 1 ? 1 : don[1]) * (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(kho < 0 ? 0.2 : 0.4, 0.05 * n) * kho), gold: 0,
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, ruongAt: 0, gd: 0, later: [], hen: [],
-      san: isChar(o.san) ? o.san : '', players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay'), gems: [], events: [], grid: new Map(), duyenCho: 0, duyen: duyen.map((i, j) => ({ i, cd: 8 + j * 3, mo: false, p: KD.DUYEN[i].t.map(c => players.find(p => p.char === c)) })),
+      san, players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay' && !san.includes(c)), gems: [], events: [], grid: new Map(), duyenCho: 0, duyen: duyen.map((i, j) => ({ i, cd: 8 + j * 3, mo: false, p: KD.DUYEN[i].t.map(c => players.find(p => p.char === c)) })),
     };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); // lối tắt cho chế độ một người
     S.p.next = need(S, 1); return S;
@@ -333,8 +334,8 @@
     tumaviem: 'dam goitot kiem thapset', doduc: 'quat kiem tuong kiem7', vuongtuan: 'tuong lao1 goixe tuong2', duongho: 'an lan goitot vongan', dangngai: 'lung dam goitot lao3', chunghoi: 'an kiem quet kiem7', vanuong: 'lao3 quet xoan quetlao', nguyenco: 'xoan toa3 mua vongan',
   };
   for (const c in TRUM) TRUM[c] = TRUM[c].split(' ');
-  function trumKe(S) { // trận vô hạn: Tư Mã Ý ra trước, rồi tới tướng đang truy nã (nếu có), sau đó ngẫu nhiên trong cả 36 tướng, ra hết một lượt mới lặp lại
-    if (!S.bosses) return S.D.lord; if (S.bosses === 1 && S.san) { S.conLai = S.conLai.filter(c => c !== S.san); return S.san; } if (!S.conLai.length) S.conLai = Object.keys(TRUM).filter(c => c !== S.lord); return S.conLai.splice(S.rnd() * S.conLai.length | 0, 1)[0];
+  function trumKe(S) { // trận vô hạn: Tư Mã Ý ra trước, rồi lần lượt các tướng đang truy nã, sau đó ngẫu nhiên trong cả 36 tướng, ra hết một lượt mới lặp lại
+    if (!S.bosses) return S.D.lord; if (S.bosses <= S.san.length) return S.san[S.bosses - 1]; if (!S.conLai.length) S.conLai = Object.keys(TRUM).filter(c => c !== S.lord); return S.conLai.splice(S.rnd() * S.conLai.length | 0, 1)[0];
   }
   function trumDi(S, e, p, dx, dy, d, k) {
     const rage = e.hp < e.maxHp / 2, B = TRUM[e.lord];
@@ -527,5 +528,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);

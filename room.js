@@ -15,7 +15,7 @@ function sendRooms(only) {
   const o = { t: 'rooms', rooms: [...rooms.values()].map(R => ({ id: R.id, name: R.members[0].name, n: R.members.length, diff: R.diff, playing: !!R.S })) };
   for (const c of only ? [only] : clients) if (!c.room) send(c, o);
 }
-function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', id: R.id, diff: R.diff, playing: !!R.S, san: R.members[0].san || '', you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char) })); }
+function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', id: R.id, diff: R.diff, playing: !!R.S, san: R.members[0].san || [], you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char) })); }
 function quit(c) {
   const R = c.room; if (!R) return; c.room = null; R.members = R.members.filter(m => m !== c);
   if (R.S && c.pid != null) { Sim.leave(R.S, c.pid); all(R, { t: 'bye', name: c.name }); }
@@ -69,7 +69,7 @@ function snap(R, c) {
 }
 
 const ACT = {
-  hi(c, m) { c.name = cleanName(m.name); c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.isChar(m.san) ? m.san : ''; c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) sendRoom(c.room); else sendRooms(c); },
+  hi(c, m) { c.name = cleanName(m.name); c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.locSan(m.san); c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) sendRoom(c.room); else sendRooms(c); },
   new(c, m) { if (c.room) return; if (rooms.size >= MAX_ROOMS) return send(c, { t: 'err', m: 'Đã hết chỗ mở phòng, hãy vào phòng có sẵn.' }); const R = { id: nextRoom++, members: [c], diff: int(m.diff, 4), S: null }; rooms.set(R.id, R); c.room = R; sendRoom(R); sendRooms(); },
   join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.S || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : R.S ? 'Phòng đang đánh, chờ hết trận nhé.' : 'Phòng đã đủ 10 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },
   leave(c) { quit(c); sendRooms(c); },
