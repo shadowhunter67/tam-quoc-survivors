@@ -65,15 +65,15 @@
   function msg(m) {
     if (m.t === 'rooms') { if (Net.p2p) return; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
     else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
-    else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.diff = m.diff; }
-    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.on = true; sent = ''; Net.on_.go(Net.S); }
+    else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
+    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.mo = m.w.mo; S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
     else if (m.t === 'bye') Net.on_.bye(m.name);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
   }
   function make(id, n) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }

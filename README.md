@@ -24,7 +24,7 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 
 ## Các file
 
-- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 36 tướng. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
+- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 36 tướng. `ky-duyen.js`: ngựa chiến và kỳ duyên khi chơi nhóm. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
 - `node test-sim.js 1 luat`: kiểm tra luật chơi.
 - `node dong-dau.js`: đóng dấu phiên bản, chạy trước khi đẩy lên để người chơi nhận được bản mới.
 - `canh.js`, `anh/`: cảnh năm chiến trường, quân địch riêng từng trận, tranh nền; ảnh do `cat-canh.py` cắt sẵn.
