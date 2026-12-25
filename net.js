@@ -1,7 +1,7 @@
 // Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
 (function () {
   'use strict';
-  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], NAMES = Object.keys(Sim.WEAPONS);
+  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)];
   let LAG = 0.055; // giây nội suy giữa hai gói tin; nhóm trên 4 người nhận tin thưa hơn (xem room.js)
   const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
   Net.can = Net.p2p ? !!window.RTCPeerConnection : location.protocol === 'http:';
@@ -73,7 +73,7 @@
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
   }
   function make(id, n) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', shield: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }
@@ -88,14 +88,14 @@
     const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.bosses = m.bs | 0; if (Sim.isChar(m.lo)) S.lord = m.lo; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
       const p = S.players[i]; if (!a) { p.gone = true; return; }
-      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.shield = a[9];
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8];
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh); }
     });
     S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; S.p.weapons = m.me.w; S.p.passives = m.me.ps; S.p.mo = m.me.mo;
     S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; e.tx_ = a[2]; e.ty_ = a[3]; const b = a[4]; e.st = b & 3; e.flash = b & 4 ? 0.1 : 0; e.stun = b & 8 ? 0.1 : 0; e.slow = b & 16; e.burn = b & 32; e.ax = a[5]; e.ay = a[6]; });
     S.shots = merge(S, 'S', m.S, (s, a) => {
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!(a[5] & 1); s.small = !!(a[5] & 2); s.o = a[6];
-      if (s.k === 'phao' || s.k === 'ngua') { s.u = a[7]; s.tx = a[8]; s.ty = a[9]; s.tz = a[10]; if (s.z === undefined) s.z = s.tz; s.sx = a[11]; } else { s.life = a[7]; s.vx = a[8]; s.vy = a[9]; }
+      s.life = a[7]; s.vx = a[8]; s.vy = a[9];
     });
     S.vung = (m.V || []).map(([x, y, r, t, T]) => ({ x, y, r, t, T }));
     S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
@@ -111,7 +111,7 @@
       p.moving = l > 0.1; if (p.moving) { const v = Sim.speed(p) * dt; p.x += x * v; p.y += y * v; p.fx = x; }
       const ex = p.tx_ - p.x, ey = p.ty_ - p.y; if (Math.hypot(ex, ey) > 150) { p.x = p.tx_; p.y = p.ty_; } else { const f = Math.min(1, dt * (p.moving ? 3 : 8)); p.x += ex * f; p.y += ey * f; }
     }
-    const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; if (o.tz !== undefined) o.z += (o.tz - o.z) * f; o.rem -= dt; };
+    const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; o.rem -= dt; };
     for (const q of S.players) if ((q !== p || p.dead) && q.tx_ !== undefined) go(q);
     for (const e of S.enemies) go(e); for (const s of S.shots) { go(s); if (s.life !== undefined) s.life -= dt; } for (const s of S.eshots) go(s); for (const h of S.vung) h.t = Math.max(0, h.t - dt); for (const m of S.gems) go(m);
   };

@@ -19,15 +19,16 @@
   const QUAN = Sim.DIFFS.map((_, i) => Object.fromEntries(Object.entries(ART).map(([k, [n, h, f]]) => [k, [i ? n.replace('d-', 'd' + (i + 1) + '-') : n, h, f]]))); // mỗi trận một đội quân riêng; ảnh chưa tải xong thì tạm dùng quân Khăn Vàng
   const art = t => t === 'boss' ? [S.lord, 150, 5] : (S.diff && Canh.anh('quan.png') ? QUAN[S.diff] : ART)[t], A = 'bieu-tuong', B2 = 'bieu-tuong-2', IC = 'icon';
   // mã kỹ năng / trợ lực / món cửa hàng -> [bảng biểu tượng, ô]
-  const ICON = { thuong: [IC, 0], phao: [IC, 1], ngua: [IC, 2], dao: [IC, 3], no: [IC, 4], hoa: [IC, 5], set: [IC, 6], bang: [IC, 7], batquai: [IC, 8], phi: [IC, 9], thet: [IC, 10], doc: [IC, 11], gio: [IC, 12], khien: [IC, 13],
-    mau: [A, 0], giap: [A, 1], chienma: [A, 2], binhphap: [IC, 19], trong: [A, 4], luong: [A, 5], baokich: [IC, 15], tam: [IC, 14], thuoc: [IC, 17], vanmay: [IC, 24], yencuong: [IC, 16], heal: [A, 6], luc: [B2, 1], toc: [A, 2], vang: [B2, 3], doi: [B2, 2], ruong: [IC, 20], coin: [B2, 0], box1: [IC, 20], box2: [IC, 21], box3: [IC, 22] };
-  const VFX = window.HieuUng, LOW = { ring: 1, seo: 1, bang: 1, roar: 1, slash: 1, bolt: 1 };
+  const ICON = { mau: [A, 0], giap: [A, 1], chienma: [A, 2], binhphap: [IC, 19], trong: [A, 4], luong: [A, 5], baokich: [IC, 15], tam: [IC, 14], thuoc: [IC, 17], vanmay: [IC, 24], yencuong: [IC, 16],
+    heal: [A, 6], luc: [B2, 1], toc: [A, 2], vang: [B2, 3], doi: [B2, 2], ruong: [IC, 20], coin: [B2, 0], box1: [IC, 20], box2: [IC, 21], box3: [IC, 22] };
+  // ky1..3: tuyệt kỹ theo thứ tự CHARS; bản tiến hóa dùng cùng hình, thêm viền vàng
+  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; });
+  const VFX = window.HieuUng, LOW = { ring: 1, seo: 1, slash: 1, bolt: 1 };
   let nhe = 1; // giảm số hạt khi máy yếu (đo ở frame)
   // bắn n hạt ra quanh (x, y): o = { c: [màu], v: tốc độ, g: rơi xuống, T: giây, s: cỡ, a, w: hướng và độ xòe, k }
   function toe(x, y, n, o) { n = calm ? 0 : Math.round(n * nhe); for (let i = 0; i < n && fx.length < 320; i++) { const a = o.a === undefined ? Math.random() * 6.283 : o.a + (Math.random() * 2 - 1) * o.w, v = o.v * (0.35 + Math.random() * 0.65), d = o.d ? o.d * Math.random() : 0; fx.push({ k: o.k || 'p', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), g: o.g || 0, c: o.c[i % o.c.length], s: o.s || 5, t: 0, T: o.T * (0.6 + Math.random() * 0.4) }); } }
   const ten = c => Sim.isChar(c) ? Sim.CHARS[c].name : 'Trùm', VH = i => !!Sim.DIFFS[i].endless; // VH: trận vô hạn
   const KHO = ['Dễ', 'Vừa', 'Khó', 'Rất khó', 'Cực khó, vô hạn'];
-  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; });
   const BAN = (/\?v=([\w.-]+)/.exec((document.currentScript || {}).src) || [])[1] || ''; // phiên bản, do dong-dau.js ghi vào index.html
   async function xemBanMoi() { // về trang chính thì hỏi máy chủ xem có bản mới không; mất mạng hoặc mở từ file thì thôi
     if (!BAN || !location.protocol.startsWith('http')) return; let moi = '';
@@ -77,7 +78,7 @@
     }
     for (const h of S.vung) if (!(h.cho > 0) && vis(h)) Canh.baoNo(g, h, TuyetKy.MAU['k_' + S.lord]);
     const pulse = Math.sin(S.t * 9);
-    VFX.nen(g, S, vis, calm); for (const s of S.shots) if (Sim.WEAPONS[s.k].own && vis(s)) VFX.kyNen(g, s, S, mid); for (const f of fx) if (LOW[f.k] && vis(f)) VFX.ngan(g, f, f.t / f.T, true); g.globalAlpha = 1;
+    for (const s of S.shots) if (s.k !== 'ten' && vis(s)) VFX.kyNen(g, s, S, mid); for (const f of fx) if (LOW[f.k] && vis(f)) VFX.ngan(g, f, f.t / f.T, true); g.globalAlpha = 1;
     const seen = S.enemies.filter(vis).sort((a, b) => a.y - b.y); // xa vẽ trước, gần vẽ sau
     for (const e of seen) {
       const hop = e.type === 'ma' && e.st ? Math.abs(Math.sin(S.t * 14 + e.id)) * 5 : 0;
@@ -98,23 +99,13 @@
         g.globalAlpha = q.inv > 0 && S.mode === 'play' && Math.floor(q.inv * 16) % 2 ? 0.55 : 1;
         put(q.char, q.moving && S.mode === 'play' ? Math.floor(S.t * 9 + q.id) % 4 : 1, 66, '', q.x, q.y + 13, q.face || 1); g.globalAlpha = 1;
         VFX.quanh(g, q, S);
-        if (q.weapons.batquai) { const s = Sim.stat(q, 'batquai'), evo = q.weapons.batquai.evo; for (let i = 0; i < s.n; i++) { const a = Sim.orbit(S.t, i, s.n); mid('icon', 8, 40, evo ? 'gold' : '', q.x + Math.cos(a) * s.r, q.y + Math.sin(a) * s.r, S.t * 5); } }
         { const k = Math.max(0, Math.min(1, q.hp / q.maxHp)), it = k < 0.3; g.fillStyle = '#1d0806'; g.fillRect(q.x - 26, q.y + 20, 52, 9); g.fillStyle = '#5a2a20'; g.fillRect(q.x - 24, q.y + 22, 48, 5); g.fillStyle = it ? '#e8301e' : '#35b877'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 5); g.fillStyle = it ? '#ff9a80' : '#a8f5c8'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 1.8); }
       }
       if (team) label(q.dead ? Net.names[q.id] + ' cần cứu!' : Net.names[q.id], q.x, q.y + 42, col);
     }
     function label(t, x, y, col) { g.font = '700 13px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0d2925'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
     for (const s of S.shots) {
-      if (!vis(s) || s.k === 'hoa') continue; const a = Math.atan2(s.vy, s.vx), dx = Math.cos(a), dy = Math.sin(a); if (Sim.WEAPONS[s.k].own) { VFX.ky(g, s, S, mid, ICON[s.k]); g.globalAlpha = 1; continue; } VFX.vet(g, s, S);
-      if (s.k === 'thuong') { // mũi thương vàng kéo vệt sáng
-        const L = s.r * 2.2; g.lineCap = 'round';
-        g.strokeStyle = '#3a1f14'; g.lineWidth = 7; g.beginPath(); g.moveTo(s.x - dx * L, s.y - dy * L); g.lineTo(s.x, s.y); g.stroke(); g.strokeStyle = '#b8402c'; g.lineWidth = 3.5; g.stroke(); g.lineCap = 'butt';
-        g.save(); g.translate(s.x, s.y); g.rotate(a); g.fillStyle = s.evo ? '#ffd84a' : '#eef4f6'; g.strokeStyle = '#1d2b3a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(s.r * 1.1, 0); g.lineTo(0, -s.r * 0.36); g.lineTo(-s.r * 0.25, 0); g.lineTo(0, s.r * 0.36); g.closePath(); g.stroke(); g.fill(); g.restore();
-      } else if (s.k === 'no') { g.strokeStyle = '#1d2b3a'; g.lineWidth = 5; g.beginPath(); g.moveTo(s.x - dx * 20, s.y - dy * 20); g.lineTo(s.x + dx * 6, s.y + dy * 6); g.stroke(); g.strokeStyle = s.evo ? '#ffd84a' : '#f4e3b8'; g.lineWidth = 2.5; g.stroke(); }
-      else if (s.k === 'phi') mid('icon', 9, s.r * 1.75, s.evo ? 'gold' : '', s.x, s.y, S.t * 17);
-      else if (s.k === 'gio') continue;
-      else if (s.u >= 0 && s.k === 'ngua') { shadow(s.x, s.y + 14, 18); put('ma-do', Math.min(3, Math.floor(s.u * 4)), s.evo ? 78 : 64, s.evo ? 'gold' : '', s.x, s.y + 14 - s.z, s.tx >= s.sx ? 1 : -1); }
-      else if (s.u >= 0) { shadow(s.x, s.y, s.small ? 8 : 13); mid('dan-phao', Math.floor(S.t * 12) % 4, s.small ? 26 : s.evo ? 50 : 40, s.evo ? 'gold' : '', s.x, s.y - s.z); }
+      if (!vis(s)) continue; if (s.k === 'ten') VFX.vet(g, s); else VFX.ky(g, s, S, mid, ICON[s.k]); g.globalAlpha = 1;
     }
     if (choi) { for (const q of S.players) if (q !== p) drawHero(q); drawHero(p); } // mình luôn vẽ sau cùng để không lạc mất mình giữa đám đông
     for (const f of fx) if (vis(f)) { if (f.k === 'ghost') { const u = f.t / f.T, [n, h] = art(f.type); g.globalAlpha = 0.85 * (1 - u); put(n, 0, h, u < 0.22 ? 'ghost' : '', f.x - f.face * 26 * u, f.y - Math.sin(u * 3.1) * 11, f.face, calm ? 0 : -f.face * 1.35 * u * u); } /* lóe trắng rồi ngã ngửa */ else if (f.k !== 'seo') VFX.ngan(g, f, f.t / f.T, false); }
@@ -151,15 +142,8 @@
       case 'hit': if (nums.length < (e.crit ? 34 : 16)) nums.push({ x: e.x + Math.random() * 14 - 7, y: e.y, v: e.v, crit: e.crit, t: 0 }); if (e.crit && fx.length < 260) fx.push({ k: 'chop', x: e.x, y: e.y + 12, r: 26, c: '#ffe9a0', t: 0, T: 0.18 }); tone('hit', 0.04, 420, 180, 0.06, 0.05); break;
       case 'die': tone('die', 0.05, 900, 300, 0.07, 0.06, 'square'); fx.push({ k: 'ghost', type: e.type, x: e.x, y: e.y + 12, face: S.p.x > e.x ? 1 : -1, t: 0, T: 0.34 }); toe(e.x, e.y, 5, { c: ['#f3e7c9', '#b89a62'], v: 190, g: 420, up: 60, T: 0.4 }); break;
       case 'boom': ring(e.x, e.y, e.r, '#ff9a4a'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r, t: 0, T: 1.1 }); toe(e.x, e.y, 10, { c: VFX.LUA, v: 330, g: 520, up: 120, T: 0.55, s: 7 }); toe(e.x, e.y, 5, { k: 'khoi', c: VFX.KHOI, v: 50, up: 45, T: 0.8, s: 17, d: e.r * 0.5 }); shake = Math.max(shake, 5); tone('boom', 0.05, 150, 38, 0.32, 0.28); break;
-      case 'stomp': ring(e.x, e.y, e.r, '#e8d6a8'); toe(e.x, e.y + 8, 8, { c: ['#cdb98a', '#8f7c52', '#efe6cf'], v: 210, g: 480, up: 90, T: 0.45, s: 6 }); tone('stomp', 0.05, 240, 90, 0.1, 0.13); break;
-      case 'throw': tone('thr', 0.08, 170, 420, 0.18, 0.07, 'sawtooth'); break;
-      case 'bow': tone('bow', 0.08, 900, 260, 0.07, 0.05, 'square'); break;
-      case 'fire': tone('fire', 0.1, 120, 320, 0.35, 0.08, 'sawtooth'); break;
-      case 'wind': tone('wind', 0.1, 260, 700, 0.5, 0.05, 'sine'); break;
-      case 'shield': tone('shd', 0, 660, 990, 0.2, 0.08, 'sine'); break;
       case 'slash': fx.push({ k: 'slash', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, evo: e.evo, m: e.m, t: 0, T: 0.3 }); toe(e.x + Math.cos(e.a) * e.r * 0.8, e.y + Math.sin(e.a) * e.r * 0.8, e.evo ? 9 : 5, { c: e.m ? TuyetKy.MAU[e.m] : e.evo ? ['#ffe9a0', '#ffb43c'] : ['#f2fff4', '#7fe0a8'], v: 260, a: e.a + 1.2, w: 0.9, T: 0.3, s: 5 }); tone('sl', 0.06, 800, 200, 0.12, 0.08, 'sawtooth'); break;
-      case 'roar': fx.push({ k: 'roar', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, evo: e.evo, t: 0, T: 0.5 }); toe(e.x, e.y + 8, e.evo ? 18 : 11, { c: ['#efe6cf', '#c9b98a', '#ffffff'], v: 520, a: e.a, w: e.w, T: 0.45, s: 6, d: 40 }); shake = Math.max(shake, 4); tone('ro', 0.1, 130, 60, 0.4, 0.2, 'sawtooth'); break;
-      case 'nova': if (e.c === 0) { fx.push({ k: 'bang', x: e.x, y: e.y, r: e.r, t: 0, T: 0.85 }); toe(e.x, e.y, 16, { c: ['#ffffff', '#bfeaff'], v: 90, up: 30, T: 0.8, s: 5, d: e.r }); } else { ring(e.x, e.y, e.r, NOVA[e.c] || '#fff'); toe(e.x, e.y - 14, e.c === 4 ? 16 : 7, { c: [NOVA[e.c] || '#fff', '#ffffff'], v: 380, g: 260, T: 0.45, s: 6 }); } tone('nv' + e.c, 0.1, e.c ? 300 : 1200, e.c ? 90 : 500, 0.3, 0.1, e.c ? 'triangle' : 'sine'); break;
+      case 'nova': ring(e.x, e.y, e.r, NOVA[e.c] || '#fff'); toe(e.x, e.y - 14, e.c === 4 ? 16 : 7, { c: [NOVA[e.c] || '#fff', '#ffffff'], v: 380, g: 260, T: 0.45, s: 6 }); tone('nv' + e.c, 0.1, 300, 90, 0.3, 0.1, 'triangle'); break;
       case 'bolt': if (fx.length < 350) fx.push({ k: 'bolt', x: e.x, y: e.y, x2: e.x2, y2: e.y2, z: Array.from({ length: 8 }, () => Math.random() * 26 - 13), t: 0, T: 0.24 }); toe(e.x, e.y, 4, { c: ['#ffffff', '#9fd0ff'], v: 260, g: 300, T: 0.3, s: 4 }); tone('bo', 0.05, 1500, 80, 0.2, 0.12, 'sawtooth'); break;
       case 'kytia': fx.push({ k: 'kytia', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, m: e.m, t: 0, T: 0.26 }); toe(e.x + Math.cos(e.a) * e.r * 0.8, e.y + Math.sin(e.a) * e.r * 0.8, 3, { c: TuyetKy.MAU[e.m], v: 240, a: e.a, w: 0.6, T: 0.3, s: 5 }); tone('kt', 0.06, 620, 180, 0.12, 0.08, 'sawtooth'); break;
       case 'kyroi': fx.push({ k: 'kyroi', x: e.x, y: e.y, a: e.a, w: e.w, r: e.r, m: e.m, evo: e.evo, t: 0, T: 0.28 }); toe(e.x + Math.cos(e.a) * e.r * 0.9, e.y + Math.sin(e.a) * e.r * 0.9, 4, { c: TuyetKy.MAU[e.m], v: 230, T: 0.3, s: 5 }); tone('kr', 0.06, 1500, 260, 0.1, 0.08, 'sawtooth'); break;
@@ -168,7 +152,6 @@
       case 'dodge': nums.push({ x: e.x, y: e.y, v: 'Né!', crit: true, t: 0 }); tone('dg', 0, 600, 1200, 0.1, 0.07, 'sine'); break;
       case 'box': ring(e.x, e.y, 120, BOXC[e.b]); toe(e.x, e.y, 8 + e.b * 6, { c: [BOXC[e.b], '#ffffff'], v: 300, g: 380, up: 140, T: 0.7, s: 6 }); arp('bx', [523, 659, 784, 1047].slice(0, e.b + 1)); break;
       case 'boxhint': banner('Có rương báu ở gần, nhặt để lấy thẻ sớm!'); break;
-      case 'phao': tone('phao', 0, 320, 120, 0.14, 0.12); break;
       case 'gem': tone('gem', 0.03, 1100, 1500, 0.06, 0.04, 'sine'); break;
       case 'down': if (S.players.length > 1) { banner(other ? Net.names[e.p] + ' đã ngã, đứng cạnh để cứu!' : 'Bạn đã ngã, chờ đồng đội cứu!'); arp('dn', [330, 247]); } break;
       case 'revive': banner((other ? Net.names[e.p] : 'Bạn') + ' đã đứng dậy!'); ring(e.x, e.y, 90, '#8df0b4'); arp('rv', [523, 784]); break;
@@ -219,8 +202,8 @@
     const evo = m.endsWith('*'), k = evo ? m.slice(0, -1) : m, W = Sim.WEAPONS[k], P = Sim.PASSIVES[k], E = Sim.EVOS[k], early = W ? capGhep(k) : 6, dong = (a, b) => `<p><em>${a}</em>${b}</p>`;
     const dau = (ten_, loai) => `<div class="tt0">${ico(k, 48, evo)}<div><b>${ten_}</b><small>${loai}</small></div></div>`;
     if (evo) return dau(E.name, 'Bản tiến hóa') + `<p>${E.desc}</p>` + dong('Cách ghép: ', `${W.name} cấp ${early} + ${Sim.PASSIVES[E.need].name}`);
-    if (P) { const lv = S.passives[k] | 0, L = Object.keys(Sim.EVOS).filter(q => Sim.EVOS[q].need === k && (!Sim.WEAPONS[q].own || q === 'k_' + S.p.char)); return dau(P.name, `Bổ trợ, tối đa ${P.max} cấp${lv ? ', đang cấp ' + lv : ''}`) + `<p>${P.desc}${P.desc.endsWith('mỗi cấp') ? '' : ' mỗi cấp'}</p>` + dong('Ghép với: ', L.map(q => Sim.WEAPONS[q].name).join(', ')); }
-    const w = S.weapons[k], lv = w ? w.lv : 0; return dau(W.name, (W.own ? 'Tuyệt kỹ riêng' : 'Kỹ năng') + (w && w.evo ? ', đã tiến hóa' : lv ? ', đang cấp ' + lv : '')) + `<p>${W.desc[0]}</p><ol start="2">${W.desc.slice(1).map((d, i) => `<li class="${i + 2 <= lv ? 'on' : ''}">${d}</li>`).join('')}</ol>`;
+    if (P) { const lv = S.passives[k] | 0, L = Object.keys(Sim.EVOS).filter(q => Sim.EVOS[q].need === k); return dau(P.name, `Bổ trợ, tối đa ${P.max} cấp${lv ? ', đang cấp ' + lv : ''}`) + `<p>${P.desc}${P.desc.endsWith('mỗi cấp') ? '' : ' mỗi cấp'}</p>` + dong('Ghép với: ', L.map(q => Sim.WEAPONS[q].name).join(', ')); }
+    const w = S.weapons[k], lv = w ? w.lv : 0; return dau(W.name, 'Tuyệt kỹ của ' + ten(W.own) + (w && w.evo ? ', đã tiến hóa' : lv ? ', đang cấp ' + lv : '')) + `<p>${W.desc[0]}</p>${W.own === S.p.char ? '' : '<p>Mượn của ' + ten(W.own) + ': sát thương còn ' + Math.round(Sim.MUON * 100) + '%.</p>'}<ol start="2">${W.desc.slice(1).map((d, i) => `<li class="${i + 2 <= lv ? 'on' : ''}">${d}</li>`).join('')}</ol>`;
   }
   function hienTT(el) {
     if (el === ttEl) return; ttEl = el; if (!el) { tt.hidden = true; return; } tt.innerHTML = thongTin(el.dataset.tt); tt.hidden = false;
@@ -347,23 +330,23 @@
   // gợi ý công thức ghép ngay trên thẻ
   const o_ = (k, ten, co, evo) => `<span class="${co ? 'co' : ''}" data-tt="${k}${evo ? '*' : ''}">${ico(k, 44, evo)}<small>${ten}</small></span>`;
   // một công thức: [kỹ năng] + [bổ trợ] = [bản tiến hóa]; ô sáng viền là thứ đang có
-  const capGhep = k => Sim.CHARS[Sim.WEAPONS[k].own || S.p.char].early ? 5 : 6; // Hoàng Nguyệt Anh ghép sớm
+  const capGhep = k => Sim.CHARS[S.p.char].early ? 5 : 6; // Hoàng Nguyệt Anh ghép sớm
   function cong(k) { const E = Sim.EVOS[k], w = S.weapons[k]; return `<div class="ct ${w && w.evo ? 'xong' : ''}">${o_(k, Sim.WEAPONS[k].name + ' cấp\u00a0' + capGhep(k), w)}<b>+</b>${o_(E.need, Sim.PASSIVES[E.need].name, S.passives[E.need])}<b>=</b>${o_(k, E.name, w && w.evo, true)}</div>`; }
   function hint(c) {
     if (c.kind === 'w' || c.kind === 'evo') return cong(c.k); if (c.kind !== 'p') return '';
-    const L = Object.keys(Sim.EVOS).filter(k => Sim.EVOS[k].need === c.k && (S.weapons[k] ? !S.weapons[k].evo : !Sim.WEAPONS[k].own)).sort((a, b) => !!S.weapons[b] - !!S.weapons[a]); return L.slice(0, S.weapons[L[0]] ? Math.max(1, L.filter(k => S.weapons[k]).length) : 1).slice(0, 2).map(cong).join('');
+    const L = Object.keys(Sim.EVOS).filter(k => Sim.EVOS[k].need === c.k && !(S.weapons[k] && S.weapons[k].evo)).sort((a, b) => !!S.weapons[b] - !!S.weapons[a]); return L.slice(0, S.weapons[L[0]] ? Math.max(1, L.filter(k => S.weapons[k]).length) : 1).slice(0, 2).map(cong).join('');
   }
   function bangGhep(ve) { // bảng tra mọi công thức; ve = hàm quay lại
-    if (screen === 'menu') S = Sim.create(1, { diff: save.diff, char: save.char }); const own = Object.keys(S.weapons), char = S.p.char, L = Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own).sort((a, b) => own.includes(b) - own.includes(a)), phe = Sim.CHARS[char].side;
+    if (screen === 'menu') S = Sim.create(1, { diff: save.diff, char: save.char }); const own = Object.keys(S.weapons), char = S.p.char, phe = Sim.CHARS[char].side;
     const rieng = c => `<div class="ct2"><p>${mat(c, 34)}<b>${Sim.CHARS[c].name}</b></p>${cong(Sim.CHARS[c].w)}</div>`;
-    overlay('<h2>Bảng ghép kỹ năng</h2><p>Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5: nâng hết cả 6 ô thì mở giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><h3>Tướng của bạn</h3><div class="ghep">' + rieng(char) + '</div><h3>Kỹ năng chung, tướng nào cũng nhặt được</h3><div class="ghep">' + L.map(cong).join('') + '</div><h3>Tuyệt kỹ riêng của từng tướng</h3><div class="opts phe" id="ghepPhe">' + Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-g="${k}" aria-pressed="${k === phe}"><b>${n}</b></button>`).join('') + '</div><div id="ghepTuong">' + Object.keys(Sim.SIDES).map(p => `<div class="ghep" data-gp="${p}" ${p === phe ? '' : 'hidden'}>${Object.keys(Sim.CHARS).filter(c => Sim.CHARS[c].side === p).map(rieng).join('')}</div>`).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
+    overlay('<h2>Bảng ghép kỹ năng</h2><p>Trong trận, bạn nhặt được tuyệt kỹ của mọi tướng. Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5: nâng hết cả 6 ô thì mở giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><h3>' + (own.length > 1 ? 'Kỹ năng bạn đang có' : 'Tướng của bạn') + '</h3><div class="ghep">' + own.map(k => rieng(Sim.WEAPONS[k].own)).join('') + '</div><h3>Tuyệt kỹ của 36 tướng, tướng nào cũng nhặt được</h3><div class="opts phe" id="ghepPhe">' + Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-g="${k}" aria-pressed="${k === phe}"><b>${n}</b></button>`).join('') + '</div><div id="ghepTuong">' + Object.keys(Sim.SIDES).map(p => `<div class="ghep" data-gp="${p}" ${p === phe ? '' : 'hidden'}>${Object.keys(Sim.CHARS).filter(c => Sim.CHARS[c].side === p).map(rieng).join('')}</div>`).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
     $('ghepPhe').querySelectorAll('button').forEach(b => b.onclick = () => { $('ghepPhe').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('ghepTuong').querySelectorAll('.ghep').forEach(d => d.hidden = d.dataset.gp !== b.dataset.g); });
   }
   function showCards() {
     screen = 'cards'; cardsAt = performance.now();
     const bx = S.p.box | 0; overlay((bx ? `<div class="chest b${bx}">${ico('box' + bx, 92)}</div><h2>${Sim.BOXES[bx].name}! Mỗi thẻ cộng ${bx > 1 ? 'tới ' : ''}${Sim.BOXES[bx].add} cấp</h2>` : '<h2>Lên cấp ' + S.p.level + '. Chọn một</h2>') + `<div class="cards ${S.choices.length > 3 ? 'c4' : ''}">` + S.choices.map((c, i) => {
       const d = c.kind === 'evo' ? Sim.EVOS[c.k] : c.kind === 'w' ? Sim.WEAPONS[c.k] : c.kind === 'p' ? Sim.PASSIVES[c.k] : { name: 'Nghỉ chân', desc: 'Hồi 30 máu' };
-      return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia" ${c.kind === 'heal' ? '' : `data-tt="${c.k}${c.kind === 'evo' ? '*' : ''}"`}>${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
+      return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia" ${c.kind === 'heal' ? '' : `data-tt="${c.k}${c.kind === 'evo' ? '*' : ''}"`}>${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : (c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới') + (c.kind === 'w' && d.own !== S.p.char ? ' · ' + ten(d.own) : '')}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
     }).join('') + `</div><p style="margin-top:16px">${S.p.mo ? 'Đã nâng hết 6 ô: <b>không còn giới hạn ô</b>' : `Đang dùng <b>${Sim.slots(S.p)}/${Sim.MAX_O} ô</b>`}${S.p.mo ? '' : VH(S.diff) ? ', nâng hết cả ' + Sim.MAX_O + ' ô thì mở giới hạn' : Sim.slots(S.p) >= Sim.MAX_O ? ', ghép hai thẻ để trống thêm ô' : ''}</p>` + '<p class="phim">Bấm phím 1 đến ' + S.choices.length + ' hoặc chạm vào thẻ</p>' + (S.rerolls > 0 ? `<button class="alt" id="re">${ico('doi', 30)} Đổi thẻ (còn ${S.rerolls}<span class="phim">, phím R</span>)</button>` : ''));
     if (S.rerolls > 0) $('re').onclick = reroll;
     $('box').querySelectorAll('.card').forEach(b => b.onclick = () => pick(+b.dataset.i));

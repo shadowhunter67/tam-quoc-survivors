@@ -1,50 +1,50 @@
-// Tuyệt kỹ: mỗi tướng một kỹ năng khởi đầu không ai khác có. Nạp TRƯỚC sim.js. Mã kỹ năng = 'k_' + mã tướng.
+// Tuyệt kỹ: mỗi tướng khởi đầu với kỹ năng của mình, trong trận nhặt được tuyệt kỹ của mọi tướng khác. Nạp TRƯỚC sim.js. Mã kỹ năng = 'k_' + mã tướng.
 // Thêm tướng: thêm một dòng ở D và một hàm cùng mã ở ra(). HE là hệ số sát thương để cân bằng, do máy dò ra (xem cham-game.js).
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2, DT = 1 / 60;
   // mã: [tên, mô tả, [màu chính, màu sáng], bổ trợ để tiến hóa, sát thương, hồi chiêu, số lượng, số lượng tăng mỗi 2 cấp, cỡ/tầm, chữ khi tăng số lượng, tên tiến hóa, mô tả tiến hóa, số lượng tiến hóa]
   const D = {
-    luubi: ['Song Cổ Kiếm', 'Hai nhát kiếm bắt chéo trước mặt, chém trúng từ 3 quân thì hồi 1 máu', ['#4fbf6a', '#ffe9a0'], 'thuoc', 20, 1.15, 2, 0, 125, 'Kiếm dài hơn', 'Nhân Đức Vô Địch', 'Chém kín bốn phía, hồi 3 máu mỗi lượt trúng', 4],
+    luubi: ['Song Cổ Kiếm', 'Hai nhát kiếm bắt chéo trước mặt, chém trúng từ 3 quân thì hồi 1 máu', ['#4fbf6a', '#ffe9a0'], 'binhphap', 20, 1.15, 2, 0, 125, 'Kiếm dài hơn', 'Nhân Đức Vô Địch', 'Chém kín bốn phía, hồi 3 máu mỗi lượt trúng', 4],
     quanvu: ['Thanh Long Yển Nguyệt', 'Vung ra luồng đao khí hình trăng khuyết, xuyên mọi quân', ['#2fae5e', '#d8ffe0'], 'baokich', 30, 1.5, 1, 1, 40, 'Thêm một luồng đao khí', 'Quá Ngũ Quan', 'Năm luồng đao khí lớn tỏa rộng', 5],
-    truongphi: ['Xà Mâu Liên Thứ', 'Đâm liên tiếp ba nhát xà mâu cực dài', ['#c83a2e', '#ffd0a0'], 'trong', 17, 1.2, 3, 1, 190, 'Thêm một nhát đâm', 'Vạn Nhân Địch', 'Chín nhát đâm, làm choáng 0,4 giây', 9],
+    truongphi: ['Xà Mâu Liên Thứ', 'Đâm liên tiếp ba nhát xà mâu cực dài', ['#c83a2e', '#ffd0a0'], 'mau', 17, 1.2, 3, 1, 190, 'Thêm một nhát đâm', 'Vạn Nhân Địch', 'Chín nhát đâm, làm choáng 0,4 giây', 9],
     trieuvan: ['Thất Tiến Thất Xuất', 'Ngọn thương lao qua lại từ quân này sang quân khác', ['#4f9dff', '#ffffff'], 'chienma', 25, 1.5, 4, 2, 24, 'Lao thêm hai quân', 'Trường Bản Đơn Kỵ', 'Hai ngọn thương cùng lao qua 14 quân', 14],
     gialuong: ['Thất Tinh Đàn', 'Gọi sao băng rơi xuống đầu quân địch', ['#5f7dff', '#e6f0ff'], 'binhphap', 26, 1.8, 3, 1, 52, 'Thêm một ngôi sao', 'Thất Tinh Tục Mệnh', 'Bảy sao lớn giáng xuống liên hồi', 7],
     macsieu: ['Tây Lương Phi Kỵ', 'Một hàng ngựa chiến xông thẳng, giẫm choáng quân địch', ['#e8e2d0', '#ffffff'], 'yencuong', 24, 2.4, 3, 1, 27, 'Thêm một ngựa', 'Thiên Lý Truy Kích', 'Tám ngựa chiến quét ngang chiến trường', 8],
-    hoangtrung: ['Bách Bộ Xuyên Dương', 'Mũi tên vàng xuyên thấu, nhắm quân khỏe nhất, dễ chí mạng', ['#ffb43c', '#fff3b0'], 'baokich', 58, 1.5, 1, 1, 16, 'Thêm một mũi tên', 'Định Quân Sơn', 'Bốn mũi tên thần, chí mạng gần như chắc chắn', 4],
-    nguydien: ['Phản Cốt Đao', 'Những lưỡi đao xoáy tròn từ người lan ra', ['#a03048', '#ff9ab0'], 'tam', 19, 2, 2, 1, 150, 'Thêm một lưỡi đao', 'Cuồng Cốt Loạn Vũ', 'Bảy lưỡi đao xoáy rộng', 7],
+    hoangtrung: ['Bách Bộ Xuyên Dương', 'Mũi tên vàng xuyên thấu, nhắm quân khỏe nhất, dễ chí mạng', ['#ffb43c', '#fff3b0'], 'yencuong', 58, 1.5, 1, 1, 16, 'Thêm một mũi tên', 'Định Quân Sơn', 'Bốn mũi tên thần, chí mạng gần như chắc chắn', 4],
+    nguydien: ['Phản Cốt Đao', 'Những lưỡi đao xoáy tròn từ người lan ra', ['#a03048', '#ff9ab0'], 'giap', 19, 2, 2, 1, 150, 'Thêm một lưỡi đao', 'Cuồng Cốt Loạn Vũ', 'Bảy lưỡi đao xoáy rộng', 7],
     nguyetanh: ['Mộc Ngưu Lưu Mã', 'Đặt trâu gỗ tự bắn tên trong 5 giây', ['#a8743c', '#ffe0a0'], 'luong', 13, 5, 1, 1, 24, 'Bắn thêm một mũi mỗi lượt', 'Bách Cơ Xảo', 'Trâu gỗ bắn sáu mũi mỗi lượt', 6],
-    taothao: ['Ỷ Thiên Kiếm', 'Hàng kiếm khổng lồ mọc lên từ đất, chạy về phía địch', ['#5a78d8', '#dfe8ff'], 'binhphap', 24, 1.6, 5, 1, 38, 'Thêm một thanh kiếm', 'Hiệu Lệnh Thiên Hạ', 'Ba hàng kiếm cùng mọc', 8],
+    taothao: ['Ỷ Thiên Kiếm', 'Hàng kiếm khổng lồ mọc lên từ đất, chạy về phía địch', ['#5a78d8', '#dfe8ff'], 'baokich', 24, 1.6, 5, 1, 38, 'Thêm một thanh kiếm', 'Hiệu Lệnh Thiên Hạ', 'Ba hàng kiếm cùng mọc', 8],
     hahaudon: ['Bạt Thỉ Đạm Tinh', 'Tên bắn ra mọi hướng, máu càng ít càng nhiều tên', ['#e0483a', '#ffc0a0'], 'mau', 15, 1.4, 8, 2, 9, 'Thêm hai mũi tên', 'Độc Nhãn Cuồng Nộ', 'Hai mươi mũi tên, máu ít thì gấp đôi', 20],
     truonglieu: ['Tiêu Dao Tân', 'Chớp nhoáng chém từng quân ở gần, làm khựng lại', ['#38b8d8', '#e0fbff'], 'chienma', 24, 1.2, 3, 1, 200, 'Chém thêm một quân', 'Uy Chấn Tiêu Dao', 'Chém mười quân trong nháy mắt', 10],
     dienvi: ['Song Thiết Kích', 'Cặp kích sắt quay quanh người, lúc thu lúc mở', ['#8b93a0', '#ffffff'], 'giap', 20, 2.9, 2, 1, 120, 'Thêm một kích', 'Tử Thủ Uyển Thành', 'Sáu kích sắt quay rộng', 6],
     huachu: ['Hổ Si Chấn Địa', 'Đấm đất tạo sóng xung kích lan ra, hất và làm choáng', ['#d89a3c', '#ffe9b0'], 'mau', 34, 2.4, 1, 0, 150, 'Sóng lan xa hơn', 'Lõa Y Đấu Mã Siêu', 'Ba đợt sóng liên tiếp', 3],
     tumay: ['Ưng Thị Lang Cố', 'Đánh dấu quân địch, sau 0,8 giây dấu ấn nổ tung', ['#8a3fd0', '#e8c0ff'], 'vanmay', 32, 1.8, 2, 1, 74, 'Thêm một dấu ấn', 'Đoạt Thiên Hạ', 'Bảy dấu ấn cùng nổ', 7],
-    quachgia: ['Thiên Đố Kỳ Mưu', 'Rải bẫy băng quanh người, địch giẫm phải thì nổ và chậm lại', ['#58b8f0', '#f0fbff'], 'tam', 32, 2.4, 2, 1, 78, 'Thêm một bẫy', 'Thập Thắng Thập Bại', 'Bảy bẫy băng, nổ làm đóng băng 1 giây', 7],
+    quachgia: ['Thiên Đố Kỳ Mưu', 'Rải bẫy băng quanh người, địch giẫm phải thì nổ và chậm lại', ['#58b8f0', '#f0fbff'], 'thuoc', 32, 2.4, 2, 1, 78, 'Thêm một bẫy', 'Thập Thắng Thập Bại', 'Bảy bẫy băng, nổ làm đóng băng 1 giây', 7],
     tonsach: ['Bá Vương Thương', 'Loạt thương ngắn bắn xòe ở cự ly gần, đẩy lùi mạnh', ['#e05a2a', '#ffe0b0'], 'trong', 17, 1.1, 5, 1, 13, 'Thêm một mũi thương', 'Tiểu Bá Vương', 'Mười hai mũi thương xòe rộng', 12],
-    tonquyen: ['Hổ Bôn', 'Thả hổ rượt cắn quân địch', ['#f08a2a', '#fff0c0'], 'luong', 20, 2.6, 1, 1, 24, 'Thêm một con hổ', 'Giang Đông Mãnh Hổ', 'Năm con hổ săn mồi', 5],
-    chudu: ['Liệt Hỏa Cầm Khúc', 'Tiếng đàn hóa thành vòng lửa lan ra bốn phía', ['#ff5a2a', '#ffe08a'], 'tam', 11, 2.6, 5, 1, 44, 'Thêm một đốm lửa', 'Khúc Phượng Cầu Hoàng', 'Mười đốm lửa lớn', 10],
+    tonquyen: ['Hổ Bôn', 'Thả hổ rượt cắn quân địch', ['#f08a2a', '#fff0c0'], 'vanmay', 20, 2.6, 1, 1, 24, 'Thêm một con hổ', 'Giang Đông Mãnh Hổ', 'Năm con hổ săn mồi', 5],
+    chudu: ['Liệt Hỏa Cầm Khúc', 'Tiếng đàn hóa thành vòng lửa lan ra bốn phía', ['#ff5a2a', '#ffe08a'], 'trong', 11, 2.6, 5, 1, 44, 'Thêm một đốm lửa', 'Khúc Phượng Cầu Hoàng', 'Mười đốm lửa lớn', 10],
     lucton: ['Hỏa Long', 'Rồng lửa bò theo quân địch, để lại vệt cháy', ['#ff7a1f', '#fff0a0'], 'luong', 20, 3, 1, 1, 27, 'Thêm một con rồng', 'Hỏa Thiêu Liên Doanh', 'Bốn rồng lửa cùng lúc', 4],
     camninh: ['Cẩm Phàm Neo', 'Ném mỏ neo rồi giật về, kéo quân địch theo', ['#d8a83c', '#fff0b8'], 'yencuong', 25, 1.9, 1, 1, 27, 'Thêm một mỏ neo', 'Bách Kỵ Kiếp Doanh', 'Năm mỏ neo quét khắp nơi', 5],
     thuonghuong: ['Cung Yêu Tiễn Vũ', 'Gọi mưa tên trút xuống chỗ địch đứng', ['#f0508a', '#ffd8e8'], 'trong', 8, 2.4, 1, 1, 76, 'Thêm một đám mưa tên', 'Kiêu Cơ Loạn Tiễn', 'Bốn đám mưa tên', 4],
     lubo: ['Phương Thiên Họa Kích', 'Bổ kích thành hình chữ thập cực dài', ['#d8203a', '#ffb0b0'], 'baokich', 36, 1.6, 4, 0, 205, 'Kích dài hơn', 'Thiên Hạ Vô Song', 'Tám đường kích xé toang chiến trường', 8],
-    dieuthuyen: ['Nguyệt Hạ Vũ Khúc', 'Cánh hoa múa quanh người, mê hoặc làm địch chậm lại', ['#f078b8', '#ffe4f4'], 'thuoc', 10, 3.6, 1, 0, 112, 'Hoa bay rộng hơn', 'Khuynh Quốc Khuynh Thành', 'Vũ khúc bất tận, địch chậm hẳn', 1],
-    dongtrac: ['Tửu Trì Nhục Lâm', 'Ném hũ rượu độc, vỡ ra thành vũng ăn mòn', ['#7aa82a', '#e4ff9a'], 'giap', 22, 2.3, 1, 1, 62, 'Thêm một hũ', 'Bạo Chúa Yến Tiệc', 'Năm hũ rượu độc lớn', 5],
-    vienthieu: ['Vạn Tiễn Trận', 'Bức tường tên quét ngang qua chỗ bạn đứng', ['#e8c84a', '#fffbe0'], 'vanmay', 19, 2.2, 7, 2, 10, 'Thêm hai mũi tên', 'Tứ Thế Tam Công', 'Hai bức tường tên từ hai phía', 13],
-    truonggiac: ['Thái Bình Lôi Vân', 'Gọi mây giông trôi theo địch, liên tục giáng sét', ['#e0d048', '#ffffd0'], 'binhphap', 30, 3.6, 2, 1, 140, 'Đánh thêm một quân mỗi lượt', 'Hoàng Thiên Đương Lập', 'Hai đám mây giông dữ dội', 5],
+    dieuthuyen: ['Nguyệt Hạ Vũ Khúc', 'Cánh hoa múa quanh người, mê hoặc làm địch chậm lại', ['#f078b8', '#ffe4f4'], 'vanmay', 10, 3.6, 1, 0, 112, 'Hoa bay rộng hơn', 'Khuynh Quốc Khuynh Thành', 'Vũ khúc bất tận, địch chậm hẳn', 1],
+    dongtrac: ['Tửu Trì Nhục Lâm', 'Ném hũ rượu độc, vỡ ra thành vũng ăn mòn', ['#7aa82a', '#e4ff9a'], 'luong', 22, 2.3, 1, 1, 62, 'Thêm một hũ', 'Bạo Chúa Yến Tiệc', 'Năm hũ rượu độc lớn', 5],
+    vienthieu: ['Vạn Tiễn Trận', 'Bức tường tên quét ngang qua chỗ bạn đứng', ['#e8c84a', '#fffbe0'], 'tam', 19, 2.2, 7, 2, 10, 'Thêm hai mũi tên', 'Tứ Thế Tam Công', 'Hai bức tường tên từ hai phía', 13],
+    truonggiac: ['Thái Bình Lôi Vân', 'Gọi mây giông trôi theo địch, liên tục giáng sét', ['#e0d048', '#ffffd0'], 'tam', 30, 3.6, 2, 1, 140, 'Đánh thêm một quân mỗi lượt', 'Hoàng Thiên Đương Lập', 'Hai đám mây giông dữ dội', 5],
     hoada: ['Ngũ Cầm Hí', 'Vòng tròn thảo dược: địch bị đau, người đứng trong được hồi máu', ['#3fc88a', '#e0ffe8'], 'thuoc', 14, 4.2, 1, 0, 105, 'Vòng rộng hơn', 'Thanh Nang Tái Thế', 'Vòng rất rộng, hồi máu gấp đôi', 1],
-    tumaviem: ['Truyền Quốc Ngọc Tỷ', 'Ấn ngọc khổng lồ giáng xuống chỗ đông địch nhất, đè choáng', ['#e8b83a', '#fff6c8'], 'binhphap', 46, 2.3, 1, 1, 84, 'Thêm một ấn', 'Nhất Thống Thiên Hạ', 'Năm ấn ngọc giáng xuống, choáng lâu gấp đôi', 5],
-    doduc: ['Phá Trúc', 'Cây tre trúng địch thì chẻ làm ba, bắn tiếp ra sau', ['#5fb83a', '#e2ffb0'], 'yencuong', 26, 1.4, 1, 1, 13, 'Thêm một cây tre', 'Thế Như Chẻ Tre', 'Năm cây tre, chẻ hai lần liên tiếp', 5],
-    vuongtuan: ['Lâu Thuyền Ích Châu', 'Chiến thuyền lướt qua chiến trường, húc dạt địch và để lại sóng', ['#2f8fc8', '#d6f6ff'], 'chienma', 26, 3, 1, 1, 34, 'Thêm một chiến thuyền', 'Thiết Tỏa Trầm Giang', 'Bốn chiến thuyền dàn hàng quét sạch', 4],
+    tumaviem: ['Truyền Quốc Ngọc Tỷ', 'Ấn ngọc khổng lồ giáng xuống chỗ đông địch nhất, đè choáng', ['#e8b83a', '#fff6c8'], 'tam', 46, 2.3, 1, 1, 84, 'Thêm một ấn', 'Nhất Thống Thiên Hạ', 'Năm ấn ngọc giáng xuống, choáng lâu gấp đôi', 5],
+    doduc: ['Phá Trúc', 'Cây tre trúng địch thì chẻ làm ba, bắn tiếp ra sau', ['#5fb83a', '#e2ffb0'], 'binhphap', 26, 1.4, 1, 1, 13, 'Thêm một cây tre', 'Thế Như Chẻ Tre', 'Năm cây tre, chẻ hai lần liên tiếp', 5],
+    vuongtuan: ['Lâu Thuyền Ích Châu', 'Chiến thuyền lướt qua chiến trường, húc dạt địch và để lại sóng', ['#2f8fc8', '#d6f6ff'], 'binhphap', 26, 3, 1, 1, 34, 'Thêm một chiến thuyền', 'Thiết Tỏa Trầm Giang', 'Bốn chiến thuyền dàn hàng quét sạch', 4],
     duongho: ['Đọa Lệ Bi', 'Dựng bia đá hút địch lại gần rồi dội từng đợt sóng', ['#8fa6b8', '#f2fbff'], 'thuoc', 16, 4.4, 1, 1, 104, 'Thêm một tấm bia', 'Hiện Sơn Lưu Danh', 'Ba tấm bia lớn hút mạnh hơn', 3],
-    dangngai: ['Âm Bình Lăn Thạch', 'Lăn tảng đá, càng lăn càng to, cán qua nhiều lần', ['#a8703c', '#ffe0b0'], 'mau', 26, 2.3, 1, 1, 21, 'Thêm một tảng đá', 'Thiên Hiểm Âm Bình', 'Năm tảng đá lăn khắp nơi', 5],
+    dangngai: ['Âm Bình Lăn Thạch', 'Lăn tảng đá, càng lăn càng to, cán qua nhiều lần', ['#a8703c', '#ffe0b0'], 'chienma', 26, 2.3, 1, 1, 21, 'Thêm một tảng đá', 'Thiên Hiểm Âm Bình', 'Năm tảng đá lăn khắp nơi', 5],
     chunghoi: ['Vạn Kiếm Quy Tông', 'Vòng kiếm hiện quanh quân địch rồi cùng đâm vào giữa', ['#9a5af0', '#f0e0ff'], 'baokich', 13, 1.8, 6, 1, 18, 'Thêm một thanh kiếm', 'Dã Tâm Kiếm Trận', 'Hai vòng kiếm, mỗi vòng mười thanh', 10],
     vanuong: ['Thiết Tiên Phá Trận', 'Quất roi sắt sang hai bên, trúng đầu roi đau gấp đôi', ['#f07a20', '#fff0c0'], 'giap', 22, 1.3, 1, 1, 185, 'Quất thêm một roi', 'Đơn Kỵ Bát Tiến', 'Tám roi quất kín bốn phía', 8],
-    nguyenco: ['Bạch Hạc Hồi Tuyết', 'Hạc trắng bay một vòng tròn lớn rồi trở về', ['#8fd0f0', '#ffffff'], 'luong', 19, 2.8, 2, 1, 21, 'Thêm một con hạc', 'Cửu Tiêu Hạc Vũ', 'Chín con hạc bay thành đóa hoa', 9],
+    nguyenco: ['Bạch Hạc Hồi Tuyết', 'Hạc trắng bay một vòng tròn lớn rồi trở về', ['#8fd0f0', '#ffffff'], 'vanmay', 19, 2.8, 2, 1, 21, 'Thêm một con hạc', 'Cửu Tiêu Hạc Vũ', 'Chín con hạc bay thành đóa hoa', 9],
   };
   const HE = { luubi: 0.76, quanvu: 0.94, truongphi: 1.59, trieuvan: 1.19, gialuong: 1.52, macsieu: 1.11, hoangtrung: 0.84, nguydien: 0.6, nguyetanh: 2.17, taothao: 2.05, hahaudon: 0.85, truonglieu: 0.97, dienvi: 0.74, huachu: 0.71, tumay: 1.02, quachgia: 1.1, tonsach: 0.84, tonquyen: 1.17, chudu: 1.01, lucton: 0.81, camninh: 0.96, thuonghuong: 0.8, lubo: 1.62, dieuthuyen: 0.81, dongtrac: 0.92, vienthieu: 0.88, truonggiac: 1.08, hoada: 0.67, tumaviem: 0.93, doduc: 1.6, vuongtuan: 0.76, duongho: 0.58, dangngai: 1.12, chunghoi: 1.75, vanuong: 1, nguyenco: 1.08 };
   const W = {}, E = {}, MAU = {}, r2 = v => Math.round(v * 100) / 100;
-  for (const c in D) {
+  for (const c in D) { // own: chủ nhân của tuyệt kỹ. Tướng nào cũng nhặt được, nhưng mượn của người khác thì yếu hơn (MUON trong sim.js)
     const [name, desc, mau, need, dmg, cd, n, dn, r, them, ten, mota, ne] = D[c], h = HE[c] || 1, k = 'k_' + c; MAU[k] = mau;
     W[k] = { name, own: c, max: 6, dmg: [1, 1.2, 1.42, 1.7, 2.05, 2.5].map(x => r2(dmg * h * x)), cd: [1, 0.96, 0.92, 0.87, 0.82, 0.76].map(x => r2(cd * x)), n: [0, 0, 1, 1, 2, 2].map(x => n + dn * x), r: [1, 1.07, 1.14, 1.2, 1.28, 1.36].map(x => Math.round(r * x)), desc: [desc, 'Mạnh hơn, rộng hơn', them, 'Mạnh hơn, nhanh hơn', them, 'Mạnh hơn hẳn'] };
     E[k] = { name: ten, need, dmg: r2(dmg * h * 3.1), cd: r2(cd * 0.66), n: ne, r: Math.round(r * 1.6), desc: mota };
@@ -97,7 +97,7 @@
       nguyenco(S, p, s, evo) { if (!closest(S, p.x, p.y, 380)) return false; const a = S.rnd() * TAU; for (let i = 0; i < s.n; i++) dan(S, p, s, 'nguyenco', evo, a + i / s.n * TAU, 400, { cong: 2.5, life: TAU / 2.5, lai: 0.5 }); return true; },
     };
     // ---- mỗi bước của đạn và vùng tuyệt kỹ ----
-    function trung(S, s, e, sx, sy) { hurt(S, s.p, e, s.dmg, sx, sy, { push: s.day === undefined ? 0.7 : s.day, stun: s.choang || 0, crit: s.chi || 1 }); }
+    function trung(S, s, e, sx, sy) { hurt(S, s.p, e, s.dmg, sx, sy, { push: s.day === undefined ? 0.7 : s.day, stun: s.choang || 0, crit: s.chi || 1, slow: s.uot ? 1.5 : 0, by: 0.4 }); }
     function buocDan(S, s) {
       s.life -= DT; if (s.life <= 0 && !s.keo) { s.done = true; return; } const p = s.p;
       if (s.xoay) { s.goc += s.xoay * DT; if (s.dR) s.R += s.dR * DT; const R = s.tho ? s.tho * (0.62 + 0.38 * Math.sin(s.life * 4.8)) : s.R, cx = s.theo ? p.x : s.cx, cy = s.theo ? p.y : s.cy, x = cx + Math.cos(s.goc) * R, y = cy + Math.sin(s.goc) * R; s.vx = (x - s.x) / DT; s.vy = (y - s.y) / DT; s.x = x; s.y = y; }
@@ -125,7 +125,7 @@
       s.tick -= DT;
       if (s.tick <= 0) {
         if (s.chay) { s.tick = s.chay; blast(S, p, s.x, s.y, s.r, s.dmg, { quiet: !s.dau, push: 0.1, slow: s.cham ? 0.6 : 0, by: s.cham }); if (s.hoi) for (const q of S.live) if (dist(q, s) < s.r) q.hp = Math.min(q.maxHp, q.hp + s.hoi); }
-        else if (s.ban) { s.tick = 0.45; const L = within(S, s, 420).sort((a, b) => dist(a, s) - dist(b, s)); for (let i = 0; i < s.ban && L.length; i++) { const a = huong(L[i % L.length], s) + (i >= L.length ? (S.rnd() - 0.5) * 0.4 : 0); shoot(S, p, { k: 'no', evo: s.evo, x: s.x, y: s.y - 12, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700, life: 0.7, r: 9, dmg: s.dmg, left: s.evo ? 3 : 1, seen: new Set() }); } }
+        else if (s.ban) { s.tick = 0.45; const L = within(S, s, 420).sort((a, b) => dist(a, s) - dist(b, s)); for (let i = 0; i < s.ban && L.length; i++) { const a = huong(L[i % L.length], s) + (i >= L.length ? (S.rnd() - 0.5) * 0.4 : 0); shoot(S, p, { k: 'ten', evo: s.evo, x: s.x, y: s.y - 12, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700, life: 0.7, r: 9, dmg: s.dmg, left: s.evo ? 3 : 1, seen: new Set() }); } }
         else if (s.bia) { s.tick = 0.7; query(S, s.x, s.y, s.r, (e, d) => { hurt(S, p, e, s.dmg, s.x, s.y, { push: 0 }); if (!e.dead && e.type !== 'boss' && d > 34) { e.kx = (s.x - e.x) / d * s.bia; e.ky = (s.y - e.y) / d * s.bia; } }); }
         else if (s.may) { s.tick = 0.5; const L = within(S, s, s.r); for (let i = 0; i < s.may && L.length; i++) { const e = L.splice((S.rnd() * L.length) | 0, 1)[0]; bao(S, { k: 'bolt', x: e.x, y: e.y, x2: s.x + (i - 1) * 14, y2: s.y - 70, o: p.id }); hurt(S, p, e, s.dmg, s.x, s.y, { stun: 0.15, push: 0.2 }); } const e = closest(S, s.x, s.y, 500), d = e && (dist(e, s) || 1); s.vx = e ? (e.x - s.x) / d * 75 : 0; s.vy = e ? (e.y - s.y) / d * 75 : 0; }
       }

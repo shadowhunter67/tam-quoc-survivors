@@ -2,7 +2,7 @@
 // Mã thoát 1 khi có LỖI; chuyện cân bằng chỉ ghi "CẦN XEM". Cùng mã nguồn thì luôn ra cùng con số (hạt giống cố định).
 const { Worker, isMainThread, parentPort } = require('worker_threads'), os = require('os'), fs = require('fs'), path = require('path');
 require('./sim.js'); require('./may-choi.js'); const { Sim, May } = globalThis, TD = May.TRINH_DO;
-const CH = Object.keys(Sim.CHARS), W = Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own), P = Object.keys(Sim.PASSIVES), GEAR = n => Object.fromEntries(Object.keys(Sim.SHOP).map(k => [k, Math.min(n, Sim.SHOP[k].cost.length)]));
+const CH = Object.keys(Sim.CHARS), W = Object.keys(Sim.WEAPONS), P = Object.keys(Sim.PASSIVES), GEAR = n => Object.fromEntries(Object.keys(Sim.SHOP).map(k => [k, Math.min(n, Sim.SHOP[k].cost.length)]));
 
 // ---- luật phải luôn đúng ở mọi thời điểm ----
 function soat(S) {
@@ -56,7 +56,7 @@ const giao = (ten, n, f) => { nhom[ten] = []; for (let s = 1; s <= Math.ceil(n *
 for (const td of ['gioi', 'thuong', 'moi']) giao('ht ' + td, 5, () => ({ f: 'ht', td }));
 for (const k of [2, 3, 4]) giao('nhom ' + k, 6, () => ({ nhom: k, td: 'thuong', d: 1, up: GEAR(1) })); giao('quấy phá', 14, s => ({ nhom: 1 + s % 4, td: 'moi', d: s % 5, up: GEAR(5), pha: true }));
 for (const c of CH) giao('tuong ' + c, 14, () => ({ char: c, td: 'thuong', d: 1, up: GEAR(1) }));
-for (const k of W) giao('kn ' + k, 14, () => ({ char: 'tonquyen', w: k, only: k, td: 'thuong', d: 1, up: GEAR(1) })); // Tôn Quyền: buff không tăng sát thương nên so kỹ năng công bằng
+for (const k of W) giao('kn ' + k, 10, () => ({ char: 'tonquyen', w: k, only: k, td: 'thuong', d: 1, up: GEAR(1) })); // Tôn Quyền: buff không tăng sát thương nên so kỹ năng công bằng
 for (const k of ['', ...P]) giao('bt ' + k, 12, () => ({ char: 'tonquyen', pas: k, td: 'thuong', d: 1, up: GEAR(1) }));
 for (let d = 0; d < 5; d++) for (const g of [0, 5]) giao(`tran ${d} ${g}`, 12, s => ({ td: 'thuong', d, up: GEAR(g), char: CH[s * 5 % CH.length] }));
 giao('đứng yên', CH.length, s => ({ yen: true, td: 'gioi', d: 0, char: CH[s % CH.length] })); giao('lặp a', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) })); giao('lặp b', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) }));
