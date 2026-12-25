@@ -23,7 +23,7 @@
     heal: [A, 6], luc: [B2, 1], toc: [A, 2], vang: [B2, 3], doi: [B2, 2], ruong: [IC, 20], coin: [B2, 0], box1: [IC, 20], box2: [IC, 21], box3: [IC, 22] };
   // ky1..3: tuyệt kỹ theo thứ tự CHARS; te1..3: hình bản tiến hóa, mã thêm dấu *; tt1..3: bản Tối thượng, mã thêm dấu !
   Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; ICON['k_' + c + '*'] = ['te' + (1 + (i >> 4)), i % 16]; ICON['k_' + c + '!'] = ['tt' + (1 + (i >> 4)), i % 16]; });
-  Object.keys(Sim.CHISO).forEach((k, i) => { ICON[k] = ['tt3', 4 + i]; });
+  Object.keys(Sim.CHISO).forEach((k, i) => { ICON[k] = ['tt3', 4 + i]; }); ['kim', 'moc', 'thuy', 'hoa', 'tho'].forEach((k, i) => { ICON[k] = ['tt3', 9 + i]; }); // năm hành
   ['ruou', 'giapmay', 'giayco', 'binhthu', 'quatlong', 'camnang', 'doankiem', '', 'thanhmai', 'dongtuoc', 'cungvang'].forEach((k, i) => { if (k) ICON[k] = ['te3', 4 + i]; }); for (const k in Sim.NGUA) ICON[k] = ['n-' + k, 0];
   const VFX = window.HieuUng, LOW = { ring: 1, seo: 1, slash: 1, bolt: 1 };
   let nhe = 1; // giảm số hạt khi máy yếu (đo ở frame)
@@ -204,6 +204,7 @@
     set('c', S.p.char, x => $('mat').innerHTML = `<span class="vien">${mat(x, 50)}</span>`); const hp = Math.max(0, S.p.hp), hm = S.p.maxHp; set('hp', Math.ceil(hp) + ' / ' + Math.round(hm), x => { mauSo.textContent = x; mauBar.style.width = Math.min(100, hp / hm * 100) + '%'; }); set('dau', hp > 0 && hp / hm < 0.3 && screen !== 'menu' ? 0.32 : 0, x => $('dau').style.opacity = x); // máu thấp: mép màn hình ửng đỏ
     set('lv', 'Cấp ' + S.p.level, x => $('lv').textContent = x); set('t', fmt(S.t), x => $('time').textContent = x); set('k', S.kills, x => $('hq').innerHTML = ico('luc', 26) + x);
     set('g', Math.floor(S.gold), x => { const e = $('vg'), n = x - vangCu, bay = performance.now(); vangCu = x; if (!e.firstChild) e.innerHTML = ico('coin', 30) + '<b></b><small>vàng</small><em></em>'; e.children[1].textContent = x.toLocaleString('vi-VN'); if (n > 0) { vangGop = bay - vangLuc < 900 ? vangGop + n : n; vangLuc = bay; e.lastChild.textContent = '+' + vangGop; e.className = ''; void e.offsetWidth; e.className = 'cong'; } });
+    const h = Sim.hanhTran(S); if (S.he !== h && screen === 'play') { S.he = h; const v = Sim.heSo(S.p.char, h), e = $('he'); e.className = v > 1 ? 'he manh' : 'he yeu'; e.innerHTML = v === 1 ? '' : ico(h, 26) + (v > 1 ? '+20%' : '−15%'); e.title = loiHe(h); if (v !== 1) banner(loiHe(h)); }
     const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bn', ten(S.lord), x => document.querySelector('#bossbar b').textContent = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%');
     const k = JSON.stringify([Object.entries(S.weapons).map(([a, w]) => a + w.lv + !!w.evo + !!w.tt), S.passives, S.p.o]);
     if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.tt ? '★★' : w.evo ? '★' : w.lv, w.tt ? 'sao tthg' : w.evo ? 'sao' : '')).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l, 'bt')).join('') + '<div class="chip trong"></div>'.repeat(Math.max(0, Sim.oMax(S.p) - Sim.slots(S.p))); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); }
@@ -256,12 +257,16 @@
     if (S.banked) return S.banked; if (S.bosses) win = true; const xaMoi = VH(S.diff) && Math.floor(S.t) > save.xa; if (xaMoi) save.xa = Math.floor(S.t); const got = Math.floor(S.gold); save.gold += got; const d = S.diff, first = win && !(save.beat >> d & 1) && d < 4;
     if (win) { save.beat |= 1 << d; if (first) save.diff = d + 1; } store(); return S.banked = { got, first, xaMoi };
   }
+  // ngũ hành: nhãn trên thẻ trận đánh cho biết tướng đang chọn mạnh hay yếu ở trận đó
+  const heTag = i => { const h = Sim.DIFFS[i].hanh, v = Sim.heSo(save.char, h); return `<span class="he ${v > 1 ? 'manh' : v < 1 ? 'yeu' : ''}">${ico(h, 26)}${v > 1 ? '+20%' : v < 1 ? '−15%' : ''}</span>`; };
+  const heLai = () => document.querySelectorAll('#diffs .opt').forEach((b, i) => { b.querySelector('.he').outerHTML = heTag(i); });
+  const loiHe = h => { const m = Sim.hanhCua(S.p.char), v = Sim.heSo(S.p.char, h), T = Sim.HANH; return v > 1 ? `${T[m].name} khắc ${T[h].name}: bạn đánh mạnh hơn 20%` : v < 1 ? `${T[h].name} khắc ${T[m].name}: bạn đánh yếu đi 15%` : ''; };
   const money = n => `<span class="money">${ico('coin', 30)}${n.toLocaleString('vi-VN')}</span>`;
   // bảng chọn tướng, dùng chung cho màn hình chính và phòng chơi nhóm
   function picker(k0 = save.char, side = tab || Sim.CHARS[k0].side) {
     const c = Sim.CHARS[k0]; return `<div class="opts phe" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
       <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${mat(k, 60)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
-      <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk" data-tt="${c.w}">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
+      <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}<i class="hh">${ico(Sim.hanhCua(k0), 26)}${Sim.HANH[Sim.hanhCua(k0)].name}</i></b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk" data-tt="${c.w}">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
   }
   function giuCao() { // giữ khung chọn tướng đứng yên: đo phe đông nhất và mô tả dài nhất ở bề ngang hiện tại rồi chừa sẵn chỗ
     const el = $('pk'); if (!el) return; const o = el.cloneNode(false); o.removeAttribute('id'); o.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${el.offsetWidth}px`; el.parentNode.append(o); let a = 0, b = 0; const cao = q => Math.ceil(o.querySelector(q).getBoundingClientRect().height);
@@ -272,7 +277,7 @@
   function bindPicker(el, done) {
     if (!el.style.getPropertyValue('--cb')) giuCao();
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { tab = b.dataset.s; el.innerHTML = picker(); bindPicker(el, done); });
-    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { save.char = b.dataset.c; store(); el.innerHTML = picker(); bindPicker(el, done); done(); });
+    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { save.char = b.dataset.c; store(); el.innerHTML = picker(); bindPicker(el, done); heLai(); done(); });
   }
   const canh = i => `--a:url(anh/tran-${i + 1}.webp${Canh.V})`;
   function doi() { $('doi').innerHTML = `<span>${ten(save.char)}</span><small>${Sim.DIFFS[save.diff].name}<br>${KHO[save.diff]}</small><span>${ten(Sim.DIFFS[save.diff].lord)}</span>`; Canh.anh('dat-' + (save.diff + 1) + '.webp'); Canh.anh('vat.png'); if (save.diff) Canh.anh('quan.png'); } // tải sẵn cảnh của trận đang chọn
@@ -280,7 +285,7 @@
     screen = 'menu';
     overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>
       <div class="hai"><div class="khung san"><canvas id="duel" width="600" height="380"></canvas><div class="doi" id="doi"></div></div><div class="khung" id="pk">${picker()}</div></div>
-      <div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" style="${canh(i)}"><b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : ''}</small>${save.beat >> i & 1 && !(VH(i) && save.xa) ? '<span class="an">Đã thắng</span>' : ''}</button>`).join('')}</div>
+      <div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" style="${canh(i)}">${heTag(i)}<b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : ''}</small>${save.beat >> i & 1 && !(VH(i) && save.xa) ? '<span class="an">Đã thắng</span>' : ''}</button>`).join('')}</div>
       <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="ghep">Bảng ghép</button></div>
       <p class="chi"><a href="wiki.html" target="_blank" rel="noopener" id="wiki">Wiki tuyệt kỹ: số liệu và sân tập của 36 tướng</a></p>
       <p class="chi">Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, nhặt nam châm để hút hết đồ trên bản đồ, trụ đến phút thứ 4 rồi hạ chủ tướng địch. Trận 5 đánh mãi không dừng. Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); doi(); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu); $('wiki').onclick = () => { $('wiki').href = 'wiki.html#' + save.char; }; // mở đúng tướng đang chọn
@@ -329,7 +334,7 @@
     overlay('<h2>Chơi nhóm</h2>' + (note ? `<p class="got">${esc(note)}</p>` : '') + (R && Net.code ? `<p class="ma">Mã phòng <b>${esc(Net.code)}</b><button class="alt" id="chep">Chép link mời</button></p>` : '') + (R
       ? `<div class="mem">${R.members.map((_, i) => `<div class="who" style="border-color:${TEAM[i]}"><i style="background:${TEAM[i]}"></i>${Sim.isChar(R.chars[i]) ? mat(R.chars[i], 44) : ''}<span>${esc(R.members[i])}${i === R.you ? ' (bạn)' : ''}<br><small>${Sim.isChar(R.chars[i]) ? Sim.CHARS[R.chars[i]].name : ''}${i === 0 ? ' · Chủ phòng' : ''}</small></span></div>`).join('')}${R.members.length < MAX_P ? `<div class="who empty">Còn ${MAX_P - R.members.length} chỗ trống</div>` : ''}</div>
         <div class="lab">Tướng của bạn</div><div id="pk">${picker()}</div>
-        <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === R.diff}" style="${canh(i)}" ${!boss ? 'disabled' : ''}><b>${i + 1}. ${d.name}</b><small>${KHO[i]}</small></button>`).join('')}</div>
+        <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === R.diff}" style="${canh(i)}" ${!boss ? 'disabled' : ''}>${heTag(i)}<b>${i + 1}. ${d.name}</b><small>${KHO[i]}</small></button>`).join('')}</div>
         ${duyenPhong(R.chars)}<p style="margin-top:14px">Kinh nghiệm và vàng chia chung. Ai ngã, đồng đội đứng cạnh 3 giây là cứu được.</p>
         <div class="row stick">${boss ? '<button class="go" id="go">Bắt đầu</button>' : '<b>Chờ chủ phòng bắt đầu...</b>'}<button class="alt" id="out">Rời phòng</button></div>`
       : `<p><label>Tên của bạn <input id="nm" maxlength="16" value="${esc(myName())}" placeholder="Người chơi"></label></p>

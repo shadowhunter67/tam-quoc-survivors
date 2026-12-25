@@ -10,6 +10,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 - Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp. Nhặt nam châm thì mọi thứ trên bản đồ bay về người nhặt.
 - Vàng nhặt được dùng trong **Cửa hàng**: 6 ngựa chiến và các món rèn luyện, giữ mãi giữa các ván.
 - 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay; trận 5 là vô hạn: vẫn 6 ô, nâng hết cả 6 thì mỗi trùm hạ được cho thêm 1 ô.
+- Ngũ hành: mỗi phe và mỗi trận mang một hành. Khắc hành của trận thì đánh mạnh hơn 20%, bị khắc thì yếu đi 15%.
 - Quân địch học thêm chiêu theo thời gian (chùm tên, ném đá, tử sĩ, mưa tên); đứng yên một chỗ là bị ném đá lửa. Chi tiết trùm và cách né có trong wiki.
 - 5 trùm, mỗi người một bộ chiêu riêng có vệt đỏ báo trước: Trương Giác gọi sét, Lữ Bố lao ba lần, Viên Thiệu dựng tường tên, Tào Tháo mọc hàng kiếm, Tư Mã Ý hiện ra sau lưng. Dưới nửa máu trùm nổi giận, thêm một chiêu. Ở trận vô hạn, cả 36 tướng đều có thể ra làm trùm, mỗi người một bộ chiêu.
 

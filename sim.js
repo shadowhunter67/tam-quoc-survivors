@@ -46,6 +46,10 @@
     nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 12% máu', lvheal: 0.12 },
   };
   for (const c in CHARS) CHARS[c].w = 'k_' + c; // kỹ năng khởi đầu là tuyệt kỹ riêng (tuyet-ky.js)
+  // Ngũ hành: mỗi phe một hành, mỗi trận một hành. Mình khắc hành của trận thì đánh mạnh hơn, bị khắc thì yếu đi. khac = hành bị mình khắc
+  const HANH = { kim: { name: 'Kim', khac: 'moc' }, moc: { name: 'Mộc', khac: 'tho' }, tho: { name: 'Thổ', khac: 'thuy' }, thuy: { name: 'Thủy', khac: 'hoa' }, hoa: { name: 'Hỏa', khac: 'kim' } }, PHE_HANH = { thuc: 'hoa', nguy: 'tho', ngo: 'thuy', quan: 'moc', tan: 'kim' }, HE = { manh: 1.2, yeu: 0.85 };
+  const hanhCua = c => PHE_HANH[CHARS[c].side], heSo = (c, h) => { const m = hanhCua(c); return !h ? 1 : HANH[m].khac === h ? HE.manh : HANH[h].khac === m ? HE.yeu : 1; };
+  const hanhTran = S => S.D && S.D.hanh === null ? null : (S.D || DIFFS[S.diff]).endless && S.bosses ? hanhCua(S.lord) : (S.D || DIFFS[S.diff]).hanh; // trận vô hạn: từ trùm thứ hai thì theo hành của trùm
   const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng', tan: 'Tấn' };
 
   // ---- kỹ năng và bản tiến hóa: số liệu ở tuyet-ky.js. own = chủ nhân; tướng nào cũng nhặt được tuyệt kỹ của mọi tướng. Kỹ năng cấp tối đa + có bổ trợ `need` thì thẻ tiến hóa chắc chắn hiện ----
@@ -82,11 +86,11 @@
   };
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
-    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: 2.5 },
-    { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: 1.3 },
-    { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.56, boss: 2, gold: 2.2, nhom: 1 },
-    { name: 'Xích Bích', lord: 'taothao', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: 1.3 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, nhom: 0.7, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô rồi thì mỗi trùm hạ được cho thêm 1 ô
+    { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hanh: 'tho', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: 2.5 },
+    { name: 'Hổ Lao Quan', lord: 'lubo', hanh: 'kim', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: 1.3 },
+    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.75, n: 1.38, dmg: 1.56, boss: 2, gold: 2.2, nhom: 1 },
+    { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: 1.3 },
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hanh: 'thuy', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, nhom: 0.7, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô rồi thì mỗi trùm hạ được cho thêm 1 ô
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -191,7 +195,7 @@
   const NONE = {};
   function hurt(S, p, e, dmg, sx, sy, o) {
     if (e.dead) return; o = o || NONE; const B = p.B, boss = e.type === 'boss';
-    let m = (1 + 0.12 * pas(p, 'binhphap')) * p.power * (0.9 + S.rnd() * 0.2);
+    let m = (1 + 0.12 * pas(p, 'binhphap')) * p.power * heSo(p.char, hanhTran(S)) * (0.9 + S.rnd() * 0.2);
     if (boss && B.trum) m *= 1 + B.trum; if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * S.t / 60; if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     const crit = !o.quiet && S.rnd() < ((B.crit || 0) + 0.04 + 0.06 * pas(p, 'baokich') + CHISO.than.chi * p.tn.than) * (o.crit || 1); if (crit) m *= 2;
     dmg *= m; e.hp -= dmg; if (!o.quiet) e.flash = 0.1;
@@ -516,5 +520,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
