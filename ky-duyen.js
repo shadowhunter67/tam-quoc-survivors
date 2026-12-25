@@ -26,7 +26,7 @@
     D('songbich', 'tonsach chudu', 'Giang Đông song bích', 'Đôi bạn thân cùng tuổi dựng nghiệp Giang Đông', 'Sát thương +8%', { dmg: 0.08 }, 'lua', '#ffa24a'),
     D('tongia', 'tonsach tonquyen thuonghuong', 'Tôn gia tam kiệt', 'Ba anh em một nhà ở phương nam', 'Máu tối đa +25, chạy nhanh hơn 5%', { hp: 25, pace: 0.05 }, 'ten', '#ff7d5c'),
     D('hoacong', 'chudu lucton', 'Hỏa công truyền đời', 'Hai đô đốc cùng thắng nhờ một thứ', 'Tầm và cỡ kỹ năng +7%', { area: 0.07 }, 'lua', '#ff6a2a'),
-    D('kiepdoanh', 'camninh tonquyen', 'Bách kỵ kiếp doanh', 'Trăm kỵ binh, đêm tối, tiếng chuông', 'Rương rơi nhiều hơn 15%', { loot: 0.15 }, 'chem', '#ffd257'),
+    D('kiepdoanh', 'camninh tonquyen', 'Cẩm Phàm về Ngô', 'Trăm kỵ binh, đêm tối, tiếng chuông', 'Rương rơi nhiều hơn 15%', { loot: 0.15 }, 'chem', '#ffd257'),
     D('tieudao', 'truonglieu tonquyen', 'Bến Tiêu Dao', 'Trẻ con Giang Đông nghe tên người này là nín khóc', 'Chạy nhanh hơn 6%', { pace: 0.06 }, 'bang', '#9ec8ff'),
     D('cotri', 'quanvu truonglieu', 'Cố tri hai chiến tuyến', 'Người khuyên hàng trên núi đất', 'Chí mạng +5%', { crit: 0.05 }, 'chem', '#a5e8a0'),
     D('caoxuong', 'quanvu hoada', 'Cạo xương trị độc', 'Vừa đánh cờ vừa để thầy thuốc chữa tay', 'Hồi 0,7 máu mỗi giây', { regen: 0.7 }, 'hoi', '#9ff0b0'),
@@ -34,7 +34,7 @@
     D('truongsa', 'hoangtrung nguydien', 'Trường Sa về Thục', 'Người cứu vị lão tướng khỏi bị chém', 'Máu tối đa +20', { hp: 20 }, 'chem', '#e8c08a'),
     D('loay', 'macsieu huachu', 'Lõa y ác đấu', 'Đánh hăng tới mức cởi cả giáp', 'Ra đòn nhanh hơn 6%', { haste: 0.06 }, 'khien', '#ffc09a'),
     D('hove', 'dienvi huachu', 'Hổ vệ song hùng', 'Hai cận vệ khỏe nhất doanh Tào', 'Mỗi đòn trúng người giảm 1 sát thương', { armor: 1 }, 'khien', '#e0b070'),
-    D('uyenthanh', 'taothao dienvi', 'Tử thủ Uyển Thành', 'Một người chặn cửa cho chúa công chạy thoát', 'Hồi 0,6 máu mỗi giây', { regen: 0.6 }, 'khien', '#c8a0ff'),
+    D('uyenthanh', 'taothao dienvi', 'Hộ chúa Uyển Thành', 'Một người chặn cửa cho chúa công chạy thoát', 'Hồi 0,6 máu mỗi giây', { regen: 0.6 }, 'khien', '#c8a0ff'),
     D('triky', 'taothao quachgia', 'Tri kỷ quân thần', 'Nếu người ấy còn, đã không thua ở Xích Bích', 'Kinh nghiệm +8%', { wise: 0.08 }, 'bang', '#a0c0ff'),
     D('dongtong', 'taothao hahaudon', 'Tào Hạ Hầu một nhà', 'Người ngồi chung xe với chúa công', 'Máu tối đa +20', { hp: 20 }, 'chem', '#8fa8ff'),
     D('quando', 'taothao vienthieu', 'Quan Độ tranh hùng', 'Bạn thuở nhỏ, địch thủ lúc lớn', 'Vàng +15%', { greed: 0.15 }, 'ten', '#ffd23f'),
@@ -50,11 +50,12 @@
     D('tochu', 'tumay tumaviem', 'Tổ tôn đại nghiệp', 'Ông gieo hạt, cháu hái quả', 'Kinh nghiệm +8%', { wise: 0.08 }, 'set', '#d0b0ff'),
   ];
   const TEN_KIEU = { me: 'Mê hoặc quân địch', chem: 'Cùng quét một vòng', hoi: 'Hồi máu cả đội', khien: 'Cả đội không bị thương trong chốc lát', ten: 'Mưa tên tám hướng', bang: 'Quân địch gần như đứng yên', lua: 'Lửa bùng quanh hai người', set: 'Sét đánh dồn dập' };
+  const TA_KIEU = { me: 'mỗi người mê hoặc quân trong 260, choáng 2,2 giây', chem: 'mỗi người quét một vòng 210, hất văng quân địch', hoi: 'cả đội hồi 15% máu, đẩy lùi quân trong 200', khien: 'cả đội không bị thương trong 2 giây, đẩy lùi quân trong 200', ten: 'mỗi người bắn 14 mũi tên ra khắp phía', bang: 'quân trong 270 chậm 70% trong 3 giây', lua: 'lửa bùng vòng 230, đốt quân địch 3 giây', set: 'mỗi người gọi 5 tia sét, mỗi tia lan thêm một quân' }; // nói kỹ hơn cho wiki, sửa KIEU ở dưới thì sửa theo
   const co = chars => DUYEN.map((d, i) => d.t.every(c => chars.includes(c)) ? i : -1).filter(i => i >= 0); // các kỳ duyên có trong một đội
 
   const GAN = 280, HOI = 16; // đứng cách nhau dưới GAN thì kích hoạt được; hồi chiêu HOI giây
   // api từ sim.js: { query, hurt, zap, within, pickOne, shoot, dist }
-  root.KyDuyen = { NGUA, DUYEN, TEN_KIEU, isNgua, co, tao: api => {
+  root.KyDuyen = { NGUA, DUYEN, TEN_KIEU, TA_KIEU, GAN, HOI, isNgua, co, tao: api => {
     const { query, hurt, zap, within, pickOne, shoot, dist } = api, TAU = Math.PI * 2;
     const no = (S, p, r, dmg, o, them) => { S.events.push({ k: 'duyen', x: p.x, y: p.y, r, i: o.i }); const L = []; query(S, p.x, p.y, r, e => { L.push(e); }); for (const e of L) if (!e.dead) { hurt(S, p, e, dmg, p.x, p.y, o); if (them) them(e, p); } };
     const KIEU = {

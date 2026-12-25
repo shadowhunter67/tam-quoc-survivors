@@ -52,7 +52,7 @@ function deal(R, pid) { // phát thẻ cho một người
   const S = R.S, p = S.players[pid];
   R.members.forEach(c => { if (c.pid === pid) send(c, { t: 'lv', level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), left: pickS(R) }); });
 }
-const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo }])), ps: p.passives, mo: !!p.mo });
+const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo, tt: !!w.tt }])), ps: p.passives, mo: !!p.mo, tn: p.tn, tc: p.tuChon });
 const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {
@@ -62,9 +62,9 @@ function snap(R, c) {
     P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, z2(Math.max(0, p.inv)), +p.dead, z2(p.rev), +!!p.choices.length]),
     // cờ: 0-3 trạng thái, 4 vừa trúng đòn, 8 choáng, 16 băng, 32 cháy; hướng lao chỉ gửi khi đang lấy đà
     E: S.enemies.filter(near).map(e => { const a = [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0)]; if (e.st === 1 && e.ax) a.push(z2(e.ax), z2(e.ay)); return a; }),
-    S: S.shots.filter(near).map(s => [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo + 2 * !!s.small, s.p.id, z2(s.life), z(s.vx), z(s.vy)]),
+    S: S.shots.filter(near).map(s => [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo + 2 * !!s.small + 4 * (s.evo > 1), s.p.id, z2(s.life), z(s.vx), z(s.vy)]),
     V: S.vung.filter(h => h.cho <= 0 && near(h)).map(h => [z(h.x), z(h.y), z(h.r), z2(h.t), z2(h.T)]),
-    H: S.eshots.filter(near).map(s => [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
+    H: S.eshots.filter(near).map(s => [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.nam ? -200 : m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
   c.ev = [];
 }
 
@@ -76,7 +76,7 @@ const ACT = {
   diff(c, m) { const R = c.room; if (R && !R.S && R.members[0] === c) { R.diff = int(m.d, 4); sendRoom(R); sendRooms(); } },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
   in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
-  pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid)) { flush(R); } },
+  pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid, m.a)) { flush(R); } },
   dung(c, m) { const R = c.room; if (!R || !R.S || c.pid == null || !!R.dung === !!m.d) return; R.dung = m.d ? c.name : ''; R.boi = c.name; baoDung(R); }, // ai trong trận cũng dừng và cho chạy tiếp được
   re(c) { const R = c.room; if (R && R.S && c.pid != null && Sim.reroll(R.S, c.pid)) flush(R); },
 };

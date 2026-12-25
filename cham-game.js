@@ -11,7 +11,7 @@ function soat(S) {
     ok(so(p.x + p.y + p.hp + p.xp), 'số hỏng ở người chơi'); ok(p.hp <= p.maxHp + 0.01, 'máu vượt trần'); ok(p.dead || p.hp > 0, 'hết máu mà chưa ngã');
     ok(Sim.slots(p) <= Sim.oMax(p), 'quá số ô kỹ năng'); ok(Sim.slots(p) < Sim.oMax(p) || Object.keys(p.weapons).some(k => p.weapons[k].evo || p.passives[Sim.EVOS[k].need]), 'đầy ô mà không có cặp nào ghép được');
     for (const k in p.weapons) { const w = p.weapons[k]; ok(w.lv >= 1 && w.lv <= 6 && so(w.cd), 'cấp hoặc hồi chiêu của kỹ năng sai'); } for (const k in p.passives) ok(p.passives[k] >= 1 && p.passives[k] <= 5, 'cấp bổ trợ sai');
-    ok(new Set(p.choices.map(c => c.kind + c.k)).size === p.choices.length, 'thẻ trùng nhau'); for (const c of p.choices) ok(c.kind === 'evo' || c.kind === 'heal' || c.lv > c.from, 'thẻ không cộng cấp');
+    ok(new Set(p.choices.map(c => c.kind + c.k)).size === p.choices.length, 'thẻ trùng nhau'); for (const c of p.choices) ok(c.kind === 'evo' || c.kind === 'tt' || c.kind === 'heal' || c.lv > c.from, 'thẻ không cộng cấp');
   }
   ok(S.mode !== 'levelup' || S.players.some(p => p.choices.length), 'kẹt ở màn chọn thẻ'); ok(so(S.gold) && S.gold >= 0, 'vàng sai');
   ok(S.enemies.length < 900 && S.shots.length < 1500 && S.eshots.length < 1500 && S.gems.length < 1500, 'quá nhiều vật trên sân'); ok(S.enemies.every(e => so(e.x + e.y + e.hp)), 'số hỏng ở quân địch');

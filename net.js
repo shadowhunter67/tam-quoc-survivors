@@ -67,14 +67,17 @@
     else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
     else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S); }
-    else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.mo = m.w.mo; S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
+    else if (m.t === 'lv') { const S = Net.S; if (!S) return; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'dung') { if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
     else if (m.t === 'bye') Net.on_.bye(m.name);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
   }
+  function doMac(p, m) { // đồ và điểm tiềm năng của mình
+    p.weapons = m.w; p.passives = m.ps; p.mo = m.mo; for (const k in Sim.CHISO) p.tn[k] = Math.max(0, Math.floor(Number(m.tn && m.tn[k])) || 0); p.tuChon = Object.hasOwn(Sim.CHISO, m.tc) ? m.tc : '';
+  }
   function make(id, n) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }
@@ -92,15 +95,15 @@
       [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9];
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh); }
     });
-    S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; S.p.weapons = m.me.w; S.p.passives = m.me.ps; S.p.mo = m.me.mo;
+    S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; doMac(S.p, m.me);
     S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; e.tx_ = a[2]; e.ty_ = a[3]; const b = a[4]; e.st = b & 3; e.flash = b & 4 ? 0.1 : 0; e.stun = b & 8 ? 0.1 : 0; e.slow = b & 16; e.burn = b & 32; e.ax = a[5]; e.ay = a[6]; });
     S.shots = merge(S, 'S', m.S, (s, a) => {
-      s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!(a[5] & 1); s.small = !!(a[5] & 2); s.o = a[6];
+      s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = a[5] & 4 ? 2 : a[5] & 1; s.small = !!(a[5] & 2); s.o = a[6];
       s.life = a[7]; s.vx = a[8]; s.vy = a[9];
     });
     S.vung = (m.V || []).map(([x, y, r, t, T]) => ({ x, y, r, t, T }));
     S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
-    S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.box = a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
+    S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.nam = a[3] === -200; g.box = !g.nam && a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box && !g.nam ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
     S.events.push(...m.ev); if (!m.c) Net.on_.resume();
   }

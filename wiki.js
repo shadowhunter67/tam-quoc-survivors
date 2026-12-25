@@ -2,7 +2,7 @@
 // Đổi cách ra đòn của một tuyệt kỹ thì sửa lại dòng cùng mã ở CO_CHE; số sát thương, hồi chiêu, tầm thì tự cập nhật.
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), { CHARS, SIDES, WEAPONS, EVOS, PASSIVES, TRUM, MUON } = Sim, ALL = Object.keys(CHARS), TAU = Math.PI * 2;
+  const $ = id => document.getElementById(id), { CHARS, SIDES, WEAPONS, EVOS, TT, CHISO, DIEM, PASSIVES, TRUM, MUON, DUYEN } = Sim, KD = window.KyDuyen, ALL = Object.keys(CHARS), TAU = Math.PI * 2;
   const V = (/\?v=[\w.-]+/.exec((document.currentScript || {}).src) || [''])[0], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const vn = (v, d = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: d });
 
@@ -50,16 +50,16 @@
   // ---- hình từ sprites.png, cùng bảng với view.js ----
   const SP = window.SPRITES, atlas = new Image(), A = 'bieu-tuong', IC = 'icon';
   const ICON = { mau: [A, 0], giap: [A, 1], chienma: [A, 2], binhphap: [IC, 19], trong: [A, 4], luong: [A, 5], baokich: [IC, 15], tam: [IC, 14], thuoc: [IC, 17], vanmay: [IC, 24], yencuong: [IC, 16] };
-  ALL.forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; ICON['k_' + c + '*'] = ['te' + (1 + (i >> 4)), i % 16]; });
+  ALL.forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; ICON['k_' + c + '*'] = ['te' + (1 + (i >> 4)), i % 16]; ICON['k_' + c + '!'] = ['tt' + (1 + (i >> 4)), i % 16]; }); Object.keys(CHISO).forEach((k, i) => { ICON[k] = ['tt3', 4 + i]; });
   const o = (m, x, y, q) => `width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-x * q}px ${-y * q}px`;
   function ico(k, size) { const [n, f] = ICON[k], m = SP[n], c = m.c || 99; return `<span class="ic" style="width:${size}px;height:${size}px"><i style="${o(m, m.x + f % c * m.w, m.y + Math.floor(f / c) * m.h, size / Math.max(m.w, m.h))}"></i></span>`; }
   function mat(k, size) { const m = SP[k], [x, y] = ANH.mat[k], q = size / 62; return `<span class="mat" style="width:${size}px;height:${size}px"><i style="left:${size / 2 - (x - 3) * q}px;top:${size / 2 - (y - 2) * q}px;${o(m, m.x + m.w, m.y, q)}"></i></span>`; }
 
   // ---- sân tập: một trận thật nhưng không có quân tự ra, không lên cấp, người chơi bất tử ----
   const DAM = Array.from({ length: 4 }, (_, d) => Array.from({ length: 24 }, (_, i) => { const a = (i + d * 5) * (2.39996 + d * 0.35), r = 62 + 190 * Math.sqrt(i / 24); return [Math.cos(a) * r, Math.sin(a) * r * 0.8]; })); // bốn đội hình 24 bia quanh người
-  function san(c, lv, kieu, { buff, muon, doi = 0 } = {}) { // lv: 1..6 hoặc 'evo'; muon: tướng khác dùng
+  function san(c, lv, kieu, { buff, muon, doi = 0 } = {}) { // lv: 1..6, 'evo' hoặc 'tt' (Tối thượng); muon: tướng khác dùng, chỉ tới được bản tiến hóa
     const k = 'k_' + c, S = Sim.create(7, { char: muon ? (c === 'quanvu' ? 'luubi' : 'quanvu') : c }); S.waves = []; S.spawnAcc = -1e9; S.firstBox = S.bossAt = 1e9; S.p.next = 1e9; S.p.inv = 1e9; if (!buff) S.p.B = {}; // không buff: chỉ đo riêng tuyệt kỹ
-    S.p.power = buff ? S.p.power : 1; S.p.weapons = { [k]: { lv: lv === 'evo' ? 6 : lv, evo: lv === 'evo', cd: 0.3 } }; S.kieu = kieu;
+    S.p.power = buff ? S.p.power : 1; S.p.weapons = { [k]: { lv: lv > 0 ? lv : 6, evo: !(lv > 0), tt: lv === 'tt' && !muon, cd: 0.3 } }; S.kieu = kieu;
     if (kieu !== 'tran') for (const [x, y] of kieu === 'mot' ? [[100, 0]] : DAM[doi]) { const e = Sim.spawn(S, 'tot', x, y); e.hp = e.maxHp = 1e9; e.sp = 0; e.nha = [x, y]; }
     return S;
   }
@@ -80,14 +80,15 @@
   const VFX = window.HieuUng, LOW = { ring: 1, seo: 1, slash: 1, bolt: 1 }, NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
   function sprite(n, f, h, look) {
     const px = Math.max(8, Math.round(h * Z * dpr)), k = n + f + '|' + px + look; if (cache[k]) return cache[k];
-    const m = SP[n], w = m.c || 99, q = px / m.h, pad = 4, c = document.createElement('canvas'); c.width = Math.ceil(m.w * q) + pad * 2; c.height = px + pad * 2; const x = c.getContext('2d'), src = m.a ? Canh.anh(m.a + '.png') : atlas; x.imageSmoothingQuality = 'high';
+    const m = SP[n], w = m.c || 99, q = px / m.h, pad = look === 'do' ? 8 : 4, c = document.createElement('canvas'); c.width = Math.ceil(m.w * q) + pad * 2; c.height = px + pad * 2; const x = c.getContext('2d'), src = m.a ? Canh.anh(m.a + '.png') : atlas; x.imageSmoothingQuality = 'high';
     const dan = (a, b) => src && x.drawImage(src, m.x + f % w * m.w, m.y + Math.floor(f / w) * m.h, m.w, m.h, pad + a, pad + b, m.w * q, px);
-    if (look === 'gold') { for (let i = 0; i < 8; i++) dan(Math.cos(i * 0.785) * 3, Math.sin(i * 0.785) * 3); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffd84a'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; }
+    if (src && (look === 'gold' || look === 'do')) VFX.vien(c, x, (y, a, b) => y.drawImage(src, m.x + f % w * m.w, m.y + Math.floor(f / w) * m.h, m.w, m.h, pad + a, pad + b, m.w * q, px), look);
     dan(0, 0); const phu = look === 'ice' ? '#6fc4ff80' : look === 'flash' ? '#ffffff48' : look.startsWith('vat') ? ANH.dat[+look[3] + 1] + '38' : ''; if (phu) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = phu; x.fillRect(0, 0, c.width, c.height); }
     c.ax = pad + m.ax * q; c.pad = pad; return src ? cache[k] = c : c;
   }
   function put(n, f, h, look, x, y, face, tilt) { const c = sprite(n, f, h, look), u = 1 / (Z * dpr); g.save(); g.translate(x, y); if (tilt) g.rotate(tilt); g.scale(face < 0 ? -u : u, u); g.drawImage(c, -c.ax, -(c.height - c.pad)); g.restore(); }
   function mid(n, f, h, look, x, y, rot) { const c = sprite(n, f, h, look), u = 1 / (Z * dpr); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(c, -c.width * u / 2, -c.height * u / 2, c.width * u, c.height * u); g.restore(); }
+  const TV = { put, sprite, get u() { return 1 / (Z * dpr); } }; // cho hieu-ung.js vẽ hổ, rồng...
   function toe(x, y, n, c, v, T) { if (calm) return; for (let i = 0; i < n && fx.length < 320; i++) { const a = Math.random() * TAU, q = v * (0.35 + Math.random() * 0.65); fx.push({ k: 'p', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 40, g: 260, c: c[i % c.length], s: 5, t: 0, T: T * (0.6 + Math.random() * 0.4) }); } }
   function suKien() { // sự kiện của luật chơi thành hiệu ứng, bản rút gọn của drain() trong view.js
     for (const e of S.events) {
@@ -95,7 +96,7 @@
       if (e.k === 'hit') { tong.push([S.t, e.v]); if (nums.length < 30) nums.push({ x: e.x + Math.random() * 14 - 7, y: e.y, v: e.v, crit: e.crit, t: 0 }); }
       else if (e.k === 'die') toe(e.x, e.y, 6, ['#f3e7c9', '#b89a62'], 190, 0.4);
       else if (e.k === 'slash') { fx.push({ ...e, t: 0, T: 0.3 }); toe(e.x + Math.cos(e.a) * e.r * 0.8, e.y + Math.sin(e.a) * e.r * 0.8, 5, M, 240, 0.3); }
-      else if (e.k === 'kytia') fx.push({ ...e, t: 0, T: 0.26 }); else if (e.k === 'kyroi') fx.push({ ...e, t: 0, T: 0.28 }); else if (e.k === 'kychem') { fx.push({ ...e, t: 0, T: 0.24 }); toe(e.x, e.y, 3, M, 240, 0.3); }
+      else if (e.k === 'kytia') fx.push({ ...e, t: 0, T: 0.26 }); else if (e.k === 'kyroi') fx.push({ ...e, t: 0, T: 0.28 }); else if (e.k === 'kychem' || e.k === 'kyvuot') { fx.push({ ...e, t: 0, T: 0.24 }); toe(e.x, e.y, 3, M, 240, 0.3); }
       else if (e.k === 'bolt') { fx.push({ ...e, z: Array.from({ length: 8 }, () => Math.random() * 26 - 13), t: 0, T: 0.24 }); toe(e.x, e.y, 4, ['#ffffff', '#9fd0ff'], 260, 0.3); }
       else if (e.k === 'nova' || e.k === 'boom') fx.push({ k: 'ring', x: e.x, y: e.y, r: e.r, c: NOVA[e.c] || '#ff9a4a', t: 0, T: 0.35 });
       else if (e.k === 'kyno') { if (e.m === 'k_taothao') fx.push({ k: 'kiem', x: e.x, y: e.y, m: e.m, t: 0, T: 0.4 }); else fx.push({ k: 'ring', x: e.x, y: e.y, r: e.r, c: M[0], t: 0, T: 0.35 }); toe(e.x, e.y, 6, M, 260, 0.45); }
@@ -114,7 +115,7 @@
       put(n, yen ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0 ? 'flash' : e.slow > 0 ? 'ice' : '', e.x, feet, p.x > e.x ? 1 : -1);
       if (e.stun > 0) { g.fillStyle = '#ffd257'; for (let i = 0; i < 3; i++) { const a = S.t * 7 + i * 2.1; g.fillRect(e.x + Math.cos(a) * e.r * 0.8 - 2.5, feet - h - 4 + Math.sin(a) * 4, 5, 5); } }
     }
-    for (const q of S.shots) { if (q.k === 'ten') VFX.vet(g, q); else VFX.ky(g, q, S, mid, ICON[q.k]); g.globalAlpha = 1; }
+    for (const q of S.shots) { if (q.k === 'ten') VFX.vet(g, q); else VFX.ky(g, q, S, mid, ICON[q.k], TV); g.globalAlpha = 1; }
     Canh.bong(g, p.x, p.y + 13, 17); put(p.char, 1, 66, '', p.x, p.y + 13, 1);
     for (const f of fx) { VFX.ngan(g, f, f.t / f.T, false); g.globalAlpha = 1; }
     g.textAlign = 'center'; g.lineJoin = 'round'; for (const n of nums) { g.globalAlpha = Math.min(1, 2 - n.t / 0.25); g.font = `400 ${n.crit ? 19 : 13}px "Dela Gothic One","Segoe UI",sans-serif`; const y = n.y - 40 * Math.sqrt(n.t); g.lineWidth = 4; g.strokeStyle = '#250906'; g.strokeText(n.v, n.x, y); g.fillStyle = n.crit ? '#ffb43c' : '#fff3d8'; g.fillText(n.v, n.x, y); } g.globalAlpha = 1;
@@ -129,42 +130,56 @@
 
   // ---- trang từng tướng ----
   const nut = (nhom, v, t, on) => `<button class="opt" data-${nhom}="${v}" aria-pressed="${on}">${t}</button>`;
-  const hang = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '', LV = [1, 2, 3, 4, 5, 6, 'evo'];
+  const hang = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '', LV = [1, 2, 3, 4, 5, 6, 'evo', 'tt'], TEN_LV = { evo: 'Tiến hóa', tt: 'Tối thượng' }, tenLv = l => TEN_LV[l] || 'Cấp ' + l, bangLv = l => l === 'evo' ? EVOS : l === 'tt' ? TT : null;
+  const loai = X => X.loai === 'suc' ? 'Ngoại công' : 'Nội công', can = k => Object.entries(TT[k].can);
+  // một kỳ duyên; c: tướng đang xem, khỏi ghi lại tên
+  const theDuyen = (d, c) => `<div class="kd"><div class="mats">${d.t.map(q => `<a href="#${q}" title="${CHARS[q].name}">${mat(q, 44)}</a>`).join('')}</div><div><b>${d.ten}</b><small>${c ? 'Cùng ' + d.t.filter(q => q !== c).map(q => CHARS[q].name).join(' và ') : d.t.map(q => CHARS[q].name).join(', ')}</small><p><em>Mỗi người:</em> ${d.chi}</p><p><em>Hợp kích:</em> ${KD.TA_KIEU[d.kieu]}</p>${c ? '' : `<p class="tich">${d.goi}.</p>`}</div></div>`;
   let luot = 0; // đổi trang thì bỏ phép đo đang chạy dở
   function theoLuot(viec) { const my = ++luot; let i = 0; (function lam() { if (my !== luot) return; const t0 = performance.now(); while (i < viec.length && performance.now() - t0 < 12) viec[i++](); if (i < viec.length) setTimeout(lam); })(); }
   function tuong(c) {
-    const T = CHARS[c], k = 'k_' + c, X = WEAPONS[k], E = EVOS[k], [dv, tam, nham, trung, tien] = CO_CHE[c] || ['', 'Tầm', '', X.desc[0], E.desc], early = T.early || 0, chung = ALL.filter(q => q !== c && EVOS['k_' + q].need === E.need);
+    const T = CHARS[c], k = 'k_' + c, X = WEAPONS[k], E = EVOS[k], [dv, tam, nham, trung, tien] = CO_CHE[c] || ['', 'Tầm', '', X.desc[0], E.desc], early = T.early || 0, duyen = DUYEN.filter(d => d.t.includes(c)), chung = ALL.filter(q => q !== c && EVOS['k_' + q].need === E.need);
     c0 = c; document.title = `${X.name}, tuyệt kỹ của ${T.name} | Wiki Tam Quốc Survivors`;
     $('nd').innerHTML = `<header class="dau"><span class="vien">${mat(c, 92)}</span><div><h1>${T.name}</h1><p class="phe">${SIDES[T.side]}</p><p><b>${T.buff}.</b> ${T.desc}</p></div></header>
       <section class="ten">${ico(k, 72)}<div><h2>${X.name}</h2><p>${X.desc[0]}</p></div></section>
       <section class="tap"><canvas id="san" role="img" aria-label="Sân tập ${X.name}"></canvas>
-        <div class="dk"><div class="nhom" role="group" aria-label="Cấp">${LV.map(l => nut('lv', l, l === 'evo' ? 'Tiến hóa' : 'Cấp ' + l, l === lv0)).join('')}</div>
+        <div class="dk"><div class="nhom" role="group" aria-label="Cấp">${LV.map(l => nut('lv', l, tenLv(l), l === lv0)).join('')}</div>
         <div class="nhom" role="group" aria-label="Mục tiêu">${nut('kieu', 'mot', 'Một bia', kieu0 === 'mot')}${nut('kieu', 'dam', '24 bia', kieu0 === 'dam')}${nut('kieu', 'tran', 'Quân tràn tới', kieu0 === 'tran')}</div>
         <div class="nhom" role="group" aria-label="Tùy chọn">${nut('tc', 'cham', 'Chậm 4 lần', cham < 1)}${nut('tc', 'dung', 'Dừng', dung)}${nut('tc', 'buff', 'Kèm buff của tướng', buff0)}${nut('tc', 'muon', 'Tướng khác dùng', muon0)}</div>
         <p class="so">Sát thương mỗi giây, tính 5 giây gần nhất: <b id="dps">0</b></p></div></section>
-      <section><h3>Cách ra đòn</h3><dl>${hang('Nhắm', nham)}${hang('Trúng đòn', trung)}${hang('Khi tiến hóa', tien)}</dl></section>
-      <section><h3>Số liệu từng cấp</h3><div class="cuon"><table><thead><tr><th>Cấp</th><th>Mỗi đòn</th><th>Hồi chiêu</th>${dv ? `<th>Số ${dv}</th>` : ''}${tam ? `<th>${tam}</th>` : ''}<th>Một bia, mỗi giây</th><th>24 bia, mỗi giây</th></tr></thead><tbody>${LV.map((l, i) => { const e = l === 'evo', q = e ? E : X, v = f => e ? E[f] : X[f][i]; return `<tr data-lv="${l}" class="${l === lv0 ? 'on' : ''}"><th>${e ? 'Tiến hóa' : l}</th><td>${vn(v('dmg'), 1)}</td><td>${vn(v('cd'))} giây</td>${dv ? `<td>${v('n')}</td>` : ''}${tam ? `<td>${v('r')}</td>` : ''}<td id="m${l}">…</td><td id="d${l}">…</td></tr>`; }).join('')}</tbody></table></div>
-        <p class="ghi">Hai cột cuối đo bằng máy trong ${GIAY} giây: bia bất tử đứng yên, không tính buff, bổ trợ hay cửa hàng. Tướng khác mượn chiêu thì sát thương còn ${MUON * 100}%.</p></section>
-      <section><h3>Tiến hóa</h3><div class="ghep">${ico(k, 60)}<span>${X.name}<br><small>cấp ${6 - early}${early ? ' (tướng khác: cấp 6)' : ''}</small></span><b>+</b>${ico(E.need, 60)}<span>${PASSIVES[E.need].name}<br><small>${PASSIVES[E.need].desc}</small></span><b>=</b>${ico(k + '*', 60)}<span>${E.name}<br><small>${E.desc}</small></span></div>
+      <section><h3>Cách ra đòn</h3><dl>${hang('Loại', loai(X) + ', mạnh thêm theo điểm ' + CHISO[X.loai].name)}${hang('Nhắm', nham)}${hang('Trúng đòn', trung)}${hang('Khi tiến hóa', tien)}${hang('Bậc Tối thượng', TT[k].desc)}</dl></section>
+      <section><h3>Số liệu từng cấp</h3><div class="cuon"><table><thead><tr><th>Cấp</th><th>Mỗi đòn</th><th>Hồi chiêu</th>${dv ? `<th>Số ${dv}</th>` : ''}${tam ? `<th>${tam}</th>` : ''}<th>Một bia, mỗi giây</th><th>24 bia, mỗi giây</th></tr></thead><tbody>${LV.map((l, i) => { const e = bangLv(l), v = f => e ? e[k][f] : X[f][i]; return `<tr data-lv="${l}" class="${l === lv0 ? 'on' : ''}"><th>${e ? tenLv(l) : l}</th><td>${vn(v('dmg'), 1)}</td><td>${vn(v('cd'))} giây</td>${dv ? `<td>${v('n')}</td>` : ''}${tam ? `<td>${v('r')}</td>` : ''}<td id="m${l}">…</td><td id="d${l}">…</td></tr>`; }).join('')}</tbody></table></div>
+        <p class="ghi">Hai cột cuối đo bằng máy trong ${GIAY} giây: bia bất tử đứng yên, không tính buff, điểm tiềm năng, bổ trợ hay cửa hàng. Tướng khác mượn chiêu thì sát thương còn ${MUON * 100}% và chỉ lên tới bản tiến hóa.</p></section>
+      <section><h3>Tiến hóa và Tối thượng</h3><div class="ghep">${ico(k, 60)}<span>${X.name}<br><small>cấp ${6 - early}${early ? ' (tướng khác: cấp 6)' : ''}</small></span><b>+</b>${ico(E.need, 60)}<span>${PASSIVES[E.need].name}<br><small>${PASSIVES[E.need].desc}</small></span><b>=</b>${ico(k + '*', 60)}<span>${E.name}<br><small>${E.desc}</small></span></div>
+        <div class="ghep">${ico(k + '*', 60)}<span>${E.name}<br><small>chỉ khi ${T.name} tự dùng</small></span>${can(k).map(([a, v]) => `<b>+</b>${ico(a, 60)}<span>${CHISO[a].name} ${v}<br><small>điểm tiềm năng</small></span>`).join('')}<b>=</b>${ico(k + '!', 60)}<span>${TT[k].name}<br><small>${TT[k].desc}</small></span></div>
+        <p class="ghi">Mỗi lần lên cấp được ${DIEM} điểm tiềm năng, tính lại từ đầu ở mỗi ván. Cộng hết vào hai chỉ số trên thì cấp ${1 + can(k).reduce((t, x) => t + x[1], 0) / DIEM} là đủ, thẻ Tối thượng sẽ hiện ra ở lần chọn thẻ kế tiếp.</p>
         <p>Một thẻ ${PASSIVES[E.need].name} dùng ghép được cho nhiều tuyệt kỹ. Cùng cần thẻ này:</p><div class="lk">${chung.map(q => `<a href="#${q}">${ico('k_' + q, 34)}<span>${WEAPONS['k_' + q].name}<small>${CHARS[q].name}</small></span></a>`).join('')}</div></section>
+      ${duyen.length ? `<section><h3>Kỳ duyên khi chơi nhóm</h3><div class="kds">${duyen.map(d => theDuyen(d, c)).join('')}</div><p class="ghi">${LUAT_DUYEN} <a href="#ky-duyen">Xem cả ${DUYEN.length} kỳ duyên</a></p></section>` : ''}
       <section><h3>Khi ${T.name} làm trùm</h3><ol class="trum">${TRUM[c].map((x, i) => `<li>${CHIEU[x] || x}${i === 3 ? ' <small>chỉ khi dưới nửa máu</small>' : ''}</li>`).join('')}</ol></section>`;
     cv = $('san'); g = cv.getContext('2d', { alpha: false }); lamLai(); co();
-    $('nd').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv0 = b.dataset.lv === 'evo' ? 'evo' : +b.dataset.lv; $('nd').querySelectorAll('[data-lv]').forEach(q => { const on = q.dataset.lv === String(lv0); if (q.tagName === 'TR') q.classList.toggle('on', on); else q.setAttribute('aria-pressed', on); }); lamLai(); });
+    $('nd').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv0 = TEN_LV[b.dataset.lv] ? b.dataset.lv : +b.dataset.lv; $('nd').querySelectorAll('[data-lv]').forEach(q => { const on = q.dataset.lv === String(lv0); if (q.tagName === 'TR') q.classList.toggle('on', on); else q.setAttribute('aria-pressed', on); }); lamLai(); });
     $('nd').querySelectorAll('[data-kieu]').forEach(b => b.onclick = () => { kieu0 = b.dataset.kieu; $('nd').querySelectorAll('[data-kieu]').forEach(q => q.setAttribute('aria-pressed', q === b)); lamLai(); });
     $('nd').querySelectorAll('[data-tc]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true', x = b.dataset.tc; b.setAttribute('aria-pressed', on); if (x === 'cham') cham = on ? 0.25 : 1; else if (x === 'dung') dung = on; else { if (x === 'buff') buff0 = on; else muon0 = on; lamLai(); } });
     theoLuot(LV.flatMap(l => [['m', 'mot'], ['d', 'dam']].map(([id, kieu]) => () => { $(id + l).textContent = vn(doST(c, l, kieu), 0); })));
+  }
+
+  // ---- kỳ duyên: số liệu ở ky-duyen.js ----
+  const LUAT_DUYEN = `Đủ các tướng này trong một đội thì từng người trong nhóm được cộng chỉ số suốt trận. Đứng cách nhau dưới ${KD.GAN} mà quanh đó có từ 5 quân địch thì hợp kích tự nổ ra, ${KD.HOI} giây một lần.`;
+  function kyDuyen() {
+    cv = null; S = null; document.title = 'Kỳ duyên khi chơi nhóm | Wiki Tam Quốc Survivors'; const L = DUYEN.map(d => ({ d, t: bo([d.ten, d.chi, d.goi, KD.TA_KIEU[d.kieu], ...d.t.map(q => CHARS[q].name)].join(' ')) }));
+    $('nd').innerHTML = `<header><h1>${DUYEN.length} kỳ duyên khi chơi nhóm</h1><p>${LUAT_DUYEN} Hợp kích mạnh dần theo thời gian trận đấu.</p><input id="tim2" type="search" placeholder="Tìm tướng hoặc tác dụng" aria-label="Tìm kỳ duyên"></header><div class="kds">${DUYEN.map(d => theDuyen(d)).join('')}</div><p id="khong2" hidden>Không có kỳ duyên nào khớp. Thử tên một tướng, ví dụ: Quan Vũ.</p>`;
+    $('tim2').oninput = () => { const t = bo($('tim2').value.trim()); let n = 0; document.querySelectorAll('.kds .kd').forEach((e, i) => { e.hidden = !L[i].t.includes(t); if (!e.hidden) n++; }); $('khong2').hidden = !!n; };
   }
 
   // ---- bảng so sánh 36 tuyệt kỹ ----
   let ssLv = 6, ssCot = 'dam';
   function soSanh() {
     cv = null; S = null; document.title = 'So sánh tuyệt kỹ | Wiki Tam Quốc Survivors';
-    $('nd').innerHTML = `<header><h1>So sánh 36 tuyệt kỹ</h1><p>Sát thương mỗi giây do máy đo trong ${GIAY} giây lên bia bất tử đứng yên, không tính buff, bổ trợ hay cửa hàng. Choáng, làm chậm, hút, hồi máu không nằm trong con số này. Bấm tên cột để sắp xếp.</p><div class="nhom">${LV.map(l => nut('ss', l, l === 'evo' ? 'Tiến hóa' : 'Cấp ' + l, l === ssLv)).join('')}</div></header><p id="dang" role="status"></p><div class="cuon" id="bang"></div>`;
-    $('nd').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { ssLv = b.dataset.ss === 'evo' ? 'evo' : +b.dataset.ss; $('nd').querySelectorAll('[data-ss]').forEach(q => q.setAttribute('aria-pressed', q === b)); chay(); });
+    $('nd').innerHTML = `<header><h1>So sánh 36 tuyệt kỹ</h1><p>Sát thương mỗi giây do máy đo trong ${GIAY} giây lên bia bất tử đứng yên, không tính buff, điểm tiềm năng, bổ trợ hay cửa hàng. Choáng, làm chậm, hút, hồi máu không nằm trong con số này. Bấm tên cột để sắp xếp.</p><div class="nhom">${LV.map(l => nut('ss', l, tenLv(l), l === ssLv)).join('')}</div></header><p id="dang" role="status"></p><div class="cuon" id="bang"></div>`;
+    $('nd').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { ssLv = TEN_LV[b.dataset.ss] ? b.dataset.ss : +b.dataset.ss; $('nd').querySelectorAll('[data-ss]').forEach(q => q.setAttribute('aria-pressed', q === b)); chay(); });
     const COT = { mot: 'Một bia', dam: '24 bia', cd: 'Hồi chiêu' };
     function bang() {
-      const L = ALL.map(c => { const E = EVOS['k_' + c]; return { c, mot: doST(c, ssLv, 'mot'), dam: doST(c, ssLv, 'dam'), cd: ssLv === 'evo' ? E.cd : WEAPONS['k_' + c].cd[ssLv - 1] }; }).sort((a, b) => ssCot === 'cd' ? a.cd - b.cd : b[ssCot] - a[ssCot]);
-      $('dang').textContent = ''; $('bang').innerHTML = `<table class="ss"><thead><tr><th>Hạng</th><th>Tuyệt kỹ</th><th>Bổ trợ để tiến hóa</th>${Object.entries(COT).map(([k, t]) => `<th aria-sort="${k !== ssCot ? 'none' : k === 'cd' ? 'ascending' : 'descending'}"><button data-cot="${k}">${t}</button></th>`).join('')}</tr></thead><tbody>${L.map((r, i) => `<tr><td>${i + 1}</td><th><a href="#${r.c}">${ico('k_' + r.c + (ssLv === 'evo' ? '*' : ''), 34)}<span>${ssLv === 'evo' ? EVOS['k_' + r.c].name : WEAPONS['k_' + r.c].name}<small>${CHARS[r.c].name}, ${SIDES[CHARS[r.c].side]}</small></span></a></th><td>${PASSIVES[EVOS['k_' + r.c].need].name}</td><td>${vn(r.mot, 0)}</td><td>${vn(r.dam, 0)}</td><td>${vn(r.cd)} giây</td></tr>`).join('')}</tbody></table>`;
+      const L = ALL.map(c => { const B = bangLv(ssLv); return { c, mot: doST(c, ssLv, 'mot'), dam: doST(c, ssLv, 'dam'), cd: B ? B['k_' + c].cd : WEAPONS['k_' + c].cd[ssLv - 1] }; }).sort((a, b) => ssCot === 'cd' ? a.cd - b.cd : b[ssCot] - a[ssCot]);
+      $('dang').textContent = ''; $('bang').innerHTML = `<table class="ss"><thead><tr><th>Hạng</th><th>Tuyệt kỹ</th><th>Bổ trợ để tiến hóa</th>${Object.entries(COT).map(([k, t]) => `<th aria-sort="${k !== ssCot ? 'none' : k === 'cd' ? 'ascending' : 'descending'}"><button data-cot="${k}">${t}</button></th>`).join('')}</tr></thead><tbody>${L.map((r, i) => `<tr><td>${i + 1}</td><th><a href="#${r.c}">${ico('k_' + r.c + (ssLv === 'evo' ? '*' : ssLv === 'tt' ? '!' : ''), 34)}<span>${(bangLv(ssLv) || WEAPONS)['k_' + r.c].name}<small>${CHARS[r.c].name}, ${SIDES[CHARS[r.c].side]}</small></span></a></th><td>${PASSIVES[EVOS['k_' + r.c].need].name}</td><td>${vn(r.mot, 0)}</td><td>${vn(r.dam, 0)}</td><td>${vn(r.cd)} giây</td></tr>`).join('')}</tbody></table>`;
       $('bang').querySelectorAll('[data-cot]').forEach(b => b.onclick = () => { ssCot = b.dataset.cot; bang(); $('bang').querySelector(`[data-cot="${ssCot}"]`).focus(); });
     }
     function chay() { $('bang').innerHTML = ''; theoLuot([...ALL.map((c, i) => () => { doST(c, ssLv, 'mot'); doST(c, ssLv, 'dam'); $('dang').textContent = `Đang đo ${i + 1}/${ALL.length}`; }), bang]); }
@@ -175,12 +190,12 @@
   const bo = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   function danhSach() {
     $('ds').innerHTML = Object.entries(SIDES).map(([p, n]) => `<div class="phe1"><h2>${n}</h2><div class="luoi">${ALL.filter(c => CHARS[c].side === p).map(c => `<a href="#${c}" data-c="${c}">${mat(c, 40)}<span>${CHARS[c].name}<small>${WEAPONS['k_' + c].name}</small></span></a>`).join('')}</div></div>`).join('');
-    const tim = {}; for (const c of ALL) { const k = 'k_' + c; tim[c] = bo([CHARS[c].name, CHARS[c].buff, CHARS[c].desc, WEAPONS[k].name, WEAPONS[k].desc[0], EVOS[k].name, PASSIVES[EVOS[k].need].name, ...(CO_CHE[c] || [])].join(' ')); }
+    const tim = {}; for (const c of ALL) { const k = 'k_' + c; tim[c] = bo([CHARS[c].name, CHARS[c].buff, CHARS[c].desc, WEAPONS[k].name, WEAPONS[k].desc[0], EVOS[k].name, TT[k].name, TT[k].desc, loai(WEAPONS[k]), PASSIVES[EVOS[k].need].name, ...DUYEN.filter(d => d.t.includes(c)).map(d => d.ten), ...(CO_CHE[c] || [])].join(' ')); }
     $('tim').oninput = () => { const t = bo($('tim').value.trim()); let co_ = 0; document.querySelectorAll('.phe1').forEach(d => { let n = 0; d.querySelectorAll('a').forEach(a => { a.hidden = !tim[a.dataset.c].includes(t); if (!a.hidden) n++; }); d.hidden = !n; co_ += n; }); $('khong').hidden = !!co_; };
   }
   function di(dau) {
-    let h = location.hash.slice(1); if (h !== 'so-sanh' && !Sim.isChar(h)) h = ALL[0]; luot++;
-    if (h === 'so-sanh') soSanh(); else tuong(h);
+    let h = location.hash.slice(1); if (h !== 'so-sanh' && h !== 'ky-duyen' && !Sim.isChar(h)) h = ALL[0]; luot++;
+    if (h === 'so-sanh') soSanh(); else if (h === 'ky-duyen') kyDuyen(); else tuong(h);
     document.querySelectorAll('nav a').forEach(a => { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (!dau) { const y = $('nd').getBoundingClientRect().top; if (y < 0 || innerWidth <= 820) $('nd').scrollIntoView(); }
   }

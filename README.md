@@ -6,7 +6,9 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 
 - 36 tướng Thục, Ngụy, Ngô, Tấn, Quần hùng, mỗi người một buff và một tuyệt kỹ riêng, không ai giống ai.
 - Vào trận với tuyệt kỹ của tướng mình, rồi nhặt thêm tuyệt kỹ của 35 tướng còn lại (mượn thì sát thương còn 75%). 11 thẻ bổ trợ; tuyệt kỹ nào cũng có bản tiến hóa; mang tối đa 6 ô, ghép kỹ năng với bổ trợ thì hai thẻ còn một ô. Công thức hiện bằng hình trên thẻ và trong **Bảng ghép**.
-- Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
+- Mỗi lần lên cấp được thêm 5 điểm tiềm năng cho Sức mạnh, Nội công, Thân pháp hoặc Sinh khí. Tuyệt kỹ của chính tướng mình đã tiến hóa mà đủ hai chỉ số yêu cầu thì lên bậc **Tối thượng**: 36 chiêu, mỗi chiêu một cách đánh.
+- Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp. Nhặt nam châm thì mọi thứ trên bản đồ bay về người nhặt.
+- Vàng nhặt được dùng trong **Cửa hàng**: 6 ngựa chiến và các món rèn luyện, giữ mãi giữa các ván.
 - 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay; trận 5 là vô hạn: vẫn 6 ô, nâng hết cả 6 thì tự mở giới hạn.
 - 5 trùm, mỗi người một bộ chiêu riêng có vệt đỏ báo trước: Trương Giác gọi sét, Lữ Bố lao ba lần, Viên Thiệu dựng tường tên, Tào Tháo mọc hàng kiếm, Tư Mã Ý hiện ra sau lưng. Dưới nửa máu trùm nổi giận, thêm một chiêu. Ở trận vô hạn, cả 36 tướng đều có thể ra làm trùm, mỗi người một bộ chiêu.
 
@@ -15,6 +17,8 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 1. Một người bấm **Chơi nhóm**, **Tạo phòng mới**, rồi **Chép link mời** gửi cho bạn bè.
 2. Người nhận mở link, bấm **Vào phòng**.
 3. Chủ phòng bấm **Bắt đầu**.
+
+Đủ cặp tướng có duyên với nhau (33 kỳ duyên, xem trong **Bảng ghép** hoặc wiki) thì được cộng chỉ số và tung hợp kích.
 
 Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công cộng của PeerJS chỉ giúp tìm phòng (và chuyển tiếp dữ liệu nếu không nối thẳng được). Người trong phòng có thể thấy địa chỉ IP của nhau. Chủ phòng thoát thì trận dừng.
 

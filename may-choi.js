@@ -22,7 +22,7 @@
   }
   function chon(S, p, r, only) { // thẻ hợp lý nhất; only: dồn cho một kỹ năng; r: số ngẫu nhiên 0..1 khi không có gì đáng chọn
     const C = p.choices, mine = Object.keys(p.weapons), need = mine.filter(k => !p.weapons[k].evo).map(k => Sim.EVOS[k].need);
-    const f = [c => c.kind === 'evo', only && (c => c.k === only && c.kind === 'w'), only && (c => c.k === Sim.EVOS[only].need && c.from === 0), c => c.kind === 'w' && c.from > 0, c => c.kind === 'p' && c.from === 0 && need.includes(c.k), c => c.kind === 'w', c => c.kind === 'p' && c.from > 0].filter(Boolean);
+    const f = [c => c.kind === 'tt', c => c.kind === 'evo', only && (c => c.k === only && c.kind === 'w'), only && (c => c.k === Sim.EVOS[only].need && c.from === 0), c => c.kind === 'w' && c.from > 0, c => c.kind === 'p' && c.from === 0 && need.includes(c.k), c => c.kind === 'w', c => c.kind === 'p' && c.from > 0].filter(Boolean);
     for (const t of f) { const i = C.findIndex(t); if (i >= 0) return i; } return (r * C.length) | 0;
   }
   function nguoi(trinhDo, seed, only) { // một người chơi: di(S, p, bước) đặt hướng, the(S, p) trả về số thứ tự thẻ
