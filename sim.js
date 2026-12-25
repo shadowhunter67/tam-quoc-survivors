@@ -90,8 +90,8 @@
   const DIFFS = [
     { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hanh: 'tho', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: 2.5 },
     { name: 'Hổ Lao Quan', lord: 'lubo', hanh: 'kim', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: 1.3 },
-    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.75, n: 1.38, dmg: 1.56, boss: 2, gold: 2.2, nhom: 1 },
-    { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: 1.3 },
+    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.65, n: 1.38, dmg: 1.48, boss: 2, gold: 2.2, nhom: 1 },
+    { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: 1 },
     { name: 'Gò Ngũ Trượng', lord: 'tumay', hanh: 'thuy', hp: 2.35, n: 1.6, dmg: 1.82, boss: 3, gold: 4, nhom: 0.7, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô rồi thì mỗi trùm hạ được cho thêm 1 ô
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
@@ -130,7 +130,7 @@
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
     const hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, o: 0, nx: 1e9, ny: 0, yen: 0, phao: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
+    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, o: 0, nx: 1e9, ny: 0, tx: 0, ty: 0, hx: 0, hy: 0, thang: 0, yen: 0, phao: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0 };
   }
   function create(seed, opt) {
@@ -271,12 +271,18 @@
     const a = S.rnd() * TAU, c = Math.cos(a), n = Math.sin(a), N = 4 + Math.min(4, S.gd - 2), v = 330; if (S.enemies.length > MAX_ENEMIES - 20) return;
     for (let i = 0; i < N; i++) { const o = (i - (N - 1) / 2) * 50, e = spawn(S, 'ma', p.x - c * S.spawnR - n * o, p.y - n * S.spawnR + c * o); e.st = 1; e.tm = S.spawnR * 1.9 / v; e.vx = c * v; e.vy = n * v; e.ax = c; e.ay = n; }
   }
+  // Pháo đá nhắm người đứng yên hoặc quanh quẩn: (tx, ty) là chỗ đứng trung bình mấy giây gần đây; chạy vòng nhỏ thì pháo rơi vào giữa vòng, trùm cả vòng.
+  const QUANH = 95;
   function donQuai(S) {
-    const moi = bacDich(S); if (moi !== S.gd) { S.gd = moi; if (!S.boss || S.boss.dead || S.D.endless) S.events.push({ k: 'gd', n: moi }); } const g = moi; if (!g) return;
+    const moi = bacDich(S); if (moi !== S.gd) { S.gd = moi; if (!S.boss || S.boss.dead || S.D.endless) S.events.push({ k: 'gd', n: moi }); } const g = moi; if (S.t < 25) return;
     for (const p of S.live) {
       if (p.choices.length || p.dead) continue;
-      if (Math.hypot(p.x - p.nx, p.y - p.ny) > 85) { p.nx = p.x; p.ny = p.y; p.yen = 0; } else p.yen += DT * (S.players.some(q => q.dead && !q.gone && dist(q, p) < 110) ? 0.3 : 1); // đang cứu đồng đội thì được nương tay
-      if ((p.phao -= DT) <= 0 && p.yen > Math.max(1.8, 5.2 - g * 0.8)) { p.phao = Math.max(0.75, 1.75 - g * 0.13); quaiNo(S, 4, p.x, p.y, 86, 0.95, 1.6); S.events.push({ k: 'nham', p: p.id }); }
+      p.tx += (p.x - p.tx) * DT / 2.5; p.ty += (p.y - p.ty) * DT / 2.5; const xa = Math.hypot(p.x - p.tx, p.y - p.ty) > QUANH;
+      if (xa && Math.hypot(p.x - p.nx, p.y - p.ny) > 85) { p.nx = p.x; p.ny = p.y; p.yen = 0; } else p.yen += DT * (S.players.some(q => q.dead && !q.gone && dist(q, p) < 110) ? 0.3 : 1); // đang cứu đồng đội thì được nương tay
+      if ((p.phao -= DT) <= 0 && p.yen > Math.max(1.8, 5.2 - g * 0.8)) { p.phao = Math.max(0.75, 1.75 - g * 0.13); quaiNo(S, 4, p.moving ? p.tx : p.x, p.moving ? p.ty : p.y, p.moving ? 100 : 86, 0.95, (g ? 1.6 : 1.1) * (1 + Math.min(3, p.yen / 15))); S.events.push({ k: 'nham', p: p.id }); }
+      // đè một phím chạy thẳng mãi cũng là treo máy: pháo rơi đón đầu, rẽ hướng là tránh được
+      if (p.moving && p.fx * p.hx + p.fy * p.hy > 0.92) p.thang += DT; else { p.hx = p.fx; p.hy = p.fy; p.thang = 0; }
+      if (p.phao <= 0 && p.thang > Math.max(3.5, 6.5 - g * 0.6)) { p.phao = Math.max(0.75, 1.75 - g * 0.13); const d = speed(p) * 0.95; quaiNo(S, 4, p.x + p.fx * d, p.y + p.fy * d, 86, 0.95, (g ? 1.6 : 1.1) * (1 + Math.min(3, p.thang / 15))); S.events.push({ k: 'nham', p: p.id }); }
       if (g < 2 || (p.nem -= DT) > 0) continue; p.nem = Math.max(1.5, 7 - g * 0.75) * (0.8 + S.rnd() * 0.4) * Math.sqrt(S.live.length); const r = S.rnd();
       if (g >= 3 && r < 0.22) hangKy(S, p);
       else if (g >= 4 && r < 0.55) for (let i = 0; i < 6; i++) { const b = S.rnd() * TAU, d = i ? 62 + S.rnd() * 62 : 0; quaiNo(S, 2, p.x + Math.cos(b) * d, p.y + Math.sin(b) * d, 38, 0.9 + i * 0.1, 0.5); }

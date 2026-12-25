@@ -185,7 +185,7 @@
       case 'gian': banner(ten(e.lord) + ' nổi giận!', e.lord); shake = 14; arp('b', [147, 165, 196, 220]); break;
       case 'level': if (!S.p.box) arp('l', [523, 659, 784, 1047]); if (S.mode === 'levelup') showCards(); break;
       case 'gd': if (e.n) { banner(GDN[e.n] || 'Quân địch đánh dồn dập hơn!'); arp('gd', [196, 220, 262]); } break;
-      case 'nham': if (!S.daNham) { S.daNham = true; banner('Đứng yên là bị ném đá, chạy đi!'); } break;
+      case 'nham': if (!S.daNham) { S.daNham = true; banner('Treo máy là bị ném đá, đổi hướng chạy đi!'); } break;
       case 'quaino': { const lon = e.q === 4; if (e.q === 3 || lon) { ring(e.x, e.y, e.r, lon ? '#ff9a4a' : '#ff5a47'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r * 0.8, t: 0, T: 0.9 }); toe(e.x, e.y, lon ? 12 : 8, { c: VFX.LUA, v: 300, g: 480, up: 110, T: 0.5, s: 7 }); } if (e.q !== 3) toe(e.x, e.y, e.q === 2 ? 3 : 8, { c: ['#8f7c52', '#c9b083', '#5c4a30'], v: 230, g: 520, up: 110, T: 0.5, s: 6 }); if (e.q !== 2) toe(e.x, e.y, 3, { k: 'khoi', c: VFX.KHOI, v: 40, up: 35, T: 0.7, s: 15, d: e.r * 0.5 }); if (Math.hypot(e.x - S.p.x, e.y - S.p.y) < 260 && e.q !== 2) shake = Math.max(shake, lon ? 7 : 4); tone('qn' + e.q, 0.06, e.q === 2 ? 700 : 130, e.q === 2 ? 200 : 36, e.q === 2 ? 0.1 : 0.3, e.q === 2 ? 0.05 : 0.2); break; }
       case 'themo': banner('Hạ trùm: thêm 1 ô kỹ năng, giờ có ' + e.n + ' ô'); arp('e', [392, 523, 659, 784, 1047]); break;
       case 'moo': banner('Đã nâng hết 6 ô! Từ giờ mỗi trùm hạ được cho thêm 1 ô'); arp('e', [392, 523, 659, 784, 1047]); break;
