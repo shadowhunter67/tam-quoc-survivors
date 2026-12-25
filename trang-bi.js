@@ -26,7 +26,9 @@
   for (const c in HK) { const [o, ten, b] = HK[c]; MON['h:' + c] = { ma: 'h:' + c, ten, o, bac: 'h', b, chu: c }; }
   const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), heSo = (m, lv, c) => (1 + REN * lv) * (m.chu && m.chu === c ? CHU : 1);
   const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
-  root.TrangBi = { O, BAC, MAX, REN, CHU, BAN, MON, DONG, TI_LE, la, heSo,
+  // Bất Diệt Kim Thân (trứng phục sinh, luật ở sim.js): đủ bốn báu vật +5, món nào cũng có dòng máu, giáp hoặc hồi máu. L là kết quả của doc()
+  const boKim = L => L.length === 4 && L.every(([m, lv]) => m.bac === 'h' && lv === MAX && (m.b.hp || m.b.armor || m.b.regen));
+  root.TrangBi = { boKim, O, BAC, MAX, REN, CHU, BAN, MON, DONG, TI_LE, la, heSo,
     dong: (m, lv, c) => Object.entries(m.b).map(([k, v]) => { const [t, f] = DONG[k], x = v * heSo(m, lv, c); return t + ' ' + (k === 'thorn' || k === 'leech' || k === 'armor' ? '' : '+') + f(x); }), // các dòng chỉ số để đọc
     roi(lord, diff, rnd = Math.random) { const [h, x] = TI_LE[diff], u = rnd(); if (u < h && Object.hasOwn(HK, lord)) return 'h:' + lord; const L = Object.keys(MON).filter(k => MON[k].bac === (u < h + x ? 'x' : 't')); return L[Math.floor(rnd() * L.length)]; },
     nhat(kho, ma) { if (!Object.hasOwn(kho, ma)) { kho[ma] = 0; return { moi: true, lv: 0 }; } if (kho[ma] < MAX) return { lv: ++kho[ma] }; return { lv: MAX, vang: BAN[MON[ma].bac] }; }, // nhặt vào kho

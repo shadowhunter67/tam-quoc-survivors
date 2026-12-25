@@ -92,6 +92,12 @@ else if (kind === 'luat') {
   { // hệ số nhóm: thêm người thì địch luôn cứng hơn, trùm nhiều máu hơn; sát thương nằm trong khoảng hợp lý
     for (let d = 0; d < 5; d++) { let cu = 0, trum = 0; for (let n = 1; n <= 10; n++) { const S = Sim.create(1, n > 1 ? { diff: d, players: Array.from({ length: n }, () => ({ char: 'luubi' })) } : { diff: d, char: 'luubi' }); assert(S.tough > cu && S.bossMul > trum && S.pain > 0.8 && S.pain < 2.4, `hệ số nhóm ${n} người trận ${d + 1} lệch`); cu = S.tough; trum = S.bossMul; } }
   }
+  { // Bất Diệt Kim Thân: đủ điều kiện thì không mất máu, vàng dừng; thiếu một điều kiện thì không thành
+    const du = ['h:dongtrac+5', 'h:huachu+5', 'h:hahaudon+5', 'h:hoada+5'], thu = (tb, f) => { const S = Sim.create(3, { char: 'huachu', diff: 4, tb }), p = S.p; p.tn.sinh = 150; p.passives = { giap: 5, thuoc: 5 }; if (f) f(p); S.t = 600; S.firstBox = 1e9; let ok = 0; for (let i = 0; i < 60 * 20 && S.mode === 'play'; i++) { p.next = 1e9; Sim.step(S, 0, 0); ok += S.events.filter(e => e.k === 'kim').length; S.events.length = 0; } return [ok, S.mode, p.hp === p.maxHp, S.gold]; };
+    const [n, mode, day, vang] = thu(du); assert(n === 1 && mode === 'play' && day && vang === 0, 'Kim Thân phải bất tử và không nhận vàng: ' + [n, mode, day, vang]);
+    for (const [tb, f] of [[du.slice(1)], [['h:lubo+5', ...du.filter(x => !x.includes('hahaudon'))]], [du.map(x => x.replace('+5', '+4'))], [du, p => { p.tn.sinh = 145; }], [du, p => { p.passives.giap = 4; }]]) assert(thu(tb, f)[0] === 0, 'thiếu điều kiện mà vẫn thành Kim Thân');
+    for (const o of Object.keys(TrangBi.O)) assert(Object.values(TrangBi.MON).some(m => m.o === o && m.bac === 'h' && (m.b.hp || m.b.armor || m.b.regen)), 'ô ' + o + ' không có báu vật hộ thân');
+  }
   { // trang bị: đủ báu vật cho mọi tướng, chỉ số có thật, tên không trùng, mã bậy bị loại, đúng chủ gấp rưỡi
     const T = globalThis.TrangBi, M = Object.values(T.MON); assert(M.filter(m => m.bac === 'h').map(m => m.chu).join() === Object.keys(Sim.CHARS).join(), 'báu vật phải theo đúng thứ tự tướng');
     const cu = [Sim.WEAPONS, Sim.EVOS, Sim.TT, Sim.PASSIVES, Sim.SHOP, Sim.NGUA].flatMap(o => Object.values(o).map(x => x.name.toLowerCase())), t = M.map(m => m.ten.toLowerCase()); assert(new Set(t).size === t.length && !t.some(x => cu.includes(x)), 'tên trang bị bị trùng');
