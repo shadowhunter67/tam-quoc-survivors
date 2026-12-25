@@ -101,10 +101,10 @@
   const BOXES = [null, { name: 'Rương đồng', add: 1 }, { name: 'Rương bạc', add: 2 }, { name: 'Rương vàng', add: 3 }];
 
   const ENEMIES = {
-    tot: { hp: 14, sp: 62, dmg: 6, r: 15, xp: 1, coin: 1, box: 0.0027 },
-    ma: { hp: 24, sp: 78, dmg: 8, r: 17, xp: 2, coin: 2, box: 0.007 },
-    xe: { hp: 95, sp: 44, dmg: 14, r: 21, xp: 5, coin: 4, box: 0.052 },
-    cung: { hp: 18, sp: 58, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.007 },
+    tot: { hp: 14, sp: 62, dmg: 6, r: 15, xp: 1, coin: 1, box: 0.0017 },
+    ma: { hp: 24, sp: 78, dmg: 8, r: 17, xp: 2, coin: 2, box: 0.0043 },
+    xe: { hp: 95, sp: 44, dmg: 14, r: 21, xp: 5, coin: 4, box: 0.032 },
+    cung: { hp: 18, sp: 58, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.0043 },
     boss: { hp: 8200, sp: 72, dmg: 20, r: 40, xp: 0 },
   };
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
@@ -129,7 +129,7 @@
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   const LORDS = ['tumay', 'lubo', 'vienthieu', 'truonggiac', 'taothao'], BOSS_GAP = 75, LV_GAP = 4; // trận vô hạn: trùm lần lượt, cách nhau BOSS_GAP giây; hai lần lên cấp cách nhau ít nhất LV_GAP giây
-  const xpNeed = lv => lv === 1 ? 5 : Math.round(4 + lv * 3 + lv * lv * 0.5);
+  const xpNeed = lv => lv === 1 ? 5 : Math.round(4 + lv * 3 + lv * lv * 0.65);
 
   // opt: { diff: 0..4, up: { mau: 2, ... }, char: 'quanvu' }; chơi nhóm: { diff, players: [{ up, char }, ...] }
   // Kinh nghiệm, cấp, vàng và rương dùng chung cả đội (cấp lưu ở players[0]); máu, kỹ năng, thẻ thì mỗi người một bộ.
