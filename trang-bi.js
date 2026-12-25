@@ -1,0 +1,36 @@
+// Trang bị rơi từ trùm. Bốn ô: vũ khí, giáp, mũ, bảo vật. Ba bậc: trắng (1 dòng), xanh (2 dòng), hoàng kim (báu vật riêng của từng tướng, chỉ rơi khi hạ đúng tướng đó).
+// Trùng món đã có thì món đó lên một bậc rèn (+10% chỉ số, tối đa +5); đủ +5 rồi thì đổi thành vàng. Mã món: 't:vk:dmg', 'x:vk:dmg.crit', 'h:lubo'; gửi qua mạng thêm bậc rèn: 'h:lubo+2'.
+(function (root) {
+  'use strict';
+  const O = { vk: 'Vũ khí', giap: 'Giáp', mu: 'Mũ', bao: 'Bảo vật' }, BAC = { t: 'Trắng', x: 'Xanh', h: 'Hoàng kim' }, MAX = 5, REN = 0.1, CHU = 1.5, BAN = { t: 40, x: 90, h: 250 };
+  // một dòng chỉ số: [câu, cách viết số]
+  const pt = v => (Math.round(v * 1000) / 10).toLocaleString('vi-VN') + '%', so = v => (Math.round(v * 100) / 100).toLocaleString('vi-VN');
+  const DONG = { dmg: ['Sát thương', pt], crit: ['Tỉ lệ chí mạng', pt], haste: ['Tốc độ ra đòn', pt], hp: ['Máu tối đa', so], armor: ['Giảm mỗi đòn trúng người', so], dodge: ['Né đòn', pt], wise: ['Kinh nghiệm', pt], regen: ['Hồi máu mỗi giây', so], area: ['Tầm và cỡ chiêu', pt], greed: ['Vàng', pt], pace: ['Tốc độ chạy', pt], loot: ['Rương rơi', pt], far: ['Sát thương lên quân ở xa', pt], rage: ['Sát thương khi cạn máu, tối đa', pt], thorn: ['Phản đòn', so], leech: ['Máu hồi khi hạ đủ 12 quân', so], patient: ['Sát thương thêm mỗi phút', pt], upbox: ['Cơ hội rương lên một bậc', pt], boom: ['Cơ hội quân ngã phát nổ', pt], charm: ['Làm chậm quân ở gần', pt] };
+  const CO_BAN = { vk: { dmg: 0.03, crit: 0.02, haste: 0.02 }, giap: { hp: 12, armor: 0.4, dodge: 0.015 }, mu: { wise: 0.03, regen: 0.15, area: 0.025 }, bao: { greed: 0.06, pace: 0.02, loot: 0.08 } };
+  const TEN = { 't:vk:dmg': 'Đao Sắt', 't:vk:crit': 'Chủy Thủ', 't:vk:haste': 'Kiếm Nhẹ', 't:giap:hp': 'Áo Bông Dày', 't:giap:armor': 'Giáp Da Trâu', 't:giap:dodge': 'Áo Vải Gọn', 't:mu:wise': 'Khăn Thư Sinh', 't:mu:regen': 'Nón Lá Thuốc', 't:mu:area': 'Mũ Lính Canh', 't:bao:greed': 'Túi Tiền Vải', 't:bao:pace': 'Bùa Đi Đường', 't:bao:loot': 'La Bàn Gỗ',
+    'x:vk:dmg.crit': 'Bách Luyện Đao', 'x:vk:dmg.haste': 'Thanh Phong Kiếm', 'x:vk:crit.haste': 'Truy Hồn Kiếm', 'x:giap:hp.armor': 'Minh Quang Giáp', 'x:giap:hp.dodge': 'Liên Hoàn Giáp', 'x:giap:armor.dodge': 'Ngư Lân Giáp', 'x:mu:wise.regen': 'Tiến Hiền Quan', 'x:mu:wise.area': 'Thông Thiên Quan', 'x:mu:regen.area': 'Hổ Văn Khôi', 'x:bao:greed.pace': 'Tụ Bảo Bội', 'x:bao:greed.loot': 'Thông Bảo Bội', 'x:bao:pace.loot': 'Thần Hành Bội' };
+  const MON = {}; // mã -> { ma, ten, o, bac, b, chu }
+  for (const ma in TEN) { const [bac, o, d] = ma.split(':'), b = {}; for (const k of d.split('.')) b[k] = CO_BAN[o][k] * (bac === 'x' ? 1.5 : 1); MON[ma] = { ma, ten: TEN[ma], o, bac, b }; }
+  // báu vật, theo thứ tự các tướng trong CHARS (hình cũng cắt theo thứ tự này)
+  const HK = {
+    luubi: ['bao', 'Huyết Chiếu Y Đái', { regen: 0.5, wise: 0.06 }], quanvu: ['giap', 'Lục Cẩm Chiến Bào', { armor: 1, crit: 0.04 }], truongphi: ['mu', 'Báo Đầu Khôi', { hp: 20, dmg: 0.05 }], trieuvan: ['vk', 'Thanh Công Bảo Kiếm', { crit: 0.05, dodge: 0.03 }],
+    gialuong: ['mu', 'Luân Cân Ngọa Long', { haste: 0.05, wise: 0.06 }], macsieu: ['giap', 'Thú Diện Ngân Giáp', { pace: 0.05, armor: 0.8 }], hoangtrung: ['vk', 'Thước Họa Cung', { far: 0.12, crit: 0.03 }], nguydien: ['vk', 'Huyết Ẩm Đao', { leech: 1, dmg: 0.05 }],
+    nguyetanh: ['bao', 'Thiên Công Đồ Phổ', { haste: 0.05, area: 0.04 }], taothao: ['bao', 'Mạnh Đức Tân Thư', { greed: 0.15, wise: 0.06 }], hahaudon: ['mu', 'Bàn Long Khôi', { thorn: 20, armor: 0.7 }], truonglieu: ['mu', 'Tiêu Dao Khôi', { haste: 0.05, pace: 0.04 }],
+    dienvi: ['giap', 'Ác Lai Thiết Giáp', { rage: 0.15, hp: 20 }], huachu: ['giap', 'Hổ Vệ Trọng Giáp', { hp: 35, armor: 0.7 }], tumay: ['mu', 'Trủng Hổ Quan', { patient: 0.03, hp: 15 }], quachgia: ['bao', 'Di Kế Cẩm Thư', { upbox: 0.15, wise: 0.05 }],
+    tonsach: ['mu', 'Bá Vương Khôi', { area: 0.05, dmg: 0.05 }], tonquyen: ['vk', 'Bạch Hồng Kiếm', { dmg: 0.06, loot: 0.12 }], chudu: ['bao', 'Cố Khúc Dao Cầm', { area: 0.05, haste: 0.04 }], lucton: ['bao', 'Đại Đô Đốc Ấn', { boom: 0.04, dmg: 0.05 }],
+    camninh: ['bao', 'Cẩm Phàm Linh Đang', { loot: 0.2, pace: 0.04 }], thuonghuong: ['giap', 'Loan Phụng Giáp', { crit: 0.03, dodge: 0.03 }], lubo: ['mu', 'Tam Xoa Tử Kim Quan', { dmg: 0.07, crit: 0.03 }], dieuthuyen: ['giap', 'Nghê Thường Vũ Y', { charm: 0.08, dodge: 0.03 }],
+    dongtrac: ['vk', 'Thất Bảo Đao', { dmg: 0.06, armor: 0.7 }], vienthieu: ['vk', 'Tư Triệu Kiếm', { far: 0.08, dmg: 0.05 }], truonggiac: ['vk', 'Cửu Tiết Trượng', { area: 0.05, haste: 0.04 }], hoada: ['bao', 'Thanh Nang Kim Châm', { regen: 0.6, hp: 20 }],
+    tumaviem: ['mu', 'Cửu Lưu Miện', { wise: 0.08, greed: 0.12 }], doduc: ['giap', 'Vũ Khố Giáp', { armor: 0.8, dmg: 0.05 }], vuongtuan: ['bao', 'Lâu Thuyền Soái Kỳ', { pace: 0.05, area: 0.04 }], duongho: ['giap', 'Khinh Cừu Bào', { hp: 25, regen: 0.4 }],
+    dangngai: ['vk', 'Khai Sơn Phủ', { dmg: 0.06, hp: 15 }], chunghoi: ['vk', 'Lăng Vân Kiếm', { crit: 0.04, haste: 0.04 }], vanuong: ['mu', 'Phượng Sí Khôi', { dmg: 0.06, dodge: 0.02 }], nguyenco: ['mu', 'Cửu Vĩ Phượng Thoa', { regen: 0.4, wise: 0.07 }],
+  };
+  for (const c in HK) { const [o, ten, b] = HK[c]; MON['h:' + c] = { ma: 'h:' + c, ten, o, bac: 'h', b, chu: c }; }
+  const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), heSo = (m, lv, c) => (1 + REN * lv) * (m.chu && m.chu === c ? CHU : 1);
+  const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
+  root.TrangBi = { O, BAC, MAX, REN, CHU, BAN, MON, DONG, TI_LE, la, heSo,
+    dong: (m, lv, c) => Object.entries(m.b).map(([k, v]) => { const [t, f] = DONG[k], x = v * heSo(m, lv, c); return t + ' ' + (k === 'thorn' || k === 'leech' || k === 'armor' ? '' : '+') + f(x); }), // các dòng chỉ số để đọc
+    roi(lord, diff, rnd = Math.random) { const [h, x] = TI_LE[diff], u = rnd(); if (u < h && Object.hasOwn(HK, lord)) return 'h:' + lord; const L = Object.keys(MON).filter(k => MON[k].bac === (u < h + x ? 'x' : 't')); return L[Math.floor(rnd() * L.length)]; },
+    nhat(kho, ma) { if (!Object.hasOwn(kho, ma)) { kho[ma] = 0; return { moi: true, lv: 0 }; } if (kho[ma] < MAX) return { lv: ++kho[ma] }; return { lv: MAX, vang: BAN[MON[ma].bac] }; }, // nhặt vào kho
+    locKho(r) { const s = {}; if (r && typeof r === 'object') for (const k in MON) if (Object.hasOwn(r, k)) s[k] = Math.max(0, Math.min(MAX, Math.floor(Number(r[k])) || 0)); return s; },
+    doc(L) { const s = [], co = {}; if (Array.isArray(L)) for (const x of L.slice(0, 8)) { const q = /^([\w:.]{4,40})\+([0-5])$/.exec(x); if (q && la(q[1]) && !co[MON[q[1]].o]) { co[MON[q[1]].o] = 1; s.push([MON[q[1]], +q[2]]); } } return s; }, // danh sách gửi qua mạng: mỗi ô một món, mã lạ thì bỏ
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

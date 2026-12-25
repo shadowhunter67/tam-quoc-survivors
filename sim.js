@@ -3,7 +3,8 @@
   'use strict';
   if (!root.TuyetKy && typeof require === 'function') require('./tuyet-ky.js');
   if (!root.KyDuyen && typeof require === 'function') require('./ky-duyen.js');
-  const TK = root.TuyetKy, KD = root.KyDuyen, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TAU = Math.PI * 2;
+  if (!root.TrangBi && typeof require === 'function') require('./trang-bi.js');
+  const TK = root.TuyetKy, KD = root.KyDuyen, TB = root.TrangBi, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TAU = Math.PI * 2;
 
   // ---- tướng: mỗi người một tuyệt kỹ khởi đầu và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
@@ -53,7 +54,8 @@
   const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng', tan: 'Tấn' };
 
   // ---- kỹ năng và bản tiến hóa: số liệu ở tuyet-ky.js. own = chủ nhân; tướng nào cũng nhặt được tuyệt kỹ của mọi tướng. Kỹ năng cấp tối đa + có bổ trợ `need` thì thẻ tiến hóa chắc chắn hiện ----
-  const WEAPONS = TK.W, EVOS = TK.E, TT = TK.TT;
+  const WEAPONS = TK.W, EVOS = TK.E, TT = TK.TT, HEP = 0.85, BU = 1.2; // BU: bù sát thương cho phần tầm bị thu. HEP: thu tầm và cỡ của mọi chiêu, để khi nhiều chiêu vẫn thấy đòn địch mà né
+  for (const L of [WEAPONS, EVOS, TT]) for (const k in L) { const s = (v, f) => Array.isArray(v) ? v.map(f) : f(v); L[k].r = s(L[k].r, x => Math.round(x * HEP)); L[k].dmg = s(L[k].dmg, x => Math.round(x * BU * 10) / 10); }
   // ---- điểm tiềm năng, đặt lại mỗi ván: mỗi lần lên cấp được DIEM điểm. suc, noi: tăng sát thương các chiêu cùng loại (WEAPONS[k].loai). Đủ hai chỉ số trong TT[k].can thì tuyệt kỹ của chính mình lên bậc Tối thượng ----
   const DIEM = 5, CHISO = {
     suc: { name: 'Sức mạnh', desc: 'Chiêu ngoại công đánh mạnh thêm 3%', v: 0.006 },
@@ -69,7 +71,7 @@
     trong: { name: 'Trống Trận', desc: 'Kỹ năng ra đòn nhanh hơn 8%' },
     luong: { name: 'Quân Lương', desc: 'Tầm hút kinh nghiệm +35%' },
     baokich: { name: 'Thanh Công Kiếm', desc: 'Tỉ lệ chí mạng +6%, chí mạng gây gấp đôi' },
-    tam: { name: 'Cờ Soái', desc: 'Tầm và cỡ kỹ năng +7%' },
+    tam: { name: 'Cờ Soái', desc: 'Tầm và cỡ kỹ năng +7% (quá 30% thì phần dư tính một nửa)' },
     thuoc: { name: 'Hồ Lô Tiên Dược', desc: 'Hồi thêm 0,5 máu mỗi giây' },
     vanmay: { name: 'Kỳ Lân Ngọc', desc: 'Rương rơi nhiều hơn 20%, dễ ra bạc và vàng hơn' },
     yencuong: { name: 'Xe Chỉ Nam', desc: 'Tên, thương, ngựa và mọi thứ bay đi nhanh, xa hơn 10%' },
@@ -126,6 +128,7 @@
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = Object.assign({}, CHARS[char]), ngua = KD.isNgua(o.ngua) ? o.ngua : '', N = KD.NGUA[ngua], cong = (b, x) => { for (const k in b) B[k] = (B[k] || 0) + b[k] * x; };
     for (const k in SHOP) if (SHOP[k].b && u(k)) cong(SHOP[k].b, u(k)); for (const j of duyen) if (KD.DUYEN[j].t.includes(char)) cong(KD.DUYEN[j].b, 1); // buff của tướng + cửa hàng + kỳ duyên + ngựa
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
+    for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
     const hp = 100 + 10 * u('mau') + (B.hp || 0);
     return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, o: 0, nx: 1e9, ny: 0, yen: 0, phao: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0 };
@@ -142,7 +145,7 @@
   }
   const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
   const pas = (p, k) => p.passives[k] || 0;
-  const area = p => (1 + 0.07 * pas(p, 'tam')) * (1 + (p.B.area || 0));
+  const area = p => { const v = (1 + 0.07 * pas(p, 'tam')) * (1 + (p.B.area || 0)) - 1; return 1 + (v > 0.3 ? 0.3 + (v - 0.3) * 0.5 : v); }; // cộng quá 30% thì phần dư chỉ còn một nửa
   const reach = p => 1 + 0.1 * pas(p, 'yencuong');
   const speed = p => 165 * p.pace * (p.vot > 0 ? 1.6 : 1) * (1 + 0.08 * pas(p, 'chienma')) * (1 + CHISO.than.chay * p.tn.than);
   const MUON = 0.75; // dùng tuyệt kỹ của tướng khác: sát thương còn 75%, để tuyệt kỹ của chính mình vẫn nổi bật
