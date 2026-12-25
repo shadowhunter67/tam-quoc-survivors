@@ -53,7 +53,7 @@ function deal(R) {
   const S = R.S, wait = S.players.filter(p => p.choices.length && !p.gone).map(p => R.names[p.id]), left = Math.max(0, Math.ceil((R.pickBy - performance.now()) / 1000));
   R.members.forEach(c => { const p = S.players[c.pid]; send(c, { t: 'lv', level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), wait, left }); });
 }
-const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo }])), ps: p.passives });
+const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo }])), ps: p.passives, mo: !!p.mo });
 const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {

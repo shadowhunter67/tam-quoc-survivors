@@ -40,7 +40,7 @@
     vuongtuan: { name: 'Vương Tuấn', side: 'tan', w: 'ngua', buff: 'Thuận dòng xuôi nam', desc: 'Chạy liên tục thì ra đòn nhanh dần, sau 4 giây được +24%', flow: 0.24 },
     duongho: { name: 'Dương Hỗ', side: 'tan', w: 'bang', buff: 'Khinh cừu hoãn đới', desc: 'Bình máu rơi nhiều gấp rưỡi và hồi thêm một nửa', kind: 0.5 },
     dangngai: { name: 'Đặng Ngải', side: 'tan', w: 'phao', buff: 'Đồn điền', desc: 'Mỗi phút trôi qua được thêm 12 máu tối đa', farm: 12 },
-    chunghoi: { name: 'Chung Hội', side: 'tan', w: 'phi', buff: 'Dã tâm', desc: 'Mỗi ô kỹ năng, bổ trợ đang có cho +4% sát thương', ambit: 0.04 },
+    chunghoi: { name: 'Chung Hội', side: 'tan', w: 'phi', buff: 'Dã tâm', desc: 'Mỗi ô kỹ năng, bổ trợ đang có cho +6% sát thương', ambit: 0.06 },
     vanuong: { name: 'Văn Ương', side: 'tan', w: 'thet', buff: 'Đơn kỵ phá vạn quân', desc: 'Mỗi quân địch ở gần cho +2,5% sát thương, tối đa +40%', crowd: 0.025 },
     nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', w: 'gio', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 12% máu', lvheal: 0.12 },
   };
@@ -113,7 +113,7 @@
     { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.5, n: 1.25, dmg: 1.3, boss: 1.6, gold: 1.5 },
     { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.42, boss: 2, gold: 2.2 },
     { name: 'Xích Bích', lord: 'taothao', hp: 2, n: 1.5, dmg: 1.5, boss: 2.4, gold: 3 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.65, boss: 3, gold: 4, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, không giới hạn ô
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.65, boss: 3, gold: 4, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, nâng hết 6 ô thì mở giới hạn
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -136,7 +136,7 @@
   const isChar = k => typeof k === 'string' && Object.hasOwn(CHARS, k);
   function hero(o, i, n) {
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = CHARS[char], hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, chuoi: 0, da: 0, vay: 0, vu: 0, revived: false,
+    return { id: i, char, B, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, shield: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, chuoi: 0, da: 0, vay: 0, vu: 0, revived: false,
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], box: 0 };
   }
   function create(seed, opt) {
@@ -417,9 +417,14 @@
   // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng ở cấp lúc ghép, không chiếm ô và không mời nâng cấp nữa.
   const merged = (p, k) => Object.keys(p.weapons).some(w => p.weapons[w].evo && EVOS[w].need === k);
   const slots = p => Object.keys(p.weapons).length + Object.keys(p.passives).filter(k => !merged(p, k)).length;
-  const oMax = S => DIFFS[S.diff].endless ? Infinity : MAX_O; // số ô tối đa của trận này
+  const oMax = p => p.mo ? Infinity : MAX_O; // p.mo: đã mở giới hạn ô (chỉ trận vô hạn)
+  // Trận vô hạn: đủ 6 ô và không còn gì để nâng hay ghép thì mở giới hạn, mở rồi thì giữ tới hết ván.
+  function moO(S, p) {
+    if (!S.D.endless || p.mo || slots(p) < MAX_O || Object.keys(p.weapons).some(k => canEvolve(p, k) || (!p.weapons[k].evo && p.weapons[k].lv < WEAPONS[k].max)) || Object.keys(p.passives).some(k => !merged(p, k) && p.passives[k] < PASSIVES[k].max)) return;
+    p.mo = true; S.events.push({ k: 'moo', p: p.id });
+  }
   function offer(S, p, box) {
-    const add = box ? BOXES[box].add : 1, pool = [], free = oMax(S) - slots(p), want = 3 + (p.B.cards || 0), raw = Object.keys(p.weapons).filter(w => !p.weapons[w].evo);
+    const add = box ? BOXES[box].add : 1, pool = [], free = oMax(p) - slots(p), want = 3 + (p.B.cards || 0), raw = Object.keys(p.weapons).filter(w => !p.weapons[w].evo);
     // còn đúng một ô mà chưa cặp nào ghép được: chỉ mời thứ ghép được với đồ đang có, để không bao giờ kẹt đầy ô mà không ghép được
     const last = free === 1 && raw.length && !raw.some(w => pas(p, EVOS[w].need)), fits = k => WEAPONS[k] ? pas(p, EVOS[k].need) > 0 : raw.some(w => EVOS[w].need === k), room = k => free > 0 && (!last || fits(k));
     const helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
@@ -444,7 +449,7 @@
     else if (c.kind === 'evo') { const w = p.weapons[c.k]; w.evo = true; w.lv = WEAPONS[c.k].max; w.cd = 0.3; S.events.push({ k: 'evolve', p: p.id, w: c.k }); }
     else if (c.kind === 'p') { const n = c.lv - pas(p, c.k); p.passives[c.k] = c.lv; if (c.k === 'mau') { p.maxHp += 20 * n; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 20 * n); } }
     else if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30);
-    p.choices = []; p.inv = Math.max(p.inv, 0.6); resume(S); return true;
+    moO(S, p); p.choices = []; p.inv = Math.max(p.inv, 0.6); resume(S); return true;
   }
   function resume(S) { if (S.mode === 'levelup' && S.players.every(q => !q.choices.length)) { S.mode = 'play'; checkLevel(S); } } // cả đội chọn xong mới chạy tiếp
   function checkLevel(S) {

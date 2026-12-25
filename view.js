@@ -178,6 +178,7 @@
       case 'wave': banner('Quân địch bao vây!'); arp('w', [220, 220, 330]); break;
       case 'boss': banner(ten(e.lord) + ' xuất trận!', e.lord); shake = 16; arp('b', [165, 156, 147, 110]); break;
       case 'level': if (!S.p.box) arp('l', [523, 659, 784, 1047]); if (S.mode === 'levelup') showCards(); break;
+      case 'moo': banner('Đã mở giới hạn ô!'); arp('e', [392, 523, 659, 784, 1047]); break;
       case 'evolve': banner(Sim.EVOS[e.w].name + '!'); shake = 14; ring(S.p.x, S.p.y, 260, '#ffd257'); toe(S.p.x, S.p.y, 34, { c: ['#ffd257', '#fff3b0', '#ff9a2e'], v: 460, up: 60, g: 200, T: 0.9, s: 7 }); arp('e', [392, 523, 659, 784, 1047, 1319]); break;
       case 'bossdie': banner('Đã hạ ' + ten(e.lord) + '! Đánh tiếp nào'); shake = 14; arp('v', [523, 659, 784, 1047, 1319]); break;
       case 'up': ring(S.p.x, S.p.y, 90, '#ffd257'); tone('heal', 0, 600, 900, 0.15, 0.08, 'sine'); break; // đồ đã tối đa: mạnh thêm 3%
@@ -197,8 +198,8 @@
     set('c', S.p.char, x => $('mat').innerHTML = `<span class="vien">${mat(x, 50)}</span>`); const hp = Math.max(0, S.p.hp), hm = S.p.maxHp; set('hp', Math.ceil(hp) + ' / ' + Math.round(hm), x => { mauSo.textContent = x; mauBar.style.width = Math.min(100, hp / hm * 100) + '%'; }); set('dau', hp > 0 && hp / hm < 0.3 && screen !== 'menu' ? 0.32 : 0, x => $('dau').style.opacity = x); // máu thấp: mép màn hình ửng đỏ
     set('lv', 'Cấp ' + S.p.level, x => $('lv').textContent = x); set('t', fmt(S.t), x => $('time').textContent = x); set('k', Math.floor(S.gold) + '|' + S.kills, x => { const [v, k] = x.split('|'); $('right').innerHTML = `<span title="Vàng">${ico('coin', 26)}${v}</span><span title="Quân đã hạ">${ico('luc', 26)}${k}</span>`; });
     const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bn', ten(S.lord), x => document.querySelector('#bossbar b').textContent = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%');
-    const k = JSON.stringify([Object.entries(S.weapons).map(([a, w]) => a + w.lv + !!w.evo), S.passives]);
-    if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.evo ? '★' : w.lv, w.evo ? 'sao' : '')).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l, 'bt')).join('') + '<div class="chip trong"></div>'.repeat(VH(S.diff) ? 0 : Math.max(0, Sim.MAX_O - Sim.slots(S.p))); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); }
+    const k = JSON.stringify([Object.entries(S.weapons).map(([a, w]) => a + w.lv + !!w.evo), S.passives, !!S.p.mo]);
+    if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.evo ? '★' : w.lv, w.evo ? 'sao' : '')).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l, 'bt')).join('') + '<div class="chip trong"></div>'.repeat(S.p.mo ? 0 : Math.max(0, Sim.MAX_O - Sim.slots(S.p))); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); }
   }
   function ico(k, size, evo) { // hình minh hoạ cắt từ sprites.png: tướng (khung đứng) hoặc biểu tượng
     const [name, f] = ICON[k] || (Sim.isChar(k) ? [k, 1] : [IC, 19]), m = SP[name], cw = m.c || 99, q = size / Math.max(m.w, m.h);
@@ -351,14 +352,14 @@
   }
   function bangGhep(ve) { // bảng tra mọi công thức; ve = hàm quay lại
     if (screen === 'menu') S = Sim.create(1, { diff: save.diff, char: save.char }); const own = Object.keys(S.weapons), char = S.p.char, L = ['k_' + char, ...Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own)]; L.sort((a, b) => own.includes(b) - own.includes(a));
-    overlay('<h2>Bảng ghép kỹ năng</h2><p>Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5 không giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><div class="ghep">' + L.map(cong).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
+    overlay('<h2>Bảng ghép kỹ năng</h2><p>Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5: nâng hết cả 6 ô thì mở giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><div class="ghep">' + L.map(cong).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
   }
   function showCards() {
     screen = 'cards'; cardsAt = performance.now();
     const bx = S.p.box | 0; overlay((bx ? `<div class="chest b${bx}">${ico('box' + bx, 92)}</div><h2>${Sim.BOXES[bx].name}! Mỗi thẻ cộng ${bx > 1 ? 'tới ' : ''}${Sim.BOXES[bx].add} cấp</h2>` : '<h2>Lên cấp ' + S.p.level + '. Chọn một</h2>') + `<div class="cards ${S.choices.length > 3 ? 'c4' : ''}">` + S.choices.map((c, i) => {
       const d = c.kind === 'evo' ? Sim.EVOS[c.k] : c.kind === 'w' ? Sim.WEAPONS[c.k] : c.kind === 'p' ? Sim.PASSIVES[c.k] : { name: 'Nghỉ chân', desc: 'Hồi 30 máu' };
       return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia" ${c.kind === 'heal' ? '' : `data-tt="${c.k}${c.kind === 'evo' ? '*' : ''}"`}>${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
-    }).join('') + `</div><p style="margin-top:16px">${VH(S.diff) ? 'Trận vô hạn: <b>không giới hạn ô</b>' : `Đang dùng <b>${Sim.slots(S.p)}/${Sim.MAX_O} ô</b>`}${!VH(S.diff) && Sim.slots(S.p) >= Sim.MAX_O ? ', ghép hai thẻ để trống thêm ô' : ''}</p>` + '<p>Bấm phím 1 đến ' + S.choices.length + ' hoặc chạm vào thẻ</p>' + (S.rerolls > 0 ? `<button class="alt" id="re">${ico('doi', 30)} Đổi thẻ (còn ${S.rerolls}, phím R)</button>` : ''));
+    }).join('') + `</div><p style="margin-top:16px">${S.p.mo ? 'Đã nâng hết 6 ô: <b>không còn giới hạn ô</b>' : `Đang dùng <b>${Sim.slots(S.p)}/${Sim.MAX_O} ô</b>`}${S.p.mo ? '' : VH(S.diff) ? ', nâng hết cả ' + Sim.MAX_O + ' ô thì mở giới hạn' : Sim.slots(S.p) >= Sim.MAX_O ? ', ghép hai thẻ để trống thêm ô' : ''}</p>` + '<p>Bấm phím 1 đến ' + S.choices.length + ' hoặc chạm vào thẻ</p>' + (S.rerolls > 0 ? `<button class="alt" id="re">${ico('doi', 30)} Đổi thẻ (còn ${S.rerolls}, phím R)</button>` : ''));
     if (S.rerolls > 0) $('re').onclick = reroll;
     $('box').querySelectorAll('.card').forEach(b => b.onclick = () => pick(+b.dataset.i));
   }
