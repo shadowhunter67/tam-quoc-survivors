@@ -47,7 +47,13 @@
 
   // ---- tuyệt kỹ (tuyet-ky.js): mỗi tướng một biểu tượng, một cặp màu. duoi = lớp dưới chân quân địch ----
   const XOAY = { k_dienvi: 11, k_nguydien: 15 }, TIEN = { k_hoangtrung: 1, k_hahaudon: 1, k_vienthieu: 1, k_tonsach: 1, k_trieuvan: 1, k_doduc: 1 };
-  function kyNen(ctx, s, S, mid) { // vùng: quầng màu, viền chấm và hoa văn riêng, tất cả nằm dưới chân quân
+  // vùng nằm lại trên đất: nền đậm và viền liền ở đúng tầm gây sát thương, cấp nào cũng thấy rõ. Nằm dưới chân quân nên không che quái
+  const BAI = { k_thuonghuong: 1, k_dieuthuyen: 1, k_hoada: 1, k_duongho: 1, k_chudu: 1 }, BAI_NHO = { k_gialuong: 1, k_dongtrac: 1, k_tumaviem: 1 }, VET = { k_lucton: 1, k_vuongtuan: 1, k_trieuvan: 1 }, bai = s => !!(s.small ? BAI_NHO[s.k] || VET[s.k] : BAI[s.k]);
+  function kyNen(ctx, s, S, mid) {
+    if (bai(s)) { g = ctx; const M = window.TuyetKy.MAU[s.k], o = Math.max(0, Math.min(1, s.life * 2.5)), v = (w, c, z) => { g.globalAlpha = z * o; g.strokeStyle = c; g.lineWidth = w; g.stroke(); }; g.beginPath(); g.arc(s.x, s.y, s.r, 0, TAU); g.globalAlpha = 0.3 * o; g.fillStyle = M[0]; g.fill(); if (!VET[s.k]) v(6, '#1a0d05', 0.45); if (!VET[s.k]) v(3, M[1], 0.95); g.globalAlpha = 1; } // vệt kéo dài thì chỉ tô nền, nhiều viền chồng nhau sẽ rối
+    veNen(ctx, s, S, mid);
+  }
+  function veNen(ctx, s, S, mid) { // vùng: quầng màu, viền chấm và hoa văn riêng, tất cả nằm dưới chân quân
     g = ctx; const t = S.t, M = window.TuyetKy.MAU[s.k]; if (!M) return; const [c1, c2] = M, o = Math.max(0, Math.min(1, s.life * 2.5)), k = s.k;
     if (THU[k] && !s.small) { const v = k === 'k_nguyenco'; g.globalAlpha = 0.3 * o; g.fillStyle = '#1a0d05'; g.beginPath(); g.ellipse(s.x, s.y + (v ? 42 : Math.min(k === 'k_macsieu' ? 28 : s.evo > 1 ? 32 : 28, s.r * 0.9)), v ? 17 : Math.min(40, s.r * 1.2), v ? 5 : 7, 0, 0, TAU); g.fill(); g.globalAlpha = 1; return; } // bóng con thú dưới đất
     if (k === 'k_lucton' && !s.small) { sang(c1, s.x, s.y, s.r * 1.5, 0.4 * o); g.globalAlpha = 1; return; }
@@ -143,5 +149,5 @@
     else if (f.k === 'khoi') { g.globalAlpha = 0.38 * o; hat(f.c, f.x, f.y, f.s * (0.6 + u)); }
     else { g.globalAlpha = Math.min(1, o * 1.6); hat(f.c, f.x, f.y, (f.s || 5) * (0.4 + 0.6 * o)); }
   }
-  window.HieuUng = { ky, kyNen, quen() { for (const k in glows) delete glows[k]; }, vet, quanh, ngan, vien, LUA, KHOI };
+  window.HieuUng = { ky, kyNen, bai, quen() { for (const k in glows) delete glows[k]; }, vet, quanh, ngan, vien, LUA, KHOI };
 })();
