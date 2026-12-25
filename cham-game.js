@@ -23,9 +23,9 @@ function van(o) { // { s: hạt giống, td: trình độ, d: trận, char, up, 
   if (o.w) S.p.weapons = { [o.w]: { lv: 1, cd: 0.6 } }; if (o.pas) S.p.passives = { [o.pas]: 3 }; if (o.pas === 'mau') { S.p.maxHp += 60; S.p.hp += 60; }
   const ai = S.players.map((p, i) => May.nguoi(o.td, o.s * 10 + i, o.only)), loi = new Set(), the = [], moc = [0]; let n = 0, thap = 0, trung = 0, yen = 0, yenMax = 0, evo = 0, can = 0, dong = 0;
   while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 600 && !S.bosses) { // trận 5 vô hạn: hạ trùm đầu tiên tính là thắng
-    if (S.mode === 'levelup') {
+    if (S.players.some(p => p.choices.length)) {
       for (const m of soat(S)) loi.add(m); if (!S.players.some(p => p.choices.length)) break; if (the[the.length - 1] !== S.t) the.push(S.t); let i = 0;
-      for (const p of S.players) if (p.choices.length && S.mode === 'levelup') { if (o.pha && R() < 0.3) Sim.reroll(S, p.id); if (p.choices[0].kind === 'heal') can++; if (!Sim.choose(S, ai[p.id].the(S, p), p.id)) i++; } if (i) { loi.add('chọn thẻ bị từ chối'); break; } continue;
+      for (const p of S.players) if (p.choices.length) { if (o.pha && R() < 0.3) Sim.reroll(S, p.id); if (p.choices[0].kind === 'heal') can++; if (!Sim.choose(S, ai[p.id].the(S, p), p.id)) i++; } if (i) { loi.add('chọn thẻ bị từ chối'); break; } continue;
     }
     if (o.pha && n % 1800 === 1799 && S.live.length > 1) Sim.leave(S, S.live[0].id);
     if (!o.yen) for (const p of S.players) ai[p.id].di(S, p, n); n++; Sim.step(S);

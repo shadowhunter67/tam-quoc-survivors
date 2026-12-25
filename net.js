@@ -68,6 +68,7 @@
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
     else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.p.weapons = m.w.w; S.p.passives = m.w.ps; S.p.mo = m.w.mo; S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
+    else if (m.t === 'dung') { if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
     else if (m.t === 'bye') Net.on_.bye(m.name);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
@@ -88,7 +89,7 @@
     const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.bosses = m.bs | 0; if (Sim.isChar(m.lo)) S.lord = m.lo; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
       const p = S.players[i]; if (!a) { p.gone = true; return; }
-      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8];
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9];
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh); }
     });
     S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; S.p.weapons = m.me.w; S.p.passives = m.me.ps; S.p.mo = m.me.mo;
@@ -101,7 +102,7 @@
     S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
     S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.box = a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
-    S.events.push(...m.ev); if (m.m === 'play') Net.on_.resume();
+    S.events.push(...m.ev); if (!m.c) Net.on_.resume();
   }
   Net.step = (dt, x, y) => { // mỗi khung hình: gửi phím, đoán trước vị trí mình, trượt các vật còn lại
     const S = Net.S, p = S.p, now = performance.now(), l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }

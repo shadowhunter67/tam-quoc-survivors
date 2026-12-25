@@ -8,7 +8,7 @@ const md = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function play(seed, opt) { // chơi trọn một ván, trả về S
   const S = Sim.create(seed, opt), K = S.players.length; let n = 0; S.box0 = 0; S.lvUp = 0; S.worst = 0;
   while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 480 && !S.bosses) {
-    if (S.mode === 'levelup') { for (const p of S.players) if (p.choices.length) { if (S.mode === 'levelup') Sim.choose(S, pick(S, p), p.id); } continue; }
+    if (S.players.some(p => p.choices.length)) { for (const p of S.players) if (p.choices.length) Sim.choose(S, pick(S, p), p.id); continue; }
     if (n++ % 6 === 0) for (const p of S.players) {
       if (p.dead) continue; let [x, y] = kind === 'dung-yen' ? [0, 0] : bot(S, p); const d = K > 1 && S.players.find(q => q.dead);
       if (d) { const a = Math.hypot(d.x - p.x, d.y - p.y); if (a > 50) { x = x * 0.6 + (d.x - p.x) / a; y = y * 0.6 + (d.y - p.y) / a; } } p.ix = x; p.iy = y;
@@ -44,7 +44,9 @@ else if (kind === 'luat') {
     for (const c of S.choices) assert(c.lv - c.from === b, `rương ${b} phải cộng ${b} cấp`); const c = S.choices[0]; Sim.choose(S, 0); assert((c.kind === 'w' ? S.p.weapons[c.k].lv : S.p.passives[c.k]) === c.lv && S.mode === 'play', 'cộng cấp');
     const T = Sim.create(5); for (const k of W.slice(0, 6)) T.p.weapons[k] = { lv: 5, cd: 9 }; T.boxes.push(3); Sim.step(T, 0, 0); assert(T.choices.every(c => c.kind !== 'w' || c.lv <= 6), 'không vượt cấp 6'); assert(T.choices.every(c => c.kind !== 'w' || c.from > 0), 'đủ 6 kỹ năng thì không mời thêm');
   }
-  { const S = Sim.create(9, { players: [{ char: 'quanvu' }, { char: 'gialuong' }] }); S.boxes.push(2); Sim.step(S); assert(S.players[0].choices.length === 3 && S.players[1].choices.length === 4, 'cả đội cùng mở rương, Gia Cát Lượng 4 thẻ'); Sim.choose(S, 0, 0); assert(S.mode === 'levelup', 'chờ đồng đội'); Sim.choose(S, 0, 1); assert(S.mode === 'play', 'đủ người thì đi tiếp'); }
+  { const S = Sim.create(9, { players: [{ char: 'quanvu' }, { char: 'gialuong' }] }); S.boxes.push(2); Sim.step(S); assert(S.players[0].choices.length === 3 && S.players[1].choices.length === 4, 'cả đội cùng mở rương, Gia Cát Lượng 4 thẻ'); Sim.choose(S, 0, 0); assert(S.mode === 'play', 'một người chọn xong là đi tiếp, không chờ');
+    const q = S.players[1], x = q.x, h = q.hp; q.ix = 1; for (let i = 0; i < 120; i++) { if (i % 20 === 0) Sim.spawn(S, 'tot', q.x, q.y); S.p.x = 900; S.p.next = 1e9; Sim.step(S); } assert(q.x === x && q.hp >= h, 'đang chọn thì đứng yên, không bị thương');
+    S.boxes.push(1); Sim.step(S); assert(S.mode === 'levelup' && q.cho.length === 1, 'ai cũng đang chọn thì trận dừng, người chọn dở được xếp hàng'); Sim.choose(S, 0, 1); assert(q.choices.length && !q.cho.length && q.box === 1 && S.mode === 'levelup', 'chọn xong tới lượt xếp hàng'); Sim.choose(S, 0, 1); assert(S.mode === 'play'); Sim.leave(S, 1); assert(S.mode === 'levelup', 'chỉ còn người đang chọn thì dừng'); Sim.choose(S, 0, 0); assert(S.mode === 'play'); }
   { // buff từng tướng
     const T = (c, f, o) => { const S = Sim.create(4, Object.assign({ char: c }, o)); S.waves = []; S.p.next = 1e9; S.firstBox = 1e9; f(S); return S; }, foe = (S, x) => { const e = Sim.spawn(S, 'tot', x, 0); e.hp = 1e5; return e; }, run = (S, s) => { for (let i = 0; i < s * 60; i++) Sim.step(S, 0, 0); };
     T('hoada', S => { S.p.hp = 1; S.p.weapons = {}; foe(S, 5); run(S, 0.1); assert(!S.p.dead && S.p.hp > 40 && S.p.revived, 'Hoa Đà đứng dậy'); });

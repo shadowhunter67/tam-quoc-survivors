@@ -117,7 +117,7 @@
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     const hp = 100 + 10 * u('mau') + (B.hp || 0);
     return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, mo: false, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0,
-      power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], box: 0 };
+      power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, choices: [], cho: [], box: 0 };
   }
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, duyen = n > 1 ? KD.co(list.map(q => isChar(q.char) ? q.char : 'quanvu')) : [], players = list.map((q, i) => hero(q, i, n, duyen)), kho = n > 1 ? DIFFS[o.diff || 0].nhom : 0; // kho: chơi nhóm thì địch cứng và đánh đau thêm, trận đầu tăng nhiều hơn trận sau
@@ -401,24 +401,28 @@
     }
     if (!out.length && S.D.endless) { p.choices = []; p.power += 0.03; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30); S.events.push({ k: 'up', p: p.id }); return; } // vô hạn, mọi thứ đã tối đa: tự mạnh thêm, khỏi dừng trận
     if (!out.length) out.push({ kind: 'heal', k: 'heal', from: 0, lv: 0 });
-    p.choices = out; p.box = box || 0; S.mode = 'levelup'; S.events.push({ k: 'level', p: p.id });
+    p.choices = out; p.box = box || 0; S.events.push({ k: 'level', p: p.id });
   }
-  function reroll(S, pid) { const p = S.players[pid || 0]; if (S.mode !== 'levelup' || !p.choices.length || p.rerolls <= 0) return false; p.rerolls--; offer(S, p, p.box); return true; }
+  function reroll(S, pid) { const p = S.players[pid || 0]; if (!dangDanh(S) || !p.choices.length || p.rerolls <= 0) return false; p.rerolls--; offer(S, p, p.box); return true; }
   function choose(S, i, pid) {
-    const p = S.players[pid || 0], c = p.choices[i]; if (S.mode !== 'levelup' || !c) return false;
+    const p = S.players[pid || 0], c = p.choices[i]; if (!dangDanh(S) || !c) return false;
     if (c.kind === 'w') { if (p.weapons[c.k]) p.weapons[c.k].lv = c.lv; else p.weapons[c.k] = { lv: c.lv, cd: 0.3 }; }
     else if (c.kind === 'evo') { const w = p.weapons[c.k]; w.evo = true; w.lv = WEAPONS[c.k].max; w.cd = 0.3; S.events.push({ k: 'evolve', p: p.id, w: c.k }); }
     else if (c.kind === 'p') { const n = c.lv - pas(p, c.k); p.passives[c.k] = c.lv; if (c.k === 'mau') { p.maxHp += 20 * n; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 20 * n); } }
     else if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30);
-    moO(S, p); p.choices = []; p.inv = Math.max(p.inv, 0.6); resume(S); return true;
+    moO(S, p); p.choices = []; p.inv = Math.max(p.inv, S.players.length > 1 ? 1.2 : 0.6); while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); resume(S); return true;
   }
-  function resume(S) { if (S.mode === 'levelup' && S.players.every(q => !q.choices.length)) { S.mode = 'play'; checkLevel(S); } } // cả đội chọn xong mới chạy tiếp
+  const dangDanh = S => S.mode === 'play' || S.mode === 'levelup';
+  // Trận chỉ dừng khi MỌI người còn đứng đều đang chọn thẻ; một người chọn xong là chạy tiếp, ai chưa chọn thì đứng yên và không bị thương (step)
+  function xetDung(S) { if (!dangDanh(S)) return; const L = S.players.filter(q => !q.gone && !q.dead); S.mode = L.length && L.every(q => q.choices.length) ? 'levelup' : 'play'; }
+  function resume(S) { const cu = S.mode; xetDung(S); if (cu === 'levelup' && S.mode === 'play') checkLevel(S); }
   function checkLevel(S) {
     const p = S.p; if (S.mode !== 'play') return; let box = 0;
     if (S.boxes.length) box = S.boxes.shift(); else if (p.xp >= p.next && S.t - S.lvAt >= LV_GAP) { S.lvAt = S.t; p.xp -= p.next; p.level++; p.next = need(S, p.level); for (const q of S.live) if (q.B.lvheal) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * q.B.lvheal); } else return;
-    for (const q of S.players) if (!q.gone) offer(S, q, box);
+    for (const q of S.players) if (!q.gone) { if (!q.choices.length) offer(S, q, box); else if (q.cho.length < 20) q.cho.push(box); } // đang chọn dở thì xếp hàng lượt sau
+    xetDung(S);
   }
-  function leave(S, pid) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.choices = []; S.live = S.live.filter(q => q !== p); checkOver(S); resume(S); }
+  function leave(S, pid) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.choices = []; p.cho = []; S.live = S.live.filter(q => q !== p); checkOver(S); resume(S); }
 
   const buocDuyen = KD.tao({ query, hurt, zap, within, pickOne, shoot, dist });
   // một người: step(S, ix, iy). Chơi nhóm: đặt ix, iy cho từng players[i] rồi gọi step(S)
@@ -427,6 +431,7 @@
     if (ix !== undefined) { S.p.ix = ix; S.p.iy = iy; }
     S.t += DT; S.later = []; const live = S.live = S.players.filter(p => !p.dead && !p.gone);
     for (const p of live) {
+      if (p.choices.length) { p.ix = p.iy = 0; p.inv = Math.max(p.inv, 0.2); } // chơi nhóm: đang chọn thẻ
       const l = Math.hypot(p.ix, p.iy), B = p.B; p.inv -= DT; p.shoutCd -= DT; p.vot -= DT; p.moving = l > 0.1;
       if (p.moving) { const n = Math.max(1, l), sp = speed(p); p.x += p.ix / n * sp * DT; p.y += p.iy / n * sp * DT; p.fx = p.ix / l; p.fy = p.iy / l; }
       p.hp = Math.min(p.maxHp, p.hp + (0.35 + (B.regen || 0) + 0.5 * pas(p, 'thuoc')) * DT);
@@ -440,7 +445,7 @@
     for (const e of S.enemies) if (!e.dead) stepEnemy(S, e);
     separate(S); rebuild(S);
     for (const p of live) {
-      if (p.dead) continue; const B = p.B; if (B.crowd) { p.vay = 0; query(S, p.x, p.y, 150, () => p.vay++); }
+      if (p.dead || p.choices.length) continue; const B = p.B; if (B.crowd) { p.vay = 0; query(S, p.x, p.y, 150, () => p.vay++); }
       for (const k in p.weapons) { const w = p.weapons[k]; w.cd -= DT; if (w.cd <= 0) w.cd = FIRE[k](S, p, stat(p, k), !!w.evo) ? cooldown(p, k) : 0.2; }
       if (!B.storm && !B.volley) continue;
       p.extra -= DT; if (p.extra > 0) continue; p.extra = B.storm || B.volley;
