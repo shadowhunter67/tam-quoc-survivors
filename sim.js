@@ -4,7 +4,7 @@
   if (!root.TuyetKy && typeof require === 'function') require('./tuyet-ky.js');
   if (!root.KyDuyen && typeof require === 'function') require('./ky-duyen.js');
   if (!root.TrangBi && typeof require === 'function') require('./trang-bi.js');
-  const TK = root.TuyetKy, KD = root.KyDuyen, TB = root.TrangBi, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TAU = Math.PI * 2;
+  const TK = root.TuyetKy, KD = root.KyDuyen, TB = root.TrangBi, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TANG = 5, TAU = Math.PI * 2;
 
   // ---- tướng: mỗi người một tuyệt kỹ khởi đầu và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
@@ -27,7 +27,7 @@
     quachgia: { name: 'Quách Gia', side: 'nguy', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 55% tăng thêm một bậc', upbox: 0.55 },
     tonsach: { name: 'Tôn Sách', side: 'ngo', buff: 'Tiểu Bá Vương', desc: 'Tầm và cỡ mọi kỹ năng +16%', area: 0.16 },
     tonquyen: { name: 'Tôn Quyền', side: 'ngo', buff: 'Chế hành', desc: 'Thêm 3 lần đổi thẻ mỗi ván', rerolls: 3 },
-    chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Mọi đòn đánh trực tiếp đều đốt cháy quân địch trong 3 giây', burn: 1 },
+    chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Mọi đòn đánh trực tiếp đều đốt cháy quân địch 3 giây, cộng dồn tới 5 tầng', burn: 1 },
     lucton: { name: 'Lục Tốn', side: 'ngo', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 14% phát nổ', boom: 0.14 },
     camninh: { name: 'Cam Ninh', side: 'ngo', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%', loot: 0.6 },
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
@@ -187,18 +187,19 @@
   // Từ phút thứ 2, địch ở trận 2 đến 5 cứng dần thêm vì lúc đó người chơi đã có thẻ tiến hóa.
   const late = S => S.diff ? Math.max(0, S.t / 60 - 2) : 0;
   // trận vô hạn: sau phút thứ 4 địch mạnh theo cấp số nhân, để ván nào rồi cũng có hồi kết
-  // máu trùm chỉ tăng theo số trùm đã hạ (trần 70 giây mỗi trùm), không theo giờ: hạ chậm thì trùm sau không trâu thêm. Máu quân tăng 1,25 mỗi phút
+  // trận 5: máu quân (cung) ngừng tăng theo giờ từ lúc trùm đầu ra, sau đó cứ mỗi trùm đã hạ thì quân nhân 1,35, trùm nhân 1,3. Sát thương vẫn tăng theo giờ (grow) để ván nào cũng có hồi kết
   const grow = (S, v) => S.D.endless ? Math.pow(v, Math.max(0, S.t - BOSS_TIME) / 60) : 1;
+  const cung = S => { const t = S.D.endless ? Math.min(S.t, BOSS_TIME) : S.t; return 1 + t / 60 * 0.62 + (S.diff ? Math.max(0, t / 60 - 2) : 0) * 0.95; };
   const ramp = (S, v) => 1 + (v - 1) * Math.min(1, 0.3 + 0.7 * S.t / 100);
   function spawn(S, type, x, y) {
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
-    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.min(grow(S, 1.4), Math.pow(1.4, S.bosses * 70 / 60)) : d.hp * ramp(S, S.D.hp) * S.tough * (1 + S.t / 60 * 0.62 + late(S) * 0.95) * grow(S, 1.25);
+    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : d.hp * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.35, S.bosses);
     const no = type === 'tot' && S.gd >= 3 && S.rnd() < 0.04 + 0.01 * Math.min(6, S.gd - 3); // tử sĩ ôm thuốc nổ
     const e = { id: S.nextId++, no, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
     S.enemies.push(e); return e;
   }
 
-  // o: { crit: nhân cơ hội chí mạng, push: nhân lực đẩy, quiet: sát thương theo thời gian (không đẩy, không chí mạng, không kích hoạt đốt), stun, slow (giây), by (tỉ lệ chậm) }
+  // o: { crit: nhân cơ hội chí mạng, push: nhân lực đẩy, quiet: sát thương theo thời gian (không đẩy, không chí mạng, không kích hoạt đốt trừ khi có lua), stun, slow (giây), by (tỉ lệ chậm) }
   const NONE = {};
   function hurt(S, p, e, dmg, sx, sy, o) {
     if (e.dead) return; o = o || NONE; const B = p.B, boss = e.type === 'boss';
@@ -209,7 +210,7 @@
     if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'xe' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
     if (o.stun && !boss) e.stun = Math.max(e.stun, o.stun);
     if (o.slow) { e.slowBy = Math.max(o.by, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, o.slow); }
-    if (B.burn && !o.quiet) { e.burn = 3; e.burnP = p; }
+    if (B.burn && (!o.quiet || o.lua)) { e.tang = e.burn > 0 ? Math.min(TANG, (e.tang || 1) + 1) : 1; e.burn = 3; e.burnP = p; }
     S.events.push({ k: 'hit', x: e.x, y: e.y - e.r, v: Math.round(dmg), crit });
     if (e.hp > 0) return;
     e.dead = true; S.kills++; S.events.push({ k: 'die', x: e.x, y: e.y, type: e.type }); if (e.no) quaiNo(S, 3, e.x, e.y, 54, 0.75, 0.7);
@@ -365,7 +366,7 @@
   function stepEnemy(S, e) {
     const p = nearest(S, e.x, e.y), dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, boss = e.type === 'boss';
     e.flash -= DT; e.x += e.kx * DT; e.y += e.ky * DT; e.kx *= 0.86; e.ky *= 0.86;
-    if (e.burn > 0) { const b = Math.floor(e.burn * 2); e.burn -= DT; if (Math.floor(e.burn * 2) !== b) { hurt(S, e.burnP, e, 3, e.x, e.y, { quiet: true }); if (e.dead) return; } }
+    if (e.burn > 0) { e.burn -= DT; if ((e.nhip = (e.nhip || 0) + DT) >= 0.5) { e.nhip = 0; hurt(S, e.burnP, e, 3 * (e.tang || 1), e.x, e.y, { quiet: true }); if (e.dead) return; } if (e.burn <= 0) e.tang = 0; }
     if (e.stun > 0) { e.stun -= DT; return; } // choáng: đứng im, không gây sát thương
     let k = 1; if (e.slow > 0) { e.slow -= DT; k = 1 - e.slowBy * (boss ? 0.4 : 1); }
     if (p.B.charm && d < 210) k *= 1 - p.B.charm * (boss ? 0.4 : 1);
