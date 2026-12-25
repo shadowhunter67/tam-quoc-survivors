@@ -56,9 +56,10 @@ for name, fr in frames.items():
     lo = out[0][int((b - t) * .8):, :, 3]; xs = np.nonzero(lo.sum(0))[0]  # ax = giữa hai bàn chân, để vũ khí dài không làm lệch người
     meta[name] = dict(x=0, y=y, w=int(r - l), h=int(b - t), ax=round(float(xs.min() + xs.max()) / 2, 1), n=4); y += int(b - t)
 I = 48
-for name, k in (('ky1', 4), ('ky2', 4), ('ky3', 4), ('icon', 5), ('bieu-tuong', 3), ('bieu-tuong-2', 2)):  # lưới biểu tượng k x k (ky1 đến ky3: tuyệt kỹ theo thứ tự CHARS), trải thành các hàng 9 ô
+for name, k in (('ky1', 4), ('ky2', 4), ('ky3', 4), ('te1', 4), ('te2', 4), ('te3', 4), ('icon', 5), ('bieu-tuong', 3), ('bieu-tuong-2', 2)):  # lưới biểu tượng k x k (ky1 đến ky3: tuyệt kỹ, te1 đến te3: bản tiến hóa, đều theo thứ tự CHARS; te3 chỉ lấy hàng đầu), trải thành các hàng 9 ô
     s = shrink(Image.open(f'{SRC}/{name}.png'), I * k, I * k); c = [s[r * I:r * I + I, q * I:q * I + I] for r in range(k) for q in range(k)]
-    C = 9; c += [np.zeros((I, I, 4), 'uint8')] * (-len(c) % C); g = np.concatenate([np.concatenate(c[i:i + C], 1) for i in range(0, len(c), C)]); rows.append(g); meta[name] = dict(x=0, y=y, w=I, h=I, ax=I / 2, n=k * k, c=C); y += g.shape[0]
+    if name == 'te3': c = c[:4]
+    C = 9; c += [np.zeros((I, I, 4), 'uint8')] * (-len(c) % C); g = np.concatenate([np.concatenate(c[i:i + C], 1) for i in range(0, len(c), C)]); rows.append(g); meta[name] = dict(x=0, y=y, w=I, h=I, ax=I / 2, n=len(c), c=C); y += g.shape[0]
 W = max(r.shape[1] for r in rows); sheet = np.concatenate([np.pad(r, ((0, 0), (0, W - r.shape[1]), (0, 0))) for r in rows])
 Image.fromarray(sheet).quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(f'{D}/sprites.png', optimize=True)
 open(f'{D}/sprites.js', 'w', encoding='utf8').write('// Sinh tự động bởi cat-sprite.py\nwindow.SPRITES = ' + json.dumps(meta) + ';\n')

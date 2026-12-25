@@ -21,8 +21,8 @@
   // mã kỹ năng / trợ lực / món cửa hàng -> [bảng biểu tượng, ô]
   const ICON = { mau: [A, 0], giap: [A, 1], chienma: [A, 2], binhphap: [IC, 19], trong: [A, 4], luong: [A, 5], baokich: [IC, 15], tam: [IC, 14], thuoc: [IC, 17], vanmay: [IC, 24], yencuong: [IC, 16],
     heal: [A, 6], luc: [B2, 1], toc: [A, 2], vang: [B2, 3], doi: [B2, 2], ruong: [IC, 20], coin: [B2, 0], box1: [IC, 20], box2: [IC, 21], box3: [IC, 22] };
-  // ky1..3: tuyệt kỹ theo thứ tự CHARS; bản tiến hóa dùng cùng hình, thêm viền vàng
-  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; });
+  // ky1..3: tuyệt kỹ theo thứ tự CHARS; te1..3: hình bản tiến hóa, mã thêm dấu *
+  Object.keys(Sim.CHARS).forEach((c, i) => { ICON['k_' + c] = i < 28 ? [i < 16 ? 'ky1' : 'ky2', i % 16] : ['ky3', i - 28]; ICON['k_' + c + '*'] = ['te' + (1 + (i >> 4)), i % 16]; });
   const VFX = window.HieuUng, LOW = { ring: 1, seo: 1, slash: 1, bolt: 1 };
   let nhe = 1; // giảm số hạt khi máy yếu (đo ở frame)
   // bắn n hạt ra quanh (x, y): o = { c: [màu], v: tốc độ, g: rơi xuống, T: giây, s: cỡ, a, w: hướng và độ xòe, k }
@@ -187,7 +187,7 @@
     if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.evo ? '★' : w.lv, w.evo ? 'sao' : '')).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l, 'bt')).join('') + '<div class="chip trong"></div>'.repeat(S.p.mo ? 0 : Math.max(0, Sim.MAX_O - Sim.slots(S.p))); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); }
   }
   function ico(k, size, evo) { // hình minh hoạ cắt từ sprites.png: tướng (khung đứng) hoặc biểu tượng
-    const [name, f] = ICON[k] || (Sim.isChar(k) ? [k, 1] : [IC, 19]), m = SP[name], cw = m.c || 99, q = size / Math.max(m.w, m.h);
+    const [name, f] = (evo && ICON[k + '*']) || ICON[k] || (Sim.isChar(k) ? [k, 1] : [IC, 19]), m = SP[name], cw = m.c || 99, q = size / Math.max(m.w, m.h);
     return `<span class="ic ${evo ? 'evo' : ''}" style="width:${size}px;height:${size}px"><i style="width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + f % cw * m.w) * q}px ${-(m.y + Math.floor(f / cw) * m.h) * q}px"></i></span>`;
   }
   const chip = (k, lv, cl) => `<div class="chip ${cl}">${ico(k, 40, cl === 'sao')}<em>${lv}</em></div>`;
