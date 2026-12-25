@@ -219,7 +219,7 @@
     const d = ENEMIES[e.type];
     if (S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
     if (S.rnd() < d.box * p.loot * (1 + 0.2 * pas(p, 'vanmay')) / S.crowd) dropBox(S, p, e.x, e.y);
-    if (S.rnd() < 0.02) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
+    if (S.rnd() < 0.03) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
     else if (S.gems.length < 350) drop(S, { x: e.x, y: e.y, v: d.xp });
     else { const m = pickOne(S, S.gems); if (m.v > 0) m.v += d.xp; else S.p.xp += d.xp; } // không gộp vào bình máu/đồng vàng/rương, vì sẽ mất kinh nghiệm
   }
