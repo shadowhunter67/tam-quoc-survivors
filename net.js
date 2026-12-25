@@ -74,7 +74,7 @@
   }
   function make(id, n) {
     const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', shield: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
-    const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], gems: [], events: [], boss: null, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
+    const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }
   // cập nhật danh sách theo id: vật cũ trượt dần tới chỗ mới, vật mới hiện ngay
@@ -85,7 +85,7 @@
   }
   function aim(o, snapTo) { if (snapTo || Math.abs(o.tx_ - o.x) > 220 || Math.abs(o.ty_ - o.y) > 220) { o.x = o.tx_; o.y = o.ty_; } o.rem = LAG; }
   function snap(m) {
-    const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
+    const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.bosses = m.bs | 0; if (Sim.isChar(m.lo)) S.lord = m.lo; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
       const p = S.players[i]; if (!a) { p.gone = true; return; }
       [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.shield = a[9];

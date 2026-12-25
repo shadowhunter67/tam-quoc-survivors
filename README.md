@@ -7,7 +7,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 - 28 tướng Thục, Ngụy, Ngô, Quần hùng, mỗi người một buff và một tuyệt kỹ riêng, không ai giống ai.
 - 14 thẻ kỹ năng chung và 11 thẻ bổ trợ. Mọi kỹ năng và tuyệt kỹ đều có bản tiến hóa; mang tối đa 6 ô, ghép kỹ năng với bổ trợ thì hai thẻ còn một ô. Công thức hiện bằng hình trên thẻ và trong **Bảng ghép**.
 - Quân địch rơi rương đồng, bạc, vàng: mở ra chọn thẻ ngay, thẻ được cộng tới 1, 2, 3 cấp.
-- 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay.
+- 5 trận: Loạn Khăn Vàng, Hổ Lao Quan, Quan Độ, Xích Bích, Gò Ngũ Trượng. Trận nào cũng chọn được ngay; trận 5 là vô hạn, không giới hạn số kỹ năng.
 
 ## Chơi nhóm (tối đa 10 người)
 

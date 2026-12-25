@@ -9,7 +9,7 @@ function soat(S) {
   const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, so = Number.isFinite;
   for (const p of S.players) {
     ok(so(p.x + p.y + p.hp + p.xp), 'số hỏng ở người chơi'); ok(p.hp <= p.maxHp + 0.01, 'máu vượt trần'); ok(p.dead || p.hp > 0, 'hết máu mà chưa ngã');
-    ok(Sim.slots(p) <= Sim.MAX_O, 'quá số ô kỹ năng'); ok(Sim.slots(p) < Sim.MAX_O || Object.keys(p.weapons).some(k => p.weapons[k].evo || p.passives[Sim.EVOS[k].need]), 'đầy ô mà không có cặp nào ghép được');
+    ok(Sim.slots(p) <= Sim.oMax(S), 'quá số ô kỹ năng'); ok(Sim.slots(p) < Sim.oMax(S) || Object.keys(p.weapons).some(k => p.weapons[k].evo || p.passives[Sim.EVOS[k].need]), 'đầy ô mà không có cặp nào ghép được');
     for (const k in p.weapons) { const w = p.weapons[k]; ok(w.lv >= 1 && w.lv <= 6 && so(w.cd), 'cấp hoặc hồi chiêu của kỹ năng sai'); } for (const k in p.passives) ok(p.passives[k] >= 1 && p.passives[k] <= 5, 'cấp bổ trợ sai');
     ok(new Set(p.choices.map(c => c.kind + c.k)).size === p.choices.length, 'thẻ trùng nhau'); for (const c of p.choices) ok(c.kind === 'evo' || c.kind === 'heal' || c.lv > c.from, 'thẻ không cộng cấp');
   }
@@ -22,7 +22,7 @@ function van(o) { // { s: hạt giống, td: trình độ, d: trận, char, up, 
   const list = o.nhom ? Array.from({ length: o.nhom }, (_, i) => ({ up: o.up, char: CH[(o.s * 5 + i * 7) % 28] })) : null, S = Sim.create(o.s, list ? { diff: o.d, players: list } : { diff: o.d, up: o.up, char: o.char }), R = May.rng(o.s + 99);
   if (o.w) S.p.weapons = { [o.w]: { lv: 1, cd: 0.6 } }; if (o.pas) S.p.passives = { [o.pas]: 3 }; if (o.pas === 'mau') { S.p.maxHp += 60; S.p.hp += 60; }
   const ai = S.players.map((p, i) => May.nguoi(o.td, o.s * 10 + i, o.only)), loi = new Set(), the = [], moc = [0]; let n = 0, thap = 0, trung = 0, yen = 0, yenMax = 0, evo = 0, can = 0, dong = 0;
-  while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 600) {
+  while ((S.mode === 'play' || S.mode === 'levelup') && S.t < 600 && !S.bosses) { // trận 5 vô hạn: hạ trùm đầu tiên tính là thắng
     if (S.mode === 'levelup') {
       for (const m of soat(S)) loi.add(m); if (!S.players.some(p => p.choices.length)) break; if (the[the.length - 1] !== S.t) the.push(S.t); let i = 0;
       for (const p of S.players) if (p.choices.length && S.mode === 'levelup') { if (o.pha && R() < 0.3) Sim.reroll(S, p.id); if (p.choices[0].kind === 'heal') can++; if (!Sim.choose(S, ai[p.id].the(S, p), p.id)) i++; } if (i) { loi.add('chọn thẻ bị từ chối'); break; } continue;
@@ -33,7 +33,7 @@ function van(o) { // { s: hạt giống, td: trình độ, d: trận, char, up, 
     if (S.p.hp < S.p.maxHp * 0.35) thap++; dong = Math.max(dong, S.enemies.length); if (n % 30 === 0) { const b = soat(S); for (const m of b) loi.add(m); if (b.some(m => m.startsWith('số hỏng'))) break; }
   }
   if (S.t >= 600) loi.add('ván kéo quá 10 phút không kết thúc'); moc.push(S.t); let lang = 0; for (let i = 1; i < moc.length; i++) lang = Math.max(lang, moc[i] - moc[i - 1]);
-  const win = S.mode === 'win', p = S.p; let ai_ = ''; if (!win) { let b = 25; ai_ = 'tên bay'; for (const e of S.enemies) { const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r - p.r; if (d < b) { b = d; ai_ = e.type; } } }
+  const win = S.bosses > 0, p = S.p; let ai_ = ''; if (!win) { let b = 25; ai_ = 'tên bay'; for (const e of S.enemies) { const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r - p.r; if (d < b) { b = d; ai_ = e.type; } } }
   const boss = S.boss ? 1 - Math.max(0, S.boss.hp) / S.boss.maxHp : 0;
   return { win, t: S.t, diem: win ? 1 : S.bossSpawned ? 0.5 + 0.4 * boss : 0.5 * S.t / 240, gold: Math.floor(S.gold), the, lang, thap: thap / n, trung, yen: Math.max(yenMax, S.t - yen), evo, can, dong, chet: ai_, boss: S.bossSpawned ? S.t - Sim.BOSS_TIME : 0, ruong: S.opened[1] + S.opened[2] + S.opened[3], cap: p.level, loi: [...loi], d: o.d };
 }

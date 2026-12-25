@@ -40,7 +40,7 @@ function loop(R) {
   const over = S.mode === 'win' || S.mode === 'dead';
   if (over || now - (R.sent || 0) >= (R.members.length > 4 ? 80 : 48)) { R.sent = now; R.members.forEach(c => { if (c.queued() < maxQueue) snap(R, c); }); } // máy nào nhận không kịp thì bỏ bớt khung
   if (over) {
-    stop(R); all(R, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold), bossGold: S.bossGold || 0, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened });
+    stop(R); all(R, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold), bossGold: S.bossGold || 0, bosses: S.bosses, lord: S.lord, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened });
     R.S = null; R.members.forEach(c => { c.pid = null; }); sendRoom(R); sendRooms();
   }
 }
@@ -59,7 +59,7 @@ const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {
   const S = R.S, me = S.players[c.pid], far = c.view + 120, near = o => Math.abs(o.x - me.x) < far && Math.abs(o.y - me.y) < far;
   const B = S.boss && !S.boss.dead ? S.boss : null;
-  send(c, { t: 's', T: z2(S.t), m: S.mode, k: S.kills, g: z(S.gold), L: [S.p.level, S.p.xp, S.p.next], me: gear(me), B: B && [z(B.hp), z(B.maxHp)], ev: c.ev.filter(e => e.x === undefined || near(e)),
+  send(c, { t: 's', T: z2(S.t), m: S.mode, k: S.kills, g: z(S.gold), L: [S.p.level, S.p.xp, S.p.next], me: gear(me), B: B && [z(B.hp), z(B.maxHp)], bs: S.bosses, lo: S.lord, ev: c.ev.filter(e => e.x === undefined || near(e)),
     P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, z2(Math.max(0, p.inv)), +p.dead, z2(p.rev), p.shield]),
     // cờ: 0-3 trạng thái, 4 vừa trúng đòn, 8 choáng, 16 băng, 32 cháy; hướng lao chỉ gửi khi đang lấy đà
     E: S.enemies.filter(near).map(e => { const a = [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0)]; if (e.st === 1 && e.ax) a.push(z2(e.ax), z2(e.ay)); return a; }),

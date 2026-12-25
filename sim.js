@@ -105,7 +105,7 @@
     { name: 'Hổ Lao Quan', lord: 'lubo', hp: 1.5, n: 1.25, dmg: 1.3, boss: 1.6, gold: 1.5 },
     { name: 'Quan Độ', lord: 'vienthieu', hp: 1.75, n: 1.38, dmg: 1.42, boss: 2, gold: 2.2 },
     { name: 'Xích Bích', lord: 'taothao', hp: 2, n: 1.5, dmg: 1.5, boss: 2.4, gold: 3 },
-    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.65, boss: 3, gold: 4 },
+    { name: 'Gò Ngũ Trượng', lord: 'tumay', hp: 2.35, n: 1.6, dmg: 1.65, boss: 3, gold: 4, endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, không giới hạn ô
   ];
   // Cửa hàng: mua bằng vàng, giữ mãi giữa các ván. cost[i] = giá lên cấp i+1
   const SHOP = {
@@ -120,7 +120,8 @@
   function mulberry(a) {
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  const xpNeed = lv => lv === 1 ? 5 : Math.round(4 + lv * 3 + lv * lv * 0.35);
+  const LORDS = ['tumay', 'lubo', 'vienthieu', 'truonggiac', 'taothao'], BOSS_GAP = 75, LV_GAP = 4; // trận vô hạn: trùm lần lượt, cách nhau BOSS_GAP giây; hai lần lên cấp cách nhau ít nhất LV_GAP giây
+  const xpNeed = lv => lv === 1 ? 5 : Math.round(4 + lv * 3 + lv * lv * 0.5);
 
   // opt: { diff: 0..4, up: { mau: 2, ... }, char: 'quanvu' }; chơi nhóm: { diff, players: [{ up, char }, ...] }
   // Kinh nghiệm, cấp, vàng và rương dùng chung cả đội (cấp lưu ở players[0]); máu, kỹ năng, thẻ thì mỗi người một bộ.
@@ -134,13 +135,13 @@
     const o = opt || {}, list = o.players || [o], n = list.length, players = list.map((q, i) => hero(q, i, n));
     const S = {
       diff: o.diff || 0, D: DIFFS[o.diff || 0], crowd: 1 + 0.6 * (n - 1), tough: 1 + 0.5 * (n - 1), bossMul: 1 + 1.4 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4), pain: 1 + 0.02 * Math.max(0, n - 4), gold: 0,
-      rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, later: [],
+      rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, later: [],
       players, live: players, p: players[0], enemies: [], shots: [], eshots: [], gems: [], events: [], grid: new Map(),
     };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); // lối tắt cho chế độ một người
     S.p.next = need(S, 1); return S;
   }
-  const need = (S, lv) => Math.round(xpNeed(lv) * S.crowd);
+  const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
   const pas = (p, k) => p.passives[k] || 0;
   const area = p => (1 + 0.07 * pas(p, 'tam')) * (1 + (p.B.area || 0));
   const reach = p => 1 + 0.1 * pas(p, 'yencuong');
@@ -181,11 +182,13 @@
   // hệ số khó của trận: vào trận mới chịu 30%, tăng dần tới đủ ở giây 100, để người chơi kịp có vài thẻ
   // Từ phút thứ 2, địch ở trận 2 đến 5 cứng dần thêm vì lúc đó người chơi đã có thẻ tiến hóa.
   const late = S => S.diff ? Math.max(0, S.t / 60 - 2) : 0;
+  // trận vô hạn: sau phút thứ 4 địch mạnh theo cấp số nhân, để ván nào rồi cũng có hồi kết
+  const grow = (S, v) => S.D.endless ? Math.pow(v, Math.max(0, S.t - BOSS_TIME) / 60) : 1;
   const ramp = (S, v) => 1 + (v - 1) * Math.min(1, 0.3 + 0.7 * S.t / 100);
   function spawn(S, type, x, y) {
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
-    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul : d.hp * ramp(S, S.D.hp) * S.tough * (1 + S.t / 60 * 0.45 + late(S) * 0.5);
-    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.12) * S.pain, vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
+    const d = ENEMIES[type], hp = type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * grow(S, 1.4) : d.hp * ramp(S, S.D.hp) * S.tough * (1 + S.t / 60 * 0.45 + late(S) * 0.5) * grow(S, 1.4);
+    const e = { id: S.nextId++, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.12) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
     S.enemies.push(e); return e;
   }
 
@@ -204,7 +207,10 @@
     S.events.push({ k: 'hit', x: e.x, y: e.y - e.r, v: Math.round(dmg), crit });
     if (e.hp > 0) return;
     e.dead = true; S.kills++; S.events.push({ k: 'die', x: e.x, y: e.y, type: e.type });
-    if (boss) { S.mode = 'win'; for (const g of S.gems) if (g.coin) gain(S, g.coin); S.bossGold = gain(S, 100); S.events.push({ k: 'win' }); return; }
+    if (boss && S.D.endless) { // trận vô hạn: thưởng vàng và một rương vàng rồi đánh tiếp
+      S.bosses++; S.bossGold += gain(S, 100); S.bossAt = S.t + BOSS_GAP; drop(S, { x: e.x, y: e.y, v: 0, box: 3 }); S.events.push({ k: 'bossdie', lord: S.lord, n: S.bosses }); return;
+    }
+    if (boss) { S.bosses = 1; S.mode = 'win'; for (const g of S.gems) if (g.coin) gain(S, g.coin); S.bossGold = gain(S, 100); S.events.push({ k: 'win' }); return; }
     if (B.leech && !p.dead && ++p.eaten % 12 === 0) p.hp = Math.min(p.maxHp, p.hp + B.leech);
     if (B.boom && S.rnd() < B.boom) { S.events.push({ k: 'boom', x: e.x, y: e.y, r: 75 }); S.later.push([p, e.x, e.y, 75, 30]); }
     loot(S, p, e);
@@ -381,34 +387,35 @@
     }
   }
   function director(S) {
-    const m = S.t / 60;
-    S.spawnAcc += DT * (S.bossSpawned ? 2.5 : 1.3 + m * 2.4) * ramp(S, S.D.n) * S.crowd;
+    const m = Math.min(8, S.t / 60);
+    S.spawnAcc += DT * (S.boss && !S.boss.dead ? 2.5 : 1.3 + m * 2.4) * ramp(S, S.D.n) * S.crowd;
     while (S.spawnAcc >= 1) {
       S.spawnAcc--; if (S.enemies.length >= MAX_ENEMIES) continue;
       const r = S.rnd(); spawn(S, S.t > 100 && r < 0.09 ? 'xe' : S.t > 45 && r < 0.26 ? 'ma' : S.t > 75 && r < 0.35 ? 'cung' : 'tot');
     }
     if (S.t >= S.firstBox) { S.firstBox = 1e9; const q = S.live[0] || S.p, a = S.rnd() * TAU; drop(S, { x: q.x + Math.cos(a) * 240, y: q.y + Math.sin(a) * 240, v: 0, box: 1 }); S.events.push({ k: 'boxhint' }); } // rương đầu tiên luôn có, để ai cũng biết
     if (S.waves.length && S.t >= S.waves[0]) { // vòng vây
-      S.waves.shift(); const n = Math.round((26 + m * 8) * Math.sqrt(ramp(S, S.D.n))); // vòng vây tăng chậm hơn, không thì trận 5 chết ngay phút đầu
+      S.waves.shift(); if (S.D.endless && !S.waves.length) S.waves.push(S.t + 60); const n = Math.round((26 + m * 8) * Math.sqrt(ramp(S, S.D.n))); // vòng vây tăng chậm hơn, không thì trận 5 chết ngay phút đầu
       const k = S.live.length > 1 ? 0.7 : 1; // nhiều người: mỗi người một vòng vây nhỏ hơn
       for (const q of S.live) for (let i = 0; i < n * k; i++) { const a = i / (n * k) * TAU; spawn(S, 'tot', q.x + Math.cos(a) * 430, q.y + Math.sin(a) * 430); }
       S.events.push({ k: 'wave' });
     }
-    if (!S.bossSpawned && S.t >= BOSS_TIME) { S.bossSpawned = true; S.boss = spawn(S, 'boss'); S.boss.cd = 3; S.events.push({ k: 'boss' }); }
+    if ((!S.boss || S.boss.dead) && S.t >= S.bossAt) { S.bossSpawned = true; if (S.D.endless) S.lord = LORDS[S.bosses % LORDS.length]; S.boss = spawn(S, 'boss'); S.boss.cd = 3; S.events.push({ k: 'boss', lord: S.lord }); }
   }
 
   // ---- chọn thẻ: lên cấp (box = 0) hoặc mở rương (box = 1..3, mỗi thẻ cộng tới 1..3 cấp) ----
   const canEvolve = (p, k) => { const w = p.weapons[k]; return !!w && !w.evo && w.lv >= WEAPONS[k].max - (p.B.early || 0) && pas(p, EVOS[k].need) > 0; };
-  // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng, vẫn lên cấp được, nhưng không chiếm ô.
+  // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng ở cấp lúc ghép, không chiếm ô và không mời nâng cấp nữa.
   const merged = (p, k) => Object.keys(p.weapons).some(w => p.weapons[w].evo && EVOS[w].need === k);
   const slots = p => Object.keys(p.weapons).length + Object.keys(p.passives).filter(k => !merged(p, k)).length;
+  const oMax = S => DIFFS[S.diff].endless ? Infinity : MAX_O; // số ô tối đa của trận này
   function offer(S, p, box) {
-    const add = box ? BOXES[box].add : 1, pool = [], free = MAX_O - slots(p), want = 3 + (p.B.cards || 0), raw = Object.keys(p.weapons).filter(w => !p.weapons[w].evo);
+    const add = box ? BOXES[box].add : 1, pool = [], free = oMax(S) - slots(p), want = 3 + (p.B.cards || 0), raw = Object.keys(p.weapons).filter(w => !p.weapons[w].evo);
     // còn đúng một ô mà chưa cặp nào ghép được: chỉ mời thứ ghép được với đồ đang có, để không bao giờ kẹt đầy ô mà không ghép được
     const last = free === 1 && raw.length && !raw.some(w => pas(p, EVOS[w].need)), fits = k => WEAPONS[k] ? pas(p, EVOS[k].need) > 0 : raw.some(w => EVOS[w].need === k), room = k => free > 0 && (!last || fits(k));
     const helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
     for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (WEAPONS[k].own && !w) continue; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || room(k))) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? 3.2 : 0.75 }); }
-    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 5 : 1) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5
+    for (const k in PASSIVES) { const lv = pas(p, k); if (!merged(p, k) && lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (!lv && helps(k) ? 5 : 1) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5
     const out = [];
     for (const k in EVOS) if (canEvolve(p, k) && out.length < want) out.push({ kind: 'evo', k, from: 0, lv: 0 });
     // kỹ năng đã cấp 4 trở lên mà thiếu bổ trợ để ghép: chắc chắn mời một thẻ bổ trợ đó
@@ -417,6 +424,7 @@
       let r = S.rnd() * pool.reduce((a, c) => a + c.w, 0), i = 0; while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++;
       out.push(pool.splice(i, 1)[0]);
     }
+    if (!out.length && S.D.endless) { p.choices = []; p.power += 0.03; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30); S.events.push({ k: 'up', p: p.id }); return; } // vô hạn, mọi thứ đã tối đa: tự mạnh thêm, khỏi dừng trận
     if (!out.length) out.push({ kind: 'heal', k: 'heal', from: 0, lv: 0 });
     p.choices = out; p.box = box || 0; S.mode = 'levelup'; S.events.push({ k: 'level', p: p.id });
   }
@@ -432,7 +440,7 @@
   function resume(S) { if (S.mode === 'levelup' && S.players.every(q => !q.choices.length)) { S.mode = 'play'; checkLevel(S); } } // cả đội chọn xong mới chạy tiếp
   function checkLevel(S) {
     const p = S.p; if (S.mode !== 'play') return; let box = 0;
-    if (S.boxes.length) box = S.boxes.shift(); else if (p.xp >= p.next) { p.xp -= p.next; p.level++; p.next = need(S, p.level); } else return;
+    if (S.boxes.length) box = S.boxes.shift(); else if (p.xp >= p.next && S.t - S.lvAt >= LV_GAP) { S.lvAt = S.t; p.xp -= p.next; p.level++; p.next = need(S, p.level); } else return;
     for (const q of S.players) if (!q.gone) offer(S, q, box);
   }
   function leave(S, pid) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.choices = []; S.live = S.live.filter(q => q !== p); checkOver(S); resume(S); }
@@ -461,7 +469,7 @@
     }
     stepShots(S);
     for (let i = 0; i < S.later.length && i < 40; i++) { const [p, x, y, r, dmg, o] = S.later[i]; blast(S, p, x, y, r, dmg, o); } // nổ phụ để cuối bước, tránh gọi lồng nhau
-    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * ramp(S, S.D.dmg) * S.pain); s.life = 0; } }
+    for (const s of S.eshots) { s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT; for (const p of live) if (s.life > 0 && dist(s, p) < s.r + p.r - 3) { hitPlayer(S, p, 12 * ramp(S, S.D.dmg) * S.pain * grow(S, 1.25)); s.life = 0; } }
     S.eshots = S.eshots.filter(s => s.life > 0);
     for (const g of S.gems) {
       const p = nearest(S, g.x, g.y), dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy) || 1;
@@ -479,5 +487,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, WEAPONS, EVOS, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, orbit, spawn };
+  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, WEAPONS, EVOS, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, orbit, spawn };
 })(typeof window !== 'undefined' ? window : globalThis);
