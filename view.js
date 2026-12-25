@@ -214,7 +214,7 @@
   // ---- khung thông tin: rê chuột (hoặc chạm, trừ trên thẻ vì chạm thẻ là chọn) vào hình có data-tt = mã kỹ năng/bổ trợ, thêm * là bản tiến hóa ----
   const tt = $('tt'); let ttEl = null;
   function thongTin(m) {
-    const evo = m.endsWith('*'), k = evo ? m.slice(0, -1) : m, W = Sim.WEAPONS[k], P = Sim.PASSIVES[k], E = Sim.EVOS[k], early = Sim.CHARS[S.p.char].early ? 5 : 6, dong = (a, b) => `<p><em>${a}</em>${b}</p>`;
+    const evo = m.endsWith('*'), k = evo ? m.slice(0, -1) : m, W = Sim.WEAPONS[k], P = Sim.PASSIVES[k], E = Sim.EVOS[k], early = W ? capGhep(k) : 6, dong = (a, b) => `<p><em>${a}</em>${b}</p>`;
     const dau = (ten_, loai) => `<div class="tt0">${ico(k, 48, evo)}<div><b>${ten_}</b><small>${loai}</small></div></div>`;
     if (evo) return dau(E.name, 'Bản tiến hóa') + `<p>${E.desc}</p>` + dong('Cách ghép: ', `${W.name} cấp ${early} + ${Sim.PASSIVES[E.need].name}`);
     if (P) { const lv = S.passives[k] | 0, L = Object.keys(Sim.EVOS).filter(q => Sim.EVOS[q].need === k && (!Sim.WEAPONS[q].own || q === 'k_' + S.p.char)); return dau(P.name, `Bổ trợ, tối đa ${P.max} cấp${lv ? ', đang cấp ' + lv : ''}`) + `<p>${P.desc}${P.desc.endsWith('mỗi cấp') ? '' : ' mỗi cấp'}</p>` + dong('Ghép với: ', L.map(q => Sim.WEAPONS[q].name).join(', ')); }
@@ -345,14 +345,17 @@
   // gợi ý công thức ghép ngay trên thẻ
   const o_ = (k, ten, co, evo) => `<span class="${co ? 'co' : ''}" data-tt="${k}${evo ? '*' : ''}">${ico(k, 44, evo)}<small>${ten}</small></span>`;
   // một công thức: [kỹ năng] + [bổ trợ] = [bản tiến hóa]; ô sáng viền là thứ đang có
-  function cong(k) { const E = Sim.EVOS[k], w = S.weapons[k]; return `<div class="ct ${w && w.evo ? 'xong' : ''}">${o_(k, Sim.WEAPONS[k].name + ' cấp\u00a0' + (Sim.CHARS[S.p.char].early ? 5 : 6), w)}<b>+</b>${o_(E.need, Sim.PASSIVES[E.need].name, S.passives[E.need])}<b>=</b>${o_(k, E.name, w && w.evo, true)}</div>`; }
+  const capGhep = k => Sim.CHARS[Sim.WEAPONS[k].own || S.p.char].early ? 5 : 6; // Hoàng Nguyệt Anh ghép sớm
+  function cong(k) { const E = Sim.EVOS[k], w = S.weapons[k]; return `<div class="ct ${w && w.evo ? 'xong' : ''}">${o_(k, Sim.WEAPONS[k].name + ' cấp\u00a0' + capGhep(k), w)}<b>+</b>${o_(E.need, Sim.PASSIVES[E.need].name, S.passives[E.need])}<b>=</b>${o_(k, E.name, w && w.evo, true)}</div>`; }
   function hint(c) {
     if (c.kind === 'w' || c.kind === 'evo') return cong(c.k); if (c.kind !== 'p') return '';
     const L = Object.keys(Sim.EVOS).filter(k => Sim.EVOS[k].need === c.k && (S.weapons[k] ? !S.weapons[k].evo : !Sim.WEAPONS[k].own)).sort((a, b) => !!S.weapons[b] - !!S.weapons[a]); return L.slice(0, S.weapons[L[0]] ? Math.max(1, L.filter(k => S.weapons[k]).length) : 1).slice(0, 2).map(cong).join('');
   }
   function bangGhep(ve) { // bảng tra mọi công thức; ve = hàm quay lại
-    if (screen === 'menu') S = Sim.create(1, { diff: save.diff, char: save.char }); const own = Object.keys(S.weapons), char = S.p.char, L = ['k_' + char, ...Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own)]; L.sort((a, b) => own.includes(b) - own.includes(a));
-    overlay('<h2>Bảng ghép kỹ năng</h2><p>Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5: nâng hết cả 6 ô thì mở giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><div class="ghep">' + L.map(cong).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
+    if (screen === 'menu') S = Sim.create(1, { diff: save.diff, char: save.char }); const own = Object.keys(S.weapons), char = S.p.char, L = Object.keys(Sim.WEAPONS).filter(k => !Sim.WEAPONS[k].own).sort((a, b) => own.includes(b) - own.includes(a)), phe = Sim.CHARS[char].side;
+    const rieng = c => `<div class="ct2"><p>${mat(c, 34)}<b>${Sim.CHARS[c].name}</b></p>${cong(Sim.CHARS[c].w)}</div>`;
+    overlay('<h2>Bảng ghép kỹ năng</h2><p>Kỹ năng đủ cấp, có thêm thẻ bổ trợ thì thẻ tiến hóa sẽ hiện ra. Mang tối đa ' + Sim.MAX_O + ' ô (trận 5: nâng hết cả 6 ô thì mở giới hạn), ghép xong hai thẻ chỉ còn chiếm một ô. Ô viền vàng là thứ bạn đang có.</p><h3>Tướng của bạn</h3><div class="ghep">' + rieng(char) + '</div><h3>Kỹ năng chung, tướng nào cũng nhặt được</h3><div class="ghep">' + L.map(cong).join('') + '</div><h3>Tuyệt kỹ riêng của từng tướng</h3><div class="opts phe" id="ghepPhe">' + Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-g="${k}" aria-pressed="${k === phe}"><b>${n}</b></button>`).join('') + '</div><div id="ghepTuong">' + Object.keys(Sim.SIDES).map(p => `<div class="ghep" data-gp="${p}" ${p === phe ? '' : 'hidden'}>${Object.keys(Sim.CHARS).filter(c => Sim.CHARS[c].side === p).map(rieng).join('')}</div>`).join('') + '</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>'); $('go').onclick = ve; $('go').focus({ preventScroll: true });
+    $('ghepPhe').querySelectorAll('button').forEach(b => b.onclick = () => { $('ghepPhe').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('ghepTuong').querySelectorAll('.ghep').forEach(d => d.hidden = d.dataset.gp !== b.dataset.g); });
   }
   function showCards() {
     screen = 'cards'; cardsAt = performance.now();
