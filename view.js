@@ -208,8 +208,27 @@
     const m = SP[k], [x, y] = ANH.mat[k], q = size / 62; return `<span class="mat" style="width:${size}px;height:${size}px"><i style="left:${size / 2 - (x - 3) * q}px;top:${size / 2 - (y - 2) * q}px;width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + m.w) * q}px ${-m.y * q}px"></i></span>`;
   }
   function overlay(html) { // trang chính, phòng chờ, cửa hàng có tranh nền kín; lúc đánh thì phủ mờ để còn thấy trận
-    const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
-  function closeOv() { $('ov').className = ''; kin = false; dirty = true; }
+    hienTT(null); const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
+  // ---- khung thông tin: rê chuột (hoặc chạm, trừ trên thẻ vì chạm thẻ là chọn) vào hình có data-tt = mã kỹ năng/bổ trợ, thêm * là bản tiến hóa ----
+  const tt = $('tt'); let ttEl = null;
+  function thongTin(m) {
+    const evo = m.endsWith('*'), k = evo ? m.slice(0, -1) : m, W = Sim.WEAPONS[k], P = Sim.PASSIVES[k], E = Sim.EVOS[k], early = Sim.CHARS[S.p.char].early ? 5 : 6, dong = (a, b) => `<p><em>${a}</em>${b}</p>`;
+    const dau = (ten_, loai) => `<div class="tt0">${ico(k, 48, evo)}<div><b>${ten_}</b><small>${loai}</small></div></div>`;
+    if (evo) return dau(E.name, 'Bản tiến hóa') + `<p>${E.desc}</p>` + dong('Cách ghép: ', `${W.name} cấp ${early} + ${Sim.PASSIVES[E.need].name}`);
+    if (P) { const lv = S.passives[k] | 0, L = Object.keys(Sim.EVOS).filter(q => Sim.EVOS[q].need === k && (!Sim.WEAPONS[q].own || q === 'k_' + S.p.char)); return dau(P.name, `Bổ trợ, tối đa ${P.max} cấp${lv ? ', đang cấp ' + lv : ''}`) + `<p>${P.desc}${P.desc.endsWith('mỗi cấp') ? '' : ' mỗi cấp'}</p>` + dong('Ghép với: ', L.map(q => Sim.WEAPONS[q].name).join(', ')); }
+    const w = S.weapons[k], lv = w ? w.lv : 0; return dau(W.name, (W.own ? 'Tuyệt kỹ riêng' : 'Kỹ năng') + (w && w.evo ? ', đã tiến hóa' : lv ? ', đang cấp ' + lv : '')) + `<p>${W.desc[0]}</p><ol start="2">${W.desc.slice(1).map((d, i) => `<li class="${i + 2 <= lv ? 'on' : ''}">${d}</li>`).join('')}</ol>`;
+  }
+  function hienTT(el) {
+    if (el === ttEl) return; ttEl = el; if (!el) { tt.hidden = true; return; } tt.innerHTML = thongTin(el.dataset.tt); tt.hidden = false;
+    const r = el.getBoundingClientRect(), w = tt.offsetWidth, h = tt.offsetHeight, duoi = r.bottom + 8 + h <= innerHeight - 6; // ưu tiên dưới hình, hết chỗ thì lên trên, vẫn không đủ (hoặc là hình lớn trên thẻ, để khỏi che chữ của thẻ) thì sang bên
+    let x = r.left + r.width / 2 - w / 2, y = duoi ? r.bottom + 8 : r.top - 8 - h; if (y < 6 || el.classList.contains('dia')) { y = Math.max(6, Math.min(innerHeight - h - 6, r.top)); x = r.right + 8 + w <= innerWidth - 6 ? r.right + 8 : r.left - 8 - w; }
+    tt.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + 'px'; tt.style.top = y + 'px';
+  }
+  const timTT = e => e.target.closest ? e.target.closest('[data-tt]') : null;
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') hienTT(timTT(e)); });
+  document.addEventListener('click', e => { const el = timTT(e); hienTT(el && !el.closest('.card') ? el : null); });
+  $('ov').addEventListener('scroll', () => hienTT(null)); addEventListener('blur', () => hienTT(null));
+  function closeOv() { hienTT(null); $('ov').className = ''; kin = false; dirty = true; }
   // ---- kho lưu giữa các ván ----
   const SKEY = MAY ? 'tst-may' : 'tst-save', BEST = MAY ? 'tst-may-best' : 'tst-best'; // máy chơi thì dùng kho riêng, không đụng vàng của người
   const save = (() => { // đọc và lọc lại, phòng dữ liệu hỏng
@@ -229,7 +248,7 @@
   function picker(k0 = save.char, side = tab || Sim.CHARS[k0].side) {
     const c = Sim.CHARS[k0]; return `<div class="opts four" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
       <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${mat(k, 60)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
-      <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
+      <div class="bio"><span class="vien">${mat(k0, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk" data-tt="${c.w}">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
   }
   function giuCao() { // giữ khung chọn tướng đứng yên: đo phe đông nhất và mô tả dài nhất ở bề ngang hiện tại rồi chừa sẵn chỗ
     const el = $('pk'); if (!el) return; const o = el.cloneNode(false); o.removeAttribute('id'); o.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${el.offsetWidth}px`; el.parentNode.append(o); let a = 0, b = 0; const cao = q => Math.ceil(o.querySelector(q).getBoundingClientRect().height);
@@ -322,7 +341,7 @@
   let lvKey = '';
   let cardsAt = 0;
   // gợi ý công thức ghép ngay trên thẻ
-  const o_ = (k, ten, co, evo) => `<span class="${co ? 'co' : ''}">${ico(k, 44, evo)}<small>${ten}</small></span>`;
+  const o_ = (k, ten, co, evo) => `<span class="${co ? 'co' : ''}" data-tt="${k}${evo ? '*' : ''}">${ico(k, 44, evo)}<small>${ten}</small></span>`;
   // một công thức: [kỹ năng] + [bổ trợ] = [bản tiến hóa]; ô sáng viền là thứ đang có
   function cong(k) { const E = Sim.EVOS[k], w = S.weapons[k]; return `<div class="ct ${w && w.evo ? 'xong' : ''}">${o_(k, Sim.WEAPONS[k].name + ' cấp\u00a0' + (Sim.CHARS[S.p.char].early ? 5 : 6), w)}<b>+</b>${o_(E.need, Sim.PASSIVES[E.need].name, S.passives[E.need])}<b>=</b>${o_(k, E.name, w && w.evo, true)}</div>`; }
   function hint(c) {
@@ -337,7 +356,7 @@
     screen = 'cards'; cardsAt = performance.now();
     const bx = S.p.box | 0; overlay((bx ? `<div class="chest b${bx}">${ico('box' + bx, 92)}</div><h2>${Sim.BOXES[bx].name}! Mỗi thẻ cộng ${bx > 1 ? 'tới ' : ''}${Sim.BOXES[bx].add} cấp</h2>` : '<h2>Lên cấp ' + S.p.level + '. Chọn một</h2>') + `<div class="cards ${S.choices.length > 3 ? 'c4' : ''}">` + S.choices.map((c, i) => {
       const d = c.kind === 'evo' ? Sim.EVOS[c.k] : c.kind === 'w' ? Sim.WEAPONS[c.k] : c.kind === 'p' ? Sim.PASSIVES[c.k] : { name: 'Nghỉ chân', desc: 'Hồi 30 máu' };
-      return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia">${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
+      return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia" ${c.kind === 'heal' ? '' : `data-tt="${c.k}${c.kind === 'evo' ? '*' : ''}"`}>${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
     }).join('') + `</div><p style="margin-top:16px">${VH(S.diff) ? 'Trận vô hạn: <b>không giới hạn ô</b>' : `Đang dùng <b>${Sim.slots(S.p)}/${Sim.MAX_O} ô</b>`}${!VH(S.diff) && Sim.slots(S.p) >= Sim.MAX_O ? ', ghép hai thẻ để trống thêm ô' : ''}</p>` + '<p>Bấm phím 1 đến ' + S.choices.length + ' hoặc chạm vào thẻ</p>' + (S.rerolls > 0 ? `<button class="alt" id="re">${ico('doi', 30)} Đổi thẻ (còn ${S.rerolls}, phím R)</button>` : ''));
     if (S.rerolls > 0) $('re').onclick = reroll;
     $('box').querySelectorAll('.card').forEach(b => b.onclick = () => pick(+b.dataset.i));
