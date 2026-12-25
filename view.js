@@ -4,19 +4,20 @@
   const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d', { alpha: false });
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MAY = /[?&]may-choi(?:=(\d+))?/.exec(location.search), FAST = MAY ? Math.max(1, Math.min(8, +MAY[1] || 1)) : 1; // ?may-choi=4: máy tự chơi, nhanh gấp 4
-  let tile = null, dirty = true, W, H, Z, dpr, S = Sim.create(1), screen = 'menu', fx = [], nums = [], shake = 0, tab = '', tileOf = -1, camX = 0, camY = 0, acc = 0, last = 0;
+  let dirty = true, kin = false, bui = 0, W, H, Z, dpr, S = Sim.create(1), screen = 'menu', fx = [], nums = [], shake = 0, tab = '', camX = 0, camY = 0, acc = 0, last = 0;
 
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-    Z = Math.max(0.55, Math.min(1.6, Math.min(W / 620, H / 620))); cache = {}; tile = null; dirty = true; setSpawnR();
+    Z = Math.max(0.55, Math.min(1.6, Math.min(W / 620, H / 620))); cache = {}; Canh.quen(); dirty = true; setSpawnR();
   }
-  cv.addEventListener('contextrestored', () => { cache = {}; tile = null; VFX.quen(); dirty = true; const c = $('duel'); if (c) c.dataset.f = ''; }); // card đồ họa khởi động lại thì mọi hình vẽ sẵn bị xóa: vẽ lại, không thì màn hình đen
+  cv.addEventListener('contextrestored', () => { cache = {}; Canh.quen(); VFX.quen(); dirty = true; const c = $('duel'); if (c) c.dataset.f = ''; }); // card đồ họa khởi động lại thì mọi hình vẽ sẵn bị xóa: vẽ lại, không thì màn hình đen
   function setSpawnR() { S.spawnR = Math.min(900, Math.hypot(W, H) / 2 / Z + 50); }
 
   // ---- sprite: thu nhỏ sẵn đúng cỡ màn hình rồi dán lại, nên đông quân vẫn nhẹ ----
   const SP = window.SPRITES, atlas = new Image(); let cache = {};
   const ART = { tot: ['d-tot', 56, 7], ma: ['d-ma', 74, 11], xe: ['d-xe', 84, 5], cung: ['d-cung', 56, 6], boss: ['', 150, 5] }; // tên ảnh, chiều cao, khung/giây; trùm lấy ảnh tướng theo trận
-  const art = t => t === 'boss' ? [S.lord, 150, 5] : ART[t], A = 'bieu-tuong', B2 = 'bieu-tuong-2', IC = 'icon';
+  const QUAN = Sim.DIFFS.map((_, i) => Object.fromEntries(Object.entries(ART).map(([k, [n, h, f]]) => [k, [i ? n.replace('d-', 'd' + (i + 1) + '-') : n, h, f]]))); // mỗi trận một đội quân riêng; ảnh chưa tải xong thì tạm dùng quân Khăn Vàng
+  const art = t => t === 'boss' ? [S.lord, 150, 5] : (S.diff && Canh.anh('quan.png') ? QUAN[S.diff] : ART)[t], A = 'bieu-tuong', B2 = 'bieu-tuong-2', IC = 'icon';
   // mã kỹ năng / trợ lực / món cửa hàng -> [bảng biểu tượng, ô]
   const ICON = { thuong: [IC, 0], phao: [IC, 1], ngua: [IC, 2], dao: [IC, 3], no: [IC, 4], hoa: [IC, 5], set: [IC, 6], bang: [IC, 7], batquai: [IC, 8], phi: [IC, 9], thet: [IC, 10], doc: [IC, 11], gio: [IC, 12], khien: [IC, 13],
     mau: [A, 0], giap: [A, 1], chienma: [A, 2], binhphap: [IC, 19], trong: [A, 4], luong: [A, 5], baokich: [IC, 15], tam: [IC, 14], thuoc: [IC, 17], vanmay: [IC, 24], yencuong: [IC, 16], heal: [A, 6], luc: [B2, 1], toc: [A, 2], vang: [B2, 3], doi: [B2, 2], ruong: [IC, 20], coin: [B2, 0], box1: [IC, 20], box2: [IC, 21], box3: [IC, 22] };
@@ -37,12 +38,13 @@
   function sprite(name, f, hgt, look) {
     const px = Math.max(8, Math.round(hgt * Z * dpr)), k = name + f + '|' + px + look; if (cache[k]) return cache[k];
     const m = SP[name], cw = m.c || 99, fx0 = m.x + f % cw * m.w, fy0 = m.y + Math.floor(f / cw) * m.h, q = px / m.h, pad = 4, c = document.createElement('canvas'); c.width = Math.ceil(m.w * q) + pad * 2; c.height = px + pad * 2;
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const blit = (dx, dy) => x.drawImage(atlas, fx0, fy0, m.w, m.h, pad + dx, pad + dy, m.w * q, px);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const src = m.a ? Canh.anh(m.a + '.png') : atlas, blit = (dx, dy) => x.drawImage(src, fx0, fy0, m.w, m.h, pad + dx, pad + dy, m.w * q, px);
     if (look === 'gold' || look === 'ghost') { // 'ghost' = trắng toàn thân, 'flash' = sáng lên khi trúng đòn, 'gold' = viền vàng cho kỹ năng tiến hóa
       const o = look === 'gold' ? 3 : 0; for (let i = 0; i < (o ? 8 : 1); i++) blit(Math.cos(i * 0.785) * o, Math.sin(i * 0.785) * o);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = look === 'gold' ? '#ffd84a' : '#fff'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
     }
     if (look !== 'ghost') blit(0, 0); if (look === 'ice' || look === 'flash') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = look === 'ice' ? '#6fc4ff80' : '#ffffff48'; x.fillRect(0, 0, c.width, c.height); }
+    if (look.startsWith('vat')) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = ANH.dat[+look[3] + 1] + '38'; x.fillRect(0, 0, c.width, c.height); } // đồ trên đất ngả theo màu nền để lùi ra sau quân
     c.ax = pad + m.ax * q; c.pad = pad; return cache[k] = c;
   }
   // (x, y) là điểm chân chạm đất; face = 1 nhìn phải, -1 nhìn trái
@@ -50,46 +52,28 @@
     const c = sprite(name, f, hgt, look), u = 1 / (Z * dpr); g.save(); g.translate(x, y); if (tilt) g.rotate(tilt); g.scale(face < 0 ? -u : u, u); g.drawImage(c, -c.ax, -(c.height - c.pad)); g.restore();
   }
   function mid(name, f, size, look, x, y, rot) { const c = sprite(name, f, size, look), u = 1 / (Z * dpr), w = c.width * u, h = c.height * u; if (!rot) return g.drawImage(c, x - w / 2, y - h / 2, w, h); g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(c, -w / 2, -h / 2, w, h); g.restore(); }
-  function shadow(x, y, r) { g.fillStyle = '#1b2f1a55'; g.beginPath(); g.ellipse(x, y, r, r * 0.35, 0, 0, 7); g.fill(); }
-
-  // ---- chiến trường: ô 192 điểm ảnh phóng 3 lần, lặp liền mạch, mỗi trận một bảng màu ----
-  // [cỏ, sáng, tối, bụi cỏ, đất, đất tối, hoa, có sông]
-  const LAND = [['#7d9f5c', '#87a966', '#749654', '#5f8145', '#a89768', '#97865a', '#f4ecc2', 0], ['#98a162', '#a3ac6d', '#8d9658', '#6f7a42', '#bba673', '#a89260', '#e9b7a0', 0], ['#b7a56c', '#c2b079', '#ab9961', '#8a7c46', '#c9b98a', '#a28f5c', '#efe3b0', 0], ['#6f9468', '#7a9f73', '#668a5f', '#4c7049', '#9a9068', '#887e58', '#ffb08a', 1], ['#8f8a5c', '#9a9567', '#847f52', '#6b5c38', '#a08258', '#8d7049', '#e0803c', 0]], T = 576;
-  function makeTile() {
-    const L = LAND[S.diff], c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); let s = 7 + S.diff * 31; const R = n => (s = (s * 16807) % 2147483647) % n;
-    const dot = (a, b, w, h) => { for (const i of [0, -192]) for (const j of [0, -192]) x.fillRect(a + i, b + j, w, h); }; // vẽ tràn mép để ô lặp không lộ đường nối
-    x.fillStyle = L[0]; x.fillRect(0, 0, 192, 192); for (let i = 0; i < 190; i++) { x.fillStyle = L[1 + i % 2]; dot(R(192), R(192), 3 + R(5), 1 + R(2)); }
-    for (let k = 0; k < 5; k++) { const a = R(192), b = R(192), w = 12 + R(16); for (let i = -w; i <= w; i++) { const h = Math.round(Math.sqrt(w * w - i * i) * 0.55 + R(3)); x.fillStyle = L[4]; dot((a + i + 192) % 192, (b - h + 192) % 192, 1, h * 2); } for (let i = 0; i < 14; i++) { x.fillStyle = L[5]; dot((a - w / 2 + R(w) + 192) % 192, (b - 5 + R(10) + 192) % 192, 2 + R(3), 1); } }
-    for (let i = 0; i < 46; i++) { const a = R(192), b = R(192); x.fillStyle = L[3]; dot(a, b, 1, 2); dot(a + 2, b, 1, 2); dot(a + 1, b + 1, 1, 2); }
-    for (let i = 0; i < 12; i++) { x.fillStyle = L[6]; dot(R(192), R(192), 2, 2); }
-    for (let i = 0; i < 7; i++) { const a = R(192), b = R(192); x.fillStyle = '#5d6460'; dot(a, b + 1, 5, 3); x.fillStyle = '#8b928c'; dot(a + 1, b, 3, 2); }
-    for (let i = 0; i < 3; i++) { const a = R(192), b = R(192); x.fillStyle = '#5b3d25'; for (let k = 0; k < 12; k++) dot(a + k, b + (k >> 1), 2, 1); x.fillStyle = '#c9d0cf'; dot(a + 12, b + 6, 3, 2); } // giáo gãy
-    if (L[7]) { x.fillStyle = L[4]; x.fillRect(0, 60, 192, 32); x.fillStyle = '#3f86a6'; x.fillRect(0, 63, 192, 26); }
-    tile = document.createElement('canvas'); tile.width = tile.height = Math.round(T * Z * dpr); const y = tile.getContext('2d', { alpha: false }); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, tile.width, tile.height); tileOf = S.diff;
+  const shadow = (x, y, r) => Canh.bong(g, x, y, r);
+  // ---- chữ số nổi: vẽ sẵn từng ký tự (viền đậm, tô chuyển màu) rồi dán, nhẹ hơn viết chữ mỗi khung ----
+  const CHU = '"Dela Gothic One","Segoe UI",sans-serif', KIEU = [['#ffffff', '#ffe0b0', 12.5], ['#fff7b8', '#ff9420', 19]];
+  function kyTu(t, chi) {
+    const [c1, c2, h] = KIEU[chi], px = Math.max(8, Math.round(h * Z * dpr)), k = 'chu' + chi + t + '|' + px; if (cache[k]) return cache[k];
+    const c = document.createElement('canvas'), x = c.getContext('2d'), f = `400 ${px}px ${CHU}`, pad = Math.ceil(px * 0.3); x.font = f; const w = x.measureText(t).width; c.width = Math.ceil(w) + pad * 2; c.height = Math.ceil(px * 1.35) + pad * 2; const y = pad + px * 1.05;
+    x.font = f; x.lineJoin = 'round'; x.lineWidth = px * 0.34; x.strokeStyle = '#250906'; x.strokeText(t, pad, y); const d = x.createLinearGradient(0, y - px * 0.8, 0, y); d.addColorStop(0, c1); d.addColorStop(1, c2); x.fillStyle = d; x.fillText(t, pad, y); c.w = w; c.pad = pad; return cache[k] = c;
   }
-  function board() {
-    if (!tile || tileOf !== S.diff) makeTile();
-    const hw = W / 2 / Z + 20, hh = H / 2 / Z + 20, fl = calm ? 0 : S.t * 14, o = 0.5 / Z;
-    for (let j = Math.floor((camY - hh) / T); j <= Math.floor((camY + hh) / T); j++) {
-      for (let i = Math.floor((camX - hw) / T); i <= Math.floor((camX + hw) / T); i++) g.drawImage(tile, i * T, j * T, T + o, T + o);
-      if (!LAND[S.diff][7]) continue; const y = j * T + 189; g.fillStyle = '#8cc5d3';
-      for (let i = Math.floor((camX - hw - fl) / 54); i * 54 + fl < camX + hw; i++) g.fillRect(i * 54 + fl, y + 10 + ((i * 37) % 56 + 56) % 56, 18, 3);
-    }
-  }
+  function so(t, chi, x, y, to) { t = String(t); const u = to / (Z * dpr); let w = 0; for (const ch of t) w += kyTu(ch, chi).w; x -= w * u / 2; for (const ch of t) { const c = kyTu(ch, chi); g.drawImage(c, x - c.pad * u, y - c.height * u * 0.7, c.width * u, c.height * u); x += c.w * u; } }
+  const CAM = {}; // khung nhìn gửi cho canh.js
   function draw() {
-    const p = S.p; camX = p.x; camY = p.y; const sh = calm ? 0 : shake;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = LAND[S.diff][0]; g.fillRect(0, 0, W, H);
-    g.translate(W / 2 + (Math.random() - 0.5) * sh, H / 2 + (Math.random() - 0.5) * sh); g.scale(Z, Z); g.translate(-camX, -camY);
-    board();
+    const p = S.p; camX = p.x; camY = p.y; const sh = (calm ? 0 : shake) * dpr, s_ = Z * dpr, tx = Math.round(W * dpr / 2 + (Math.random() - 0.5) * sh - camX * s_), ty = Math.round(H * dpr / 2 + (Math.random() - 0.5) * sh - camY * s_); // tròn điểm ảnh để nền luôn nét
+    const C = Object.assign(CAM, { x: camX, y: camY, vw: W / 2 / Z, vh: H / 2 / Z, W, H, Z, dpr, tx, ty, t: S.t, calm, put }), choi = screen !== 'menu' && screen !== 'net';
+    Canh.nen(g, S, C); if (choi && !p.dead) Canh.quangTuong(g, p.x, p.y + 8); g.globalAlpha = 1;
     const vx = W / 2 / Z + 60, vy = H / 2 / Z + 60, vis = o => Math.abs(o.x - camX) < vx && Math.abs(o.y - camY) < vy;
     for (const m of S.gems) if (vis(m)) {
-      const r = m.heal ? 8 : m.v >= 5 ? 7 : m.v >= 2 ? 6 : 4.5; g.fillStyle = m.v >= 5 ? '#ffd23f' : m.v >= 2 ? '#d79bff' : '#6fe0ff';
-      if (m.box) { const u = S.t * 3 + m.id; g.globalAlpha = 0.45 + 0.2 * Math.sin(u); g.fillStyle = BOXC[m.box]; g.beginPath(); g.arc(m.x, m.y, 27, 0, 7); g.fill(); g.globalAlpha = 1; mid('icon', 19 + m.box, 42 + m.box * 3, '', m.x, m.y - 4 - Math.abs(Math.sin(u)) * 5); }
-      else if (m.heal) mid('bieu-tuong', 8, 32, '', m.x, m.y); else if (m.coin) mid('bieu-tuong-2', 0, 22 + m.coin * 2, '', m.x, m.y);
-      else { g.beginPath(); g.moveTo(m.x, m.y - r); g.lineTo(m.x + r, m.y); g.lineTo(m.x, m.y + r); g.lineTo(m.x - r, m.y); g.closePath(); g.strokeStyle = '#1d2b3a'; g.lineWidth = 3; g.stroke(); g.fill(); }
+      if (m.box) { const u = S.t * 3 + m.id; Canh.ruong(g, C, m, BOXC[m.box]); g.globalAlpha = 1; mid('icon', 19 + m.box, 44 + m.box * 3, '', m.x, m.y - 6 - Math.abs(Math.sin(u)) * 5); }
+      else if (m.heal || m.coin) { shadow(m.x, m.y + 11, 11); const y = m.y + (calm ? 0 : Math.sin(S.t * 3 + m.id) * 1.6); if (m.heal) mid('bieu-tuong', 8, 34, '', m.x, y); else mid('bieu-tuong-2', 0, 23 + m.coin * 2, '', m.x, y); }
+      else Canh.ngoc(g, C, m);
     }
     for (const e of S.enemies) if (e.st === 1 && e.ax != null && (e.type === 'xe' || e.type === 'boss')) { // báo trước cú lao
-      g.strokeStyle = '#ff5a4766'; g.lineWidth = e.r * 2; g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x + e.ax * 330, e.y + e.ay * 330); g.stroke();
+      Canh.lan(g, C, e, 330);
     }
     const pulse = Math.sin(S.t * 9);
     VFX.nen(g, S, vis, calm); for (const s of S.shots) if (Sim.WEAPONS[s.k].own && vis(s)) VFX.kyNen(g, s, S, mid); for (const f of fx) if (LOW[f.k] && vis(f)) VFX.ngan(g, f, f.t / f.T, true); g.globalAlpha = 1;
@@ -99,7 +83,7 @@
       const [name, h, fps] = art(e.type), stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.st === 1), feet = e.y + e.r * 0.85;
       const tg = S.players.length > 1 ? S.players.reduce((a, q) => !q.dead && !q.gone && (a.dead || a.gone || Math.hypot(q.x - e.x, q.y - e.y) < Math.hypot(a.x - e.x, a.y - e.y)) ? q : a) : p;
       if (Math.abs(tg.x - e.x) > 6) e.face = tg.x > e.x ? 1 : -1;
-      shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0 ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 22 + 4 * pulse, '', e.x, feet - h * 0.35);
+      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0 ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 22 + 4 * pulse, '', e.x, feet - h * 0.35);
       if (e.stun > 0) { g.fillStyle = '#ffd257'; for (let i = 0; i < 3; i++) { const a = S.t * 7 + i * 2.1; g.fillRect(e.x + Math.cos(a) * e.r * 0.8 - 2.5, e.y + e.r - h - 4 + Math.sin(a) * 4, 4, 4); } }
     }
     const team = S.players.length > 1;
@@ -114,7 +98,7 @@
         put(q.char, q.moving && S.mode === 'play' ? Math.floor(S.t * 9 + q.id) % 4 : 1, 66, '', q.x, q.y + 13, q.face || 1); g.globalAlpha = 1;
         VFX.quanh(g, q, S);
         if (q.weapons.batquai) { const s = Sim.stat(q, 'batquai'), evo = q.weapons.batquai.evo; for (let i = 0; i < s.n; i++) { const a = Sim.orbit(S.t, i, s.n); mid('icon', 8, 40, evo ? 'gold' : '', q.x + Math.cos(a) * s.r, q.y + Math.sin(a) * s.r, S.t * 5); } }
-        g.fillStyle = '#0d2925'; g.fillRect(q.x - 24, q.y + 20, 48, 7); g.fillStyle = q.hp / q.maxHp < 0.3 ? '#ff5a47' : '#8df0b4'; g.fillRect(q.x - 23, q.y + 21, 46 * q.hp / q.maxHp, 5);
+        { const k = Math.max(0, Math.min(1, q.hp / q.maxHp)), it = k < 0.3; g.fillStyle = '#1d0806'; g.fillRect(q.x - 26, q.y + 20, 52, 9); g.fillStyle = '#5a2a20'; g.fillRect(q.x - 24, q.y + 22, 48, 5); g.fillStyle = it ? '#e8301e' : '#35b877'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 5); g.fillStyle = it ? '#ff9a80' : '#a8f5c8'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 1.8); }
       }
       if (team) label(q.dead ? Net.names[q.id] + ' cần cứu!' : Net.names[q.id], q.x, q.y + 42, col);
     }
@@ -131,14 +115,13 @@
       else if (s.u >= 0 && s.k === 'ngua') { shadow(s.x, s.y + 14, 18); put('ma-do', Math.min(3, Math.floor(s.u * 4)), s.evo ? 78 : 64, s.evo ? 'gold' : '', s.x, s.y + 14 - s.z, s.tx >= s.sx ? 1 : -1); }
       else if (s.u >= 0) { shadow(s.x, s.y, s.small ? 8 : 13); mid('dan-phao', Math.floor(S.t * 12) % 4, s.small ? 26 : s.evo ? 50 : 40, s.evo ? 'gold' : '', s.x, s.y - s.z); }
     }
-    if (screen !== 'menu' && screen !== 'net') { for (const q of S.players) if (q !== p) drawHero(q); drawHero(p); } // mình luôn vẽ sau cùng để không lạc mất mình giữa đám đông
-    for (const f of fx) if (vis(f)) { if (f.k === 'ghost') { g.globalAlpha = 0.5 * (1 - f.t / f.T); put(art(f.type)[0], 0, art(f.type)[1], 'ghost', f.x, f.y - f.t / f.T * 16, f.face); } else if (f.k !== 'seo') VFX.ngan(g, f, f.t / f.T, false); }
-    g.globalAlpha = 1; // đạn địch vẽ sau hiệu ứng để không bao giờ bị che
-    for (const s of S.eshots) { g.fillStyle = '#ffd257'; g.beginPath(); g.arc(s.x, s.y, s.r + 2, 0, 7); g.fill(); g.fillStyle = '#c2281d'; g.beginPath(); g.arc(s.x, s.y, s.r - 2, 0, 7); g.fill(); }
-    g.textAlign = 'center';
-    for (const n of nums) { g.globalAlpha = Math.min(1, 2 - n.t / 0.25) * (n.crit ? 1 : 0.8); g.font = `800 ${n.crit ? 18 : 12}px "Segoe UI",sans-serif`; g.lineWidth = 3; g.strokeStyle = '#0d2925'; g.strokeText(n.v, n.x, n.y - n.t * 40); g.fillStyle = n.crit ? '#ffd257' : '#fff'; g.fillText(n.v, n.x, n.y - n.t * 40); }
+    if (choi) { for (const q of S.players) if (q !== p) drawHero(q); drawHero(p); } // mình luôn vẽ sau cùng để không lạc mất mình giữa đám đông
+    for (const f of fx) if (vis(f)) { if (f.k === 'ghost') { const u = f.t / f.T, [n, h] = art(f.type); g.globalAlpha = 0.85 * (1 - u); put(n, 0, h, u < 0.22 ? 'ghost' : '', f.x - f.face * 26 * u, f.y - Math.sin(u * 3.1) * 11, f.face, calm ? 0 : -f.face * 1.35 * u * u); } /* lóe trắng rồi ngã ngửa */ else if (f.k !== 'seo') VFX.ngan(g, f, f.t / f.T, false); }
+    if (choi) Canh.troi(g, C, S.diff, nhe); // hạt bay trong gió
+    for (const s of S.eshots) if (vis(s)) Canh.ten(g, C, s); // tên địch vẽ sau hiệu ứng để không bao giờ bị che
+    for (const n of nums) { g.globalAlpha = Math.min(1, 2 - n.t / 0.25) * (n.crit ? 1 : 0.85); so(n.v, n.crit ? 1 : 0, n.x, n.y - 40 * Math.sqrt(n.t), n.crit && !calm ? 1 + 0.7 * Math.max(0, 1 - n.t / 0.1) : 1); }
     g.globalAlpha = 1;
-    if (screen !== 'menu' && screen !== 'net') for (const m of S.gems) if (m.box) { // rương ngoài màn hình: biểu tượng ở mép chỉ đường
+    if (choi) for (const m of S.gems) if (m.box) { // rương ngoài màn hình: biểu tượng ở mép chỉ đường
       const dx = m.x - camX, dy = m.y - camY, k = Math.max(Math.abs(dx) / (W / 2 / Z - 34), Math.abs(dy) / (H / 2 / Z - 60)); if (k <= 1 || Math.hypot(dx, dy) > 2200) continue; const x = camX + dx / k, y = camY + dy / k, a = Math.atan2(dy, dx);
       g.fillStyle = BOXC[m.box]; g.beginPath(); g.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); g.lineTo(x + Math.cos(a + 0.6) * 20, y + Math.sin(a + 0.6) * 20); g.lineTo(x + Math.cos(a - 0.6) * 20, y + Math.sin(a - 0.6) * 20); g.fill(); mid('icon', 19 + m.box, 30, '', x, y);
     }
@@ -146,7 +129,7 @@
       if (q === p || q.gone) continue; const dx = q.x - camX, dy = q.y - camY, k = Math.max(Math.abs(dx) / (W / 2 / Z - 40), Math.abs(dy) / (H / 2 / Z - 70)); if (k <= 1) continue;
       const x = camX + dx / k, y = camY + dy / k, a = Math.atan2(dy, dx); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = TEAM[q.id]; g.strokeStyle = '#0d2925'; g.lineWidth = 3; g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.closePath(); g.stroke(); g.fill(); g.restore(); label(Net.names[q.id] + (q.dead ? ' cần cứu!' : ''), x, y + 28, TEAM[q.id]);
     }
-    if (joy) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = '#f3e7c988'; g.lineWidth = 3; g.beginPath(); g.arc(joy.x, joy.y, 52, 0, 7); g.stroke(); g.fillStyle = '#f3e7c9aa'; g.beginPath(); g.arc(joy.x + joy.dx * 52, joy.y + joy.dy * 52, 22, 0, 7); g.fill(); }
+    if (joy) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = '#ffe08a99'; g.lineWidth = 3; g.beginPath(); g.arc(joy.x, joy.y, 52, 0, 7); g.stroke(); g.fillStyle = '#e3b04bcc'; g.beginPath(); g.arc(joy.x + joy.dx * 52, joy.y + joy.dy * 52, 22, 0, 7); g.fill(); }
   }
 
   // ---- âm thanh tổng hợp, không cần file ----
@@ -158,14 +141,14 @@
   }
   const arp = (n, fs) => fs.forEach((f, i) => setTimeout(() => tone(n + i, 0, f, f, 0.28, 0.12), i * 90));
 
-  function banner(t) { const b = $('ban'); b.textContent = t; b.style.opacity = 1; clearTimeout(banner.t); banner.t = setTimeout(() => b.style.opacity = 0, 2200); }
-  const BOXC = ['', '#d08a4e', '#dfe8ee', '#ffd23f'], NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
+  function banner(t, k) { const b = $('ban'); b.textContent = t; if (k && SP[k]) b.insertAdjacentHTML('afterbegin', mat(k, 58)); b.style.opacity = 1; clearTimeout(banner.t); banner.t = setTimeout(() => b.style.opacity = 0, 2200); }
+  let dauT = 0; const BOXC = ['', '#d08a4e', '#dfe8ee', '#ffd23f'], NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
   const ring = (x, y, r, c) => fx.push({ k: 'ring', x, y, r, c, t: 0, T: 0.35 });
   function drain() {
     for (const e of S.events) { const other = e.p !== undefined && e.p !== S.p.id; if (other && !['down', 'revive', 'coin'].includes(e.k)) continue; // tiếng và rung chỉ cho việc của mình
     switch (e.k) {
       case 'hit': if (nums.length < (e.crit ? 34 : 16)) nums.push({ x: e.x + Math.random() * 14 - 7, y: e.y, v: e.v, crit: e.crit, t: 0 }); if (e.crit && fx.length < 260) fx.push({ k: 'chop', x: e.x, y: e.y + 12, r: 26, c: '#ffe9a0', t: 0, T: 0.18 }); tone('hit', 0.04, 420, 180, 0.06, 0.05); break;
-      case 'die': tone('die', 0.05, 900, 300, 0.07, 0.06, 'square'); fx.push({ k: 'ghost', type: e.type, x: e.x, y: e.y + 12, face: S.p.x > e.x ? 1 : -1, t: 0, T: 0.25 }); toe(e.x, e.y, 5, { c: ['#f3e7c9', '#b89a62'], v: 190, g: 420, up: 60, T: 0.4 }); break;
+      case 'die': tone('die', 0.05, 900, 300, 0.07, 0.06, 'square'); fx.push({ k: 'ghost', type: e.type, x: e.x, y: e.y + 12, face: S.p.x > e.x ? 1 : -1, t: 0, T: 0.34 }); toe(e.x, e.y, 5, { c: ['#f3e7c9', '#b89a62'], v: 190, g: 420, up: 60, T: 0.4 }); break;
       case 'boom': ring(e.x, e.y, e.r, '#ff9a4a'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r, t: 0, T: 1.1 }); toe(e.x, e.y, 10, { c: VFX.LUA, v: 330, g: 520, up: 120, T: 0.55, s: 7 }); toe(e.x, e.y, 5, { k: 'khoi', c: VFX.KHOI, v: 50, up: 45, T: 0.8, s: 17, d: e.r * 0.5 }); shake = Math.max(shake, 5); tone('boom', 0.05, 150, 38, 0.32, 0.28); break;
       case 'stomp': ring(e.x, e.y, e.r, '#e8d6a8'); toe(e.x, e.y + 8, 8, { c: ['#cdb98a', '#8f7c52', '#efe6cf'], v: 210, g: 480, up: 90, T: 0.45, s: 6 }); tone('stomp', 0.05, 240, 90, 0.1, 0.13); break;
       case 'throw': tone('thr', 0.08, 170, 420, 0.18, 0.07, 'sawtooth'); break;
@@ -189,10 +172,10 @@
       case 'revive': banner((other ? Net.names[e.p] : 'Bạn') + ' đã đứng dậy!'); ring(e.x, e.y, 90, '#8df0b4'); arp('rv', [523, 784]); break;
       case 'coin': nums.push({ x: e.x, y: e.y, v: '+' + e.v + ' vàng', crit: true, t: 0 }); tone('coin', 0.03, 1300, 1900, 0.12, 0.07, 'square'); break;
       case 'heal': tone('heal', 0, 500, 1000, 0.25, 0.12, 'sine'); break;
-      case 'ouch': shake = 12; tone('ouch', 0, 210, 60, 0.22, 0.22, 'sawtooth'); break;
+      case 'ouch': shake = 12; if (!calm) { $('dau').style.opacity = 0.5; clearTimeout(dauT); dauT = setTimeout(() => { last_.dau = -1; dirty = true; }, 140); } tone('ouch', 0, 210, 60, 0.22, 0.22, 'sawtooth'); break;
       case 'volley': tone('vol', 0, 700, 200, 0.3, 0.1, 'square'); break;
       case 'wave': banner('Quân địch bao vây!'); arp('w', [220, 220, 330]); break;
-      case 'boss': banner(ten(e.lord) + ' xuất trận!'); shake = 16; arp('b', [165, 156, 147, 110]); break;
+      case 'boss': banner(ten(e.lord) + ' xuất trận!', e.lord); shake = 16; arp('b', [165, 156, 147, 110]); break;
       case 'level': if (!S.p.box) arp('l', [523, 659, 784, 1047]); if (S.mode === 'levelup') showCards(); break;
       case 'evolve': banner(Sim.EVOS[e.w].name + '!'); shake = 14; ring(S.p.x, S.p.y, 260, '#ffd257'); toe(S.p.x, S.p.y, 34, { c: ['#ffd257', '#fff3b0', '#ff9a2e'], v: 460, up: 60, g: 200, T: 0.9, s: 7 }); arp('e', [392, 523, 659, 784, 1047, 1319]); break;
       case 'bossdie': banner('Đã hạ ' + ten(e.lord) + '! Đánh tiếp nào'); shake = 14; arp('v', [523, 659, 784, 1047, 1319]); break;
@@ -206,22 +189,27 @@
   // ---- giao diện ----
   const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   let gearKey = ''; const last_ = {}; const set = (k, val, fn) => { if (last_[k] !== val) { last_[k] = val; fn(val); } };
-  const xpBar = document.querySelector('#xp i'), bossBar = document.querySelector('#bossbar i');
+  const mauBar = document.querySelector('#mau i'), mauSo = document.querySelector('#mau b'), xpBar = document.querySelector('#xp i'), bossBar = document.querySelector('#bossbar i');
   function hud() {
     set('vis', screen === 'menu' ? 'hidden' : 'visible', x => $('hud').style.visibility = x);
     set('xp', Math.min(100, Math.round(S.p.xp / S.p.next * 100)), x => xpBar.style.width = x + '%');
-    set('lv', 'Cấp ' + S.p.level, x => $('lv').textContent = x); set('t', fmt(S.t), x => $('time').textContent = x); set('k', 'Vàng ' + Math.floor(S.gold) + '   Hạ ' + S.kills, x => $('right').textContent = x);
-    const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%');
+    set('c', S.p.char, x => $('mat').innerHTML = `<span class="vien">${mat(x, 50)}</span>`); const hp = Math.max(0, S.p.hp), hm = S.p.maxHp; set('hp', Math.ceil(hp) + ' / ' + Math.round(hm), x => { mauSo.textContent = x; mauBar.style.width = Math.min(100, hp / hm * 100) + '%'; }); set('dau', hp > 0 && hp / hm < 0.3 && screen !== 'menu' ? 0.32 : 0, x => $('dau').style.opacity = x); // máu thấp: mép màn hình ửng đỏ
+    set('lv', 'Cấp ' + S.p.level, x => $('lv').textContent = x); set('t', fmt(S.t), x => $('time').textContent = x); set('k', Math.floor(S.gold) + '|' + S.kills, x => { const [v, k] = x.split('|'); $('right').innerHTML = `<span title="Vàng">${ico('coin', 26)}${v}</span><span title="Quân đã hạ">${ico('luc', 26)}${k}</span>`; });
+    const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bn', ten(S.lord), x => document.querySelector('#bossbar b').textContent = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%');
     const k = JSON.stringify([Object.entries(S.weapons).map(([a, w]) => a + w.lv + !!w.evo), S.passives]);
-    if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.evo ? '★' : w.lv, w.evo)).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l)).join('') + '<div class="chip trong"></div>'.repeat(VH(S.diff) ? 0 : Math.max(0, Sim.MAX_O - Sim.slots(S.p))); }
+    if (k !== gearKey) { gearKey = k; $('gear').innerHTML = Object.entries(S.weapons).map(([a, w]) => chip(a, w.evo ? '★' : w.lv, w.evo ? 'sao' : '')).join('') + Object.entries(S.passives).filter(([a]) => !Sim.merged(S.p, a)).map(([a, l]) => chip(a, l, 'bt')).join('') + '<div class="chip trong"></div>'.repeat(VH(S.diff) ? 0 : Math.max(0, Sim.MAX_O - Sim.slots(S.p))); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); }
   }
   function ico(k, size, evo) { // hình minh hoạ cắt từ sprites.png: tướng (khung đứng) hoặc biểu tượng
     const [name, f] = ICON[k] || (Sim.isChar(k) ? [k, 1] : [IC, 19]), m = SP[name], cw = m.c || 99, q = size / Math.max(m.w, m.h);
     return `<span class="ic ${evo ? 'evo' : ''}" style="width:${size}px;height:${size}px"><i style="width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + f % cw * m.w) * q}px ${-(m.y + Math.floor(f / cw) * m.h) * q}px"></i></span>`;
   }
-  const chip = (k, lv, evo) => `<div class="chip">${ico(k, 38, evo)}${lv}</div>`;
-  function overlay(html) { $('box').innerHTML = html; $('ov').classList.add('on'); $('ov').scrollTop = 0; joy = null; }
-  function closeOv() { $('ov').classList.remove('on'); }
+  const chip = (k, lv, cl) => `<div class="chip ${cl}">${ico(k, 40, cl === 'sao')}<em>${lv}</em></div>`;
+  function mat(k, size) { // chân dung: khung nhìn 62 điểm ảnh quanh khuôn mặt, vị trí mặt nằm trong anh/anh.js
+    const m = SP[k], [x, y] = ANH.mat[k], q = size / 62; return `<span class="mat" style="width:${size}px;height:${size}px"><i style="left:${size / 2 - (x - 3) * q}px;top:${size / 2 - (y - 2) * q}px;width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + m.w) * q}px ${-m.y * q}px"></i></span>`;
+  }
+  function overlay(html) { // trang chính, phòng chờ, cửa hàng có tranh nền kín; lúc đánh thì phủ mờ để còn thấy trận
+    const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
+  function closeOv() { $('ov').className = ''; kin = false; dirty = true; }
   // ---- kho lưu giữa các ván ----
   const SKEY = MAY ? 'tst-may' : 'tst-save', BEST = MAY ? 'tst-may-best' : 'tst-best'; // máy chơi thì dùng kho riêng, không đụng vàng của người
   const save = (() => { // đọc và lọc lại, phòng dữ liệu hỏng
@@ -240,23 +228,26 @@
   // bảng chọn tướng, dùng chung cho màn hình chính và phòng chơi nhóm
   function picker() {
     const c = Sim.CHARS[save.char], side = tab || c.side; return `<div class="opts four" id="sides">${Object.entries(Sim.SIDES).map(([k, n]) => `<button class="opt" data-s="${k}" aria-pressed="${k === side}"><b>${n}</b></button>`).join('')}</div>
-      <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${ico(k, 58)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
-      <div class="bio">${ico(save.char, 92)}<div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
+      <div class="chars">${Object.keys(Sim.CHARS).filter(k => Sim.CHARS[k].side === side).map(k => `<button class="opt" data-c="${k}" aria-pressed="${k === save.char}">${mat(k, 60)}<small>${Sim.CHARS[k].name}</small></button>`).join('')}</div>
+      <div class="bio"><span class="vien">${mat(save.char, 76)}</span><div><b>${c.name}</b><span><em>${c.buff}:</em> ${c.desc}</span><span class="sk">${ico(c.w, 44)}<span><em>Tuyệt kỹ ${Sim.WEAPONS[c.w].name}:</em> ${Sim.WEAPONS[c.w].desc[0]}</span></span></div></div>`;
   }
   function bindPicker(el, done) {
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { tab = b.dataset.s; el.innerHTML = picker(); bindPicker(el, done); });
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { save.char = b.dataset.c; store(); el.innerHTML = picker(); bindPicker(el, done); done(); });
   }
+  const canh = i => `--a:url(anh/tran-${i + 1}.webp${Canh.V})`;
+  function doi() { $('doi').innerHTML = `<span>${ten(save.char)}</span><small>${Sim.DIFFS[save.diff].name}<br>${KHO[save.diff]}</small><span>${ten(Sim.DIFFS[save.diff].lord)}</span>`; Canh.anh('dat-' + (save.diff + 1) + '.webp'); Canh.anh('vat.png'); if (save.diff) Canh.anh('quan.png'); } // tải sẵn cảnh của trận đang chọn
   function showMenu() {
     screen = 'menu';
-    overlay(`<canvas id="duel" width="460" height="230"></canvas><h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div><p>Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch. Trận 5 đánh mãi không dừng.<br>Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>
-      <div class="lab">Chọn tướng</div><div id="pk">${picker()}</div>
-      <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}"><b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : save.beat >> i & 1 ? '<br>Đã thắng' : ''}</small></button>`).join('')}</div>
-      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="ghep">Bảng ghép</button></div>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu);
+    overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>
+      <div class="hai"><div class="khung san"><canvas id="duel" width="600" height="380"></canvas><div class="doi" id="doi"></div></div><div class="khung" id="pk">${picker()}</div></div>
+      <div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" style="${canh(i)}"><b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : ''}</small>${save.beat >> i & 1 && !(VH(i) && save.xa) ? '<span class="an">Đã thắng</span>' : ''}</button>`).join('')}</div>
+      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="ghep">Bảng ghép</button></div>
+      <p class="chi">Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, trụ đến phút thứ 4 rồi hạ chủ tướng địch. Trận 5 đánh mãi không dừng. Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); doi(); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu);
     if (Net.can) $('party').onclick = openNet;
     dirty = true; $('go').onclick = start; $('shop').onclick = showShop; $('go').focus({ preventScroll: true });
     const sel = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { f(b); store(); $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
-    sel('diffs', b => save.diff = +b.dataset.i); bindPicker($('pk'), () => {});
+    sel('diffs', b => { save.diff = +b.dataset.i; doi(); }); bindPicker($('pk'), doi);
   }
   function showShop(focusKey) {
     screen = 'shop';
@@ -287,9 +278,9 @@
     if (was) return setTimeout(lobby, 700); // đang gõ tên thì đừng vẽ lại
     const boss = R && R.you === 0; if (Net.p2p && !R) return doors(); joining = false;
     overlay('<h2>Chơi nhóm</h2>' + (note ? `<p class="got">${esc(note)}</p>` : '') + (R && Net.code ? `<p class="ma">Mã phòng <b>${esc(Net.code)}</b><button class="alt" id="chep">Chép link mời</button></p>` : '') + (R
-      ? `<div class="mem">${R.members.map((_, i) => `<div class="who" style="border-color:${TEAM[i]}"><i style="background:${TEAM[i]}"></i>${ico(R.chars[i], 44)}<span>${esc(R.members[i])}${i === R.you ? ' (bạn)' : ''}<br><small>${Sim.isChar(R.chars[i]) ? Sim.CHARS[R.chars[i]].name : ''}${i === 0 ? ' · Chủ phòng' : ''}</small></span></div>`).join('')}${R.members.length < MAX_P ? `<div class="who empty">Còn ${MAX_P - R.members.length} chỗ trống</div>` : ''}</div>
+      ? `<div class="mem">${R.members.map((_, i) => `<div class="who" style="border-color:${TEAM[i]}"><i style="background:${TEAM[i]}"></i>${Sim.isChar(R.chars[i]) ? mat(R.chars[i], 44) : ''}<span>${esc(R.members[i])}${i === R.you ? ' (bạn)' : ''}<br><small>${Sim.isChar(R.chars[i]) ? Sim.CHARS[R.chars[i]].name : ''}${i === 0 ? ' · Chủ phòng' : ''}</small></span></div>`).join('')}${R.members.length < MAX_P ? `<div class="who empty">Còn ${MAX_P - R.members.length} chỗ trống</div>` : ''}</div>
         <div class="lab">Tướng của bạn</div><div id="pk">${picker()}</div>
-        <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === R.diff}" ${!boss ? 'disabled' : ''}><b>${i + 1}. ${d.name}</b><small>${KHO[i]}</small></button>`).join('')}</div>
+        <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === R.diff}" style="${canh(i)}" ${!boss ? 'disabled' : ''}><b>${i + 1}. ${d.name}</b><small>${KHO[i]}</small></button>`).join('')}</div>
         <p style="margin-top:14px">Kinh nghiệm và vàng chia chung. Ai ngã, đồng đội đứng cạnh 3 giây là cứu được.</p>
         <div class="row">${boss ? '<button class="go" id="go">Bắt đầu</button>' : '<b>Chờ chủ phòng bắt đầu...</b>'}<button class="alt" id="out">Rời phòng</button></div>`
       : `<p><label>Tên của bạn <input id="nm" maxlength="16" value="${esc(myName())}" placeholder="Người chơi"></label></p>
@@ -339,7 +330,7 @@
     screen = 'cards'; cardsAt = performance.now();
     const bx = S.p.box | 0; overlay((bx ? `<div class="chest b${bx}">${ico('box' + bx, 92)}</div><h2>${Sim.BOXES[bx].name}! Mỗi thẻ cộng ${bx > 1 ? 'tới ' : ''}${Sim.BOXES[bx].add} cấp</h2>` : '<h2>Lên cấp ' + S.p.level + '. Chọn một</h2>') + `<div class="cards ${S.choices.length > 3 ? 'c4' : ''}">` + S.choices.map((c, i) => {
       const d = c.kind === 'evo' ? Sim.EVOS[c.k] : c.kind === 'w' ? Sim.WEAPONS[c.k] : c.kind === 'p' ? Sim.PASSIVES[c.k] : { name: 'Nghỉ chân', desc: 'Hồi 30 máu' };
-      return `<button class="card ${c.kind === 'evo' ? 'cevo' : ''}" data-i="${i}">${ico(c.k, 84, c.kind === 'evo')}<b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
+      return `<button class="card ${c.kind === 'evo' ? 'cevo' : 'k' + c.kind}" data-i="${i}" style="--i:${i}"><span class="dia">${ico(c.k, 96, c.kind === 'evo')}</span><b>${d.name}</b><small>${c.kind === 'evo' ? 'TIẾN HÓA' : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới'}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' && c.lv - c.from > 1 && c.k !== 'mau' ? ' mỗi cấp' : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : (VH(S.diff) ? '. ' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ') + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}</span>${hint(c)}</button>`;
     }).join('') + `</div><p style="margin-top:16px">${VH(S.diff) ? 'Trận vô hạn: <b>không giới hạn ô</b>' : `Đang dùng <b>${Sim.slots(S.p)}/${Sim.MAX_O} ô</b>`}${!VH(S.diff) && Sim.slots(S.p) >= Sim.MAX_O ? ', ghép hai thẻ để trống thêm ô' : ''}</p>` + '<p>Bấm phím 1 đến ' + S.choices.length + ' hoặc chạm vào thẻ</p>' + (S.rerolls > 0 ? `<button class="alt" id="re">${ico('doi', 30)} Đổi thẻ (còn ${S.rerolls}, phím R)</button>` : ''));
     if (S.rerolls > 0) $('re').onclick = reroll;
     $('box').querySelectorAll('.card').forEach(b => b.onclick = () => pick(+b.dataset.i));
@@ -350,7 +341,9 @@
     closeOv(); screen = 'play'; Sim.choose(S, i); drain(); }
   function showEnd(win) {
     const b = bank(win), lord = ten(S.lord), vh = VH(S.diff) && S.bosses > 0, op = S.opened || []; screen = 'end'; let best = 0; try { best = +localStorage.getItem(BEST) || 0; if (S.kills > best) localStorage.setItem(BEST, S.kills); } catch (e) { /* trình duyệt chặn lưu */ }
-    overlay(`<h1>${win ? 'Đại thắng!' : vh ? 'Trụ được ' + fmt(S.t) : 'Tướng đã ngã'}</h1>${b.xaMoi ? '<p class="got">Kỷ lục mới!</p>' : ''}<p>${vh ? 'Bạn đã hạ ' + S.bosses + ' trùm.' : win ? 'Bạn đã hạ ' + lord + '.' : S.bossSpawned ? lord + ' vẫn còn đứng đó.' : 'Còn ' + fmt(Sim.BOSS_TIME - S.t) + ' nữa là gặp ' + lord + '.'}</p><p>Thời gian ${fmt(S.t)}, cấp ${S.p.level}, hạ ${S.kills} quân, mở ${(op[1] | 0) + (op[2] | 0) + (op[3] | 0)} rương${best && S.kills > best ? ' (kỷ lục mới)' : best ? '. Kỷ lục: ' + best : ''}.</p><p class="got">Nhận ${money(b.got)}${win || vh ? ' (có ' + S.bossGold + ' thưởng hạ trùm)' : ''}, tổng ${money(save.gold)}</p>${b.first ? `<p class="got">Thử sức tiếp: trận ${S.diff + 2}, ${Sim.DIFFS[S.diff + 1].name}</p>` : ''}<div class="row"><button class="go" id="go">${b.first ? 'Đánh trận ' + (S.diff + 2) : 'Chơi ván mới'}</button><button class="alt" id="shop">Cửa hàng</button><button class="alt" id="home">Trang chính</button></div>`);
+    overlay(`<div class="khung ket ${win || vh ? 'thang' : 'thua'}"><span class="vien">${mat(S.p.char, 96)}</span><h1>${win ? 'Đại thắng!' : vh ? 'Trụ được ' + fmt(S.t) : 'Tướng đã ngã'}</h1>${b.xaMoi ? '<p class="got">Kỷ lục mới!</p>' : ''}<p>${vh ? 'Bạn đã hạ ' + S.bosses + ' trùm.' : win ? 'Bạn đã hạ ' + lord + '.' : S.bossSpawned ? lord + ' vẫn còn đứng đó.' : 'Còn ' + fmt(Sim.BOSS_TIME - S.t) + ' nữa là gặp ' + lord + '.'}</p>
+      <div class="so"><div><b>${fmt(S.t)}</b><small>Thời gian</small></div><div><b>${S.p.level}</b><small>Cấp</small></div><div><b>${S.kills}</b><small>Quân đã hạ${best && S.kills > best ? '<br>Kỷ lục mới' : best ? '<br>Kỷ lục ' + best : ''}</small></div><div><b>${(op[1] | 0) + (op[2] | 0) + (op[3] | 0)}</b><small>Rương đã mở</small></div></div>
+      <p class="got">Nhận ${money(b.got)}${win || vh ? ' (có ' + S.bossGold + ' thưởng hạ trùm)' : ''}, tổng ${money(save.gold)}</p>${b.first ? `<p class="got">Thử sức tiếp: trận ${S.diff + 2}, ${Sim.DIFFS[S.diff + 1].name}</p>` : ''}<div class="row"><button class="go" id="go">${b.first ? 'Đánh trận ' + (S.diff + 2) : 'Chơi ván mới'}</button><button class="alt" id="shop">Cửa hàng</button><button class="alt" id="home">Trang chính</button></div></div>`);
     $('go').onclick = start; $('shop').onclick = showShop; $('home').onclick = () => { Net.close(); showMenu(); }; $('go').focus();
     if (S.net) { $('go').textContent = 'Về phòng'; $('go').onclick = () => { screen = 'net'; if (Net.ws) { Net.send(hello()); lobby(); } else showMenu(); }; $('shop').hidden = true; }
   }
@@ -405,17 +398,20 @@
       for (const f of fx) { f.t += dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.g) f.vy += f.g * dt; } } for (const n of nums) n.t += dt;
       fx = fx.filter(f => f.t < f.T); nums = nums.filter(n => n.t < 0.5); shake *= Math.pow(0.002, dt); if (shake < 0.3) shake = 0;
     }
+    if (live && !calm && (bui += dt) > 0.13) { bui = 0; for (const q of S.players) if (q.moving && !q.dead && !q.gone) toe(q.x, q.y + 14, 1, { k: 'khoi', c: [Canh.bui(S.diff)], v: 16, up: 16, T: 0.5, s: 9 }); } // bụi dưới chân
     if (live) dirty = true;
-    if (dirty) { draw(); hud(); dirty = live; }
+    if (dirty) { if (!kin) draw(); hud(); dirty = live; }
     music(dt);
     if (screen === 'menu') duel(now); requestAnimationFrame(frame);
   }
   function duel(now) { // tướng đang chọn gặp trùm của trận đang chọn
-    const c = $('duel'); if (!c) return; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    const one = (n, f, px, fl) => { const m = SP[n], k = 2; x.save(); x.translate(px, 226); x.scale(fl * k, k); x.drawImage(atlas, m.x + f * m.w, m.y, m.w, m.h, -m.ax, -m.h, m.w, m.h); x.restore(); };
-    const f = calm ? 1 : Math.floor(now / 170) % 4; if (c.dataset.f === f + save.char + save.diff) return; c.dataset.f = f + save.char + save.diff; x.clearRect(0, 0, 460, 230); one(save.char, f, 105, 1); one(Sim.DIFFS[save.diff].lord, f, 355, -1);
+    const c = $('duel'); if (!c) return; const n = Math.floor(now / (calm ? 1e12 : 50)), k = [n, save.char, save.diff, !!Canh.anh('tran-' + (save.diff + 1) + '.webp')].join(); if (c.dataset.f === k) return; c.dataset.f = k; // 20 hình mỗi giây là đủ
+    const x = c.getContext('2d'), w = 600, h = 380, f = calm ? 1 : Math.floor(now / 170) % 4; Canh.sanDau(x, w, h, save.diff, now / 1000, calm); const d = x.createLinearGradient(0, h * 0.45, 0, h); d.addColorStop(0, '#1a070500'); d.addColorStop(1, '#1a0705d0'); x.fillStyle = d; x.fillRect(0, 0, w, h);
+    const one = (n, px, fl) => { const m = SP[n], q = 2; Canh.dot(x, fl > 0 ? '#ffe9a8' : '#ff5a3a', px, h - 100, 150, 130, 0.5); Canh.bong(x, px, h - 22, 80); x.save(); x.imageSmoothingEnabled = false; x.translate(px, h - 22); x.scale(fl * q, q); x.drawImage(atlas, m.x + f * m.w, m.y, m.w, m.h, -m.ax, -m.h, m.w, m.h); x.restore(); };
+    one(save.char, 185, 1); one(Sim.DIFFS[save.diff].lord, w - 185, -1);
   }
-  atlas.onload = () => { addEventListener('resize', resize); resize(); showMenu(); if (Net.p2p && Net.can && hashCode_()) openNet(); requestAnimationFrame(frame); };
+  Canh.xong = () => { dirty = true; }; if (document.fonts) document.fonts.load('20px "Dela Gothic One"', 'Quốc 0').then(() => { cache = {}; dirty = true; }, () => {});
+  atlas.onload = () => { document.documentElement.style.setProperty('--sp', `url("${atlas.src}")`); addEventListener('resize', resize); resize(); showMenu(); if (Net.p2p && Net.can && hashCode_()) openNet(); requestAnimationFrame(frame); };
   atlas.onerror = () => { $('ov').classList.add('on'); $('box').textContent = 'Không tải được sprites.png. File này phải nằm cạnh index.html.'; };
   atlas.src = 'sprites.png' + (BAN && '?v=' + BAN);
   window.__game = { get S() { return S; }, get screen() { return screen; }, draw }; // để kiểm thử

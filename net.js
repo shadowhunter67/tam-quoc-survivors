@@ -97,7 +97,7 @@
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = !!(a[5] & 1); s.small = !!(a[5] & 2); s.o = a[6];
       if (s.k === 'phao' || s.k === 'ngua') { s.u = a[7]; s.tx = a[8]; s.ty = a[9]; s.tz = a[10]; if (s.z === undefined) s.z = s.tz; s.sx = a[11]; } else { s.life = a[7]; s.vx = a[8]; s.vy = a[9]; }
     });
-    S.eshots = merge(S, 'H', m.H, (s, a) => { s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
+    S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
     S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.box = a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
     S.events.push(...m.ev); if (m.m === 'play') Net.on_.resume();
