@@ -333,7 +333,7 @@
     if (rage && !e.gian) { e.gian = true; S.events.push({ k: 'gian', lord: e.lord }); }
     if (e.st === 0) {
       const sp = Math.max(rage ? e.sp * 1.3 : e.sp, d > 420 ? speed(p) * 1.3 / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, không cho chạy trốn mãi */ e.vx = dx / d * sp; e.vy = dy / d * sp; if (e.cd > 0) return;
-      const L = rage ? [B[3], B[0], B[1], B[2]] : B.slice(0, 3); e.pat = ((e.pat === undefined ? -1 : e.pat) + 1) % L.length; e.cd = rage ? 2 : 2.7; CHIEU[L[e.pat]](S, e, p, rage, [dx, dy, d]);
+      const L = rage ? [B[3], B[0], B[1], B[2]] : B.slice(0, 3); e.pat = ((e.pat === undefined ? -1 : e.pat) + 1) % L.length; e.cd = rage ? 2 : 2.7; S.events.push({ k: 'chieu', m: L[e.pat], x: e.x, y: e.y, lord: e.lord }); CHIEU[L[e.pat]](S, e, p, rage, [dx, dy, d]);
     } else if (e.tm <= 0) {
       if (e.st === 1) { e.st = 2; e.tm = 0.7; e.vx = e.ax * 460; e.vy = e.ay * 460; }
       else if (e.st === 2 && e.lao > 0) { e.lao--; lao(e, dx, dy, d, 0.42); } else e.st = 0;
@@ -345,9 +345,9 @@
       h.t -= DT; if (h.t > 0) continue; const b = S.boss;
       if (h.dich && b && !b.dead) { b.x = h.x; b.y = h.y; }
       if (h.q) S.events.push({ k: 'quaino', q: h.q, x: h.x, y: h.y, r: h.r }); else {
-      if (h.set) S.events.push({ k: 'bolt', x: h.x, y: h.y, x2: h.x + 30, y2: h.y - 420 });
-      if (h.quet) S.events.push({ k: 'slash', x: h.x, y: h.y, a: 0, w: Math.PI, r: h.r, evo: true, m: 'k_' + h.lord });
-      S.events.push({ k: 'kyno', x: h.x, y: h.y, r: h.r, m: 'k_' + (h.kiem ? 'taothao' : h.lord), evo: false }); }
+      if (h.set) S.events.push({ k: 'bolt', x: h.x, y: h.y, x2: h.x + 30, y2: h.y - 420, trum: 1 });
+      if (h.quet) S.events.push({ k: 'slash', x: h.x, y: h.y, a: 0, w: Math.PI, r: h.r, evo: true, m: 'k_' + h.lord, trum: 1 });
+      S.events.push({ k: 'kyno', x: h.x, y: h.y, r: h.r, m: 'k_' + (h.kiem ? 'taothao' : h.lord), evo: false, trum: 1 }); }
       for (const p of S.live) if (!p.dead && dist(h, p) < h.r + p.r - 6) hitPlayer(S, p, h.dmg);
     }
     const con = S.boss && !S.boss.dead; S.vung = S.vung.filter(h => h.t > 0 && (h.q || con)); // trùm ngã thì vùng của trùm tắt theo

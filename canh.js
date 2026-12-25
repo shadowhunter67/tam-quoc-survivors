@@ -118,10 +118,11 @@
     if (s.vx === undefined || (!s.vx && !s.vy)) { dot(g, '#ff2a12', s.x, s.y, 17, 17, 0.9); g.globalAlpha = 1; g.fillStyle = '#fff3a8'; g.beginPath(); g.arc(s.x, s.y, s.r * 0.7, 0, TAU); g.fill(); return; }
     g.globalAlpha = 1; g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); g.drawImage(im, -40, -16, 60, 32); g.restore();
   }
-  function lan(g, C, e, dai) { // làn đỏ mờ dần về phía trước, các mũi nhọn chạy dọc theo hướng lao
-    const r = e.r; g.save(); g.translate(e.x, e.y); g.rotate(Math.atan2(e.ay, e.ax)); g.globalAlpha = 0.55;
+  function lan(g, C, e, dai) { const trum = e.type === 'boss'; // làn đỏ mờ dần về phía trước, các mũi nhọn chạy dọc theo hướng lao
+    const r = e.r; g.save(); g.translate(e.x, e.y); g.rotate(Math.atan2(e.ay, e.ax)); g.globalAlpha = trum ? 0.95 : 0.55;
     g.drawImage(san('lan', () => { const k = vung(128, 32), x = k.getContext('2d'), d = x.createLinearGradient(0, 0, 128, 0); d.addColorStop(0, '#ff2f1a'); d.addColorStop(0.65, '#ff2f1a88'); d.addColorStop(1, '#ff2f1a00'); x.fillStyle = d; x.fillRect(0, 0, 128, 32); x.globalCompositeOperation = 'destination-out'; const v = x.createLinearGradient(0, 0, 0, 32); v.addColorStop(0, '#0000'); v.addColorStop(0.16, '#000a'); v.addColorStop(0.5, '#0006'); v.addColorStop(0.84, '#000a'); v.addColorStop(1, '#0000'); x.fillStyle = v; x.fillRect(0, 0, 128, 32); return k; }), 0, -r, dai, r * 2); // hai mép đậm, giữa nhạt để thấy quân đứng trong làn
-    g.strokeStyle = '#ffd9a0'; g.lineWidth = 4; g.lineJoin = 'miter'; for (let i = 0; i < 5; i++) { const x = ((C.calm ? 0 : C.t * 260) + i * dai / 5) % dai; g.globalAlpha = 0.85 * (1 - x / dai) * Math.min(1, x / 30); g.beginPath(); g.moveTo(x - 9, -r * 0.55); g.lineTo(x + 5, 0); g.lineTo(x - 9, r * 0.55); g.stroke(); }
+    if (trum) for (const [c, w] of [['#2a0403', 7], ['#ffd257', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, -r); g.lineTo(dai, -r); g.moveTo(0, r); g.lineTo(dai, r); g.stroke(); }
+    g.strokeStyle = trum ? '#fff3b0' : '#ffd9a0'; g.lineWidth = trum ? 7 : 4; g.lineJoin = 'miter'; for (let i = 0; i < 5; i++) { const x = ((C.calm ? 0 : C.t * 260) + i * dai / 5) % dai; g.globalAlpha = 0.85 * (1 - x / dai) * Math.min(1, x / 30); g.beginPath(); g.moveTo(x - 9, -r * 0.55); g.lineTo(x + 5, 0); g.lineTo(x - 9, r * 0.55); g.stroke(); }
     g.restore(); g.globalAlpha = 1;
   }
   function haoKhi(g, C, x, y, r) { // hào khí đỏ dưới chân trùm
@@ -130,8 +131,12 @@
   const quangTuong = (g, x, y, c) => dot(g, c || '#fff2c0', x, y, 105, 78, 0.34); // quầng sáng nhẹ giúp luôn thấy mình đang ở đâu
 
   function baoNo(g, h, M) { // vùng trùm sắp đánh: nền đỏ mờ dưới chân quân, vòng trong nở dần, chạm viền là nổ
-    const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = 0.16 + 0.16 * u; g.fillStyle = '#ff2a14'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.fill(); g.globalAlpha = 0.3; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.fill();
+    const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = (M ? 0.34 : 0.16) + 0.16 * u; g.fillStyle = '#ff2a14'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.fill(); g.globalAlpha = 0.3; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.fill();
     g.globalAlpha = 0.95; g.strokeStyle = u > 0.75 ? '#ffffff' : '#ff5a3c'; g.lineWidth = 3; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); g.strokeStyle = M ? M[1] : '#ffe0b0'; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.stroke(); g.globalAlpha = 1;
+  }
+  function vienNo(g, h) { // viền vùng của trùm vẽ đè lên mọi hiệu ứng: nét đen ngoài, vàng trong, sắp nổ thì trắng nhấp nháy. Chỉ có nét, không che quân
+    const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = 1; for (const [c, w] of [['#2a0403', 7], [u > 0.72 ? '#ffffff' : '#ffc83d', 3.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); }
+    g.strokeStyle = '#ff4a30'; g.lineWidth = 5; g.beginPath(); g.arc(h.x, h.y, h.r - 5, -1.57, -1.57 + TAU * u); g.stroke(); g.globalAlpha = 1; // vạch đỏ chạy hết vòng là nổ
   }
   function roi(g, C, h, mid) { // vật từ trên trời rơi xuống vùng sắp nổ: 1 đá, 2 tên, 3 tử sĩ (ngòi nổ xì khói tại chỗ), 4 đá lửa
     const T = 0.45, u = h.t / T; g.globalAlpha = 1;
@@ -141,7 +146,7 @@
     if (h.q === 4) { dot(g, '#ff6a1a', x, y, 46, 46, 0.95); dot(g, '#ffd257', x + cao * 0.05, y - 22, 26, 34, 0.7); }
     mid('ky3', 4, h.q === 4 ? 62 : 46, '', x, y, C.calm ? 0 : C.t * 7 + h.x);
   }
-  window.Canh = { baoNo, roi,
+  window.Canh = { baoNo, vienNo, roi,
     anh, nen, troi, bong, dot, ngoc, ruong, ten, lan, haoKhi, quangTuong, V, bui: b => TRAN[b].bui, quen() { ve = {}; dat_ = null; datKhoa = ''; }, set xong(f) { C_.xong = f; },
     sanDau(x, w, h, b, t, calm) { // sân khấu ở trang chính: bức cảnh của trận đang chọn, thêm hạt bay của trận đó
       const im = anh('tran-' + (b + 1) + '.webp'); x.globalAlpha = 1; if (!im) { x.fillStyle = A.dat[b + 1]; x.fillRect(0, 0, w, h); return; }
