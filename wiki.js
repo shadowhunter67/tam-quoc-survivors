@@ -154,7 +154,7 @@
         <p class="ghi">Mỗi lần lên cấp được ${DIEM} điểm tiềm năng, tính lại từ đầu ở mỗi ván. Cộng hết vào hai chỉ số trên thì cấp ${1 + can(k).reduce((t, x) => t + x[1], 0) / DIEM} là đủ, thẻ Tối thượng sẽ hiện ra ở lần chọn thẻ kế tiếp.</p>
         <p>Một thẻ ${PASSIVES[E.need].name} dùng ghép được cho nhiều tuyệt kỹ. Cùng cần thẻ này:</p><div class="lk">${chung.map(q => `<a href="#${q}">${ico('k_' + q, 34)}<span>${WEAPONS['k_' + q].name}<small>${CHARS[q].name}</small></span></a>`).join('')}</div></section>
       ${duyen.length ? `<section><h3>Kỳ duyên khi chơi nhóm</h3><div class="kds">${duyen.map(d => theDuyen(d, c)).join('')}</div><p class="ghi">${LUAT_DUYEN} <a href="#ky-duyen">Xem cả ${DUYEN.length} kỳ duyên</a></p></section>` : ''}
-      <section><h3>Khi ${T.name} làm trùm</h3><ol class="trum">${TRUM[c].map((x, i) => `<li>${CHIEU[x] || x}${i === 3 ? ' <small>chỉ khi dưới nửa máu</small>' : ''}</li>`).join('')}</ol></section>`;
+      <section><h3>Khi ${T.name} làm trùm</h3>${dongChieu(c)}<p class="ghi"><a href="#trum" style="text-decoration:underline">Xem tất cả trùm và quân địch</a></p></section>`;
     cv = $('san'); g = cv.getContext('2d', { alpha: false }); lamLai(); co();
     $('nd').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv0 = TEN_LV[b.dataset.lv] ? b.dataset.lv : +b.dataset.lv; $('nd').querySelectorAll('[data-lv]').forEach(q => { const on = q.dataset.lv === String(lv0); if (q.tagName === 'TR') q.classList.toggle('on', on); else q.setAttribute('aria-pressed', on); }); lamLai(); });
     $('nd').querySelectorAll('[data-kieu]').forEach(b => b.onclick = () => { kieu0 = b.dataset.kieu; $('nd').querySelectorAll('[data-kieu]').forEach(q => q.setAttribute('aria-pressed', q === b)); lamLai(); });
@@ -168,6 +168,21 @@
     cv = null; S = null; document.title = 'Kỳ duyên khi chơi nhóm | Wiki Tam Quốc Survivors'; const L = DUYEN.map(d => ({ d, t: bo([d.ten, d.chi, d.goi, KD.TA_KIEU[d.kieu], ...d.t.map(q => CHARS[q].name)].join(' ')) }));
     $('nd').innerHTML = `<header><h1>${DUYEN.length} kỳ duyên khi chơi nhóm</h1><p>${LUAT_DUYEN} Hợp kích mạnh dần theo thời gian trận đấu.</p><input id="tim2" type="search" placeholder="Tìm tướng hoặc tác dụng" aria-label="Tìm kỳ duyên"></header><div class="kds">${DUYEN.map(d => theDuyen(d)).join('')}</div><p id="khong2" hidden>Không có kỳ duyên nào khớp. Thử tên một tướng, ví dụ: Quan Vũ.</p>`;
     $('tim2').oninput = () => { const t = bo($('tim2').value.trim()); let n = 0; document.querySelectorAll('.kds .kd').forEach((e, i) => { e.hidden = !L[i].t.includes(t); if (!e.hidden) n++; }); $('khong2').hidden = !!n; };
+  }
+
+  // ---- trùm và quân địch: máu, sát thương đo bằng chính luật chơi ----
+  const NE = { set: 'Chạy liên tục, đừng dừng lại', thapset: 'Bước chéo ra giữa hai nhánh', lao1: 'Bước ngang khỏi làn đỏ', lao3: 'Cứ hiện làn đỏ là bước ngang, đủ ba lần', quet: 'Lùi xa khỏi vòng đỏ quanh trùm', quetlao: 'Lùi khỏi vòng rồi bước ngang bốn lần', mua: 'Ra khỏi vòng đỏ và chờ hết đợt hai', tuong: 'Tìm khe trống rồi đứng vào', tuong2: 'Tìm khe của từng bức, bức nào tới trước lách trước', kiem: 'Bước ngang, đừng lùi thẳng', kiem7: 'Đứng giữa hai hàng kiếm', lung: 'Chạy tới trước, đừng quay lại', an: 'Chạy một đường dài, đừng vòng lại chỗ cũ', vongan: 'Thoát qua cửa trống trước khi giữa vòng nổ', toa: 'Lách giữa hai mũi tên', toa3: 'Lùi xa cho khe tên rộng ra', quat: 'Chạy ngang ra ngoài hình quạt', xoan: 'Đi vòng theo chiều xoắn', dam: 'Rời khỏi vòng đỏ dưới chân', lan: 'Chạy ra xa trùm', bay: 'Đi giữa các vòng, đừng đứng lại', goitot: 'Dọn cung thủ trước', goima: 'Bước ngang khi ngựa phi tới', goicung: 'Áp sát hoặc ra ngoài tầm bắn', goixe: 'Đừng đứng trên làn đỏ của lực sĩ' };
+  const nghin = v => Math.round(v).toLocaleString('vi-VN'), GDW = ['Cung thủ bắn chùm 3 mũi', 'Lực sĩ ném đá vào chỗ bạn đứng, kỵ binh phi xa và chuẩn hơn', 'Tử sĩ viền đỏ nổ khi ngã, kỵ binh xông theo hàng', 'Mưa tên, cung thủ bắn chùm 5 mũi (chỉ trận 5)'];
+  const dongChieu = c => `<ol class="trum">${TRUM[c].map((x, i) => `<li>${CHIEU[x]}${i === 3 ? ' (khi dưới nửa máu)' : ''}<small class="ne">Né: ${NE[x]}</small></li>`).join('')}</ol>`;
+  function trumDich() {
+    cv = null; S = null; document.title = 'Trùm và quân địch | Wiki Tam Quốc Survivors'; const moc = (d, them) => { const Q = Sim.create(1, { diff: d }); Q.t = Sim.BOSS_TIME; Q.bosses = them || 0; if (them) Q.t += them * 100; return Sim.spawn(Q, 'boss', 900, 0); };
+    const L = ALL.map(c => bo([CHARS[c].name, SIDES[CHARS[c].side], ...TRUM[c].map(x => CHIEU[x])].join(' ')));
+    $('nd').innerHTML = `<header><h1>Trùm và quân địch</h1><p>Trùm ra ở phút thứ ${Sim.BOSS_TIME / 60}. Mỗi trùm đánh lần lượt ba chiêu; còn dưới nửa máu thì nổi giận, chạy nhanh hơn 30%, ra chiêu dày hơn và có thêm chiêu thứ tư. Bỏ chạy quá xa thì trùm phi nước đại đuổi kịp. Trùm không bị choáng hay đẩy lùi, làm chậm chỉ còn 40% tác dụng.</p></header>
+      <section><h3>Trùm của năm trận</h3><div class="kds">${Sim.DIFFS.map((D, i) => { const e = moc(i); return `<div class="kd"><div class="mats"><a href="#${D.lord}">${mat(D.lord, 56)}</a></div><div><b>${CHARS[D.lord].name}</b><small>Trận ${i + 1}: ${D.name}</small><p><em>Máu:</em> ${nghin(e.maxHp)}. <em>Sát thương mỗi đòn:</em> ${nghin(e.dmg)}</p>${dongChieu(D.lord)}</div></div>`; }).join('')}</div><p class="ghi">Số liệu khi chơi một mình, chưa tính giảm sát thương của bạn. Chơi nhóm thì trùm nhiều máu và đánh đau hơn.</p></section>
+      <section><h3>Trận 5 không có hồi kết</h3><p>Hạ một trùm được 100 vàng (nhân hệ số trận) và một rương vàng, 75 giây sau trùm kế xuất hiện. Trùm sau là một trong 36 tướng, ra hết lượt mới lặp lại. Nếu 6 ô đã nâng hết thì mỗi trùm hạ được cho thêm 1 ô.</p><p class="ghi">Máu trùm nếu hạ mỗi trùm mất khoảng 25 giây: ${[0, 1, 2, 3, 4].map(n => 'trùm ' + (n + 1) + ' là ' + nghin(moc(4, n).maxHp)).join(', ')}.</p></section>
+      <section><h3>Quân thường học thêm chiêu theo thời gian</h3><div class="cuon"><table><thead><tr><th>Giai đoạn</th><th>Trận 1</th><th>Trận 2 đến 5</th><th class="trai">Có thêm</th></tr></thead><tbody>${GDW.map((t, i) => { const g = n => n < Sim.MOC.length ? Math.floor(Sim.MOC[n] / 60) + ':' + String(Sim.MOC[n] % 60).padStart(2, '0') : ''; return `<tr><th>${i + 1}</th><td>${g(i + 1) || 'không có'}</td><td>${g(i) || 'hạ trùm đầu'}</td><td class="trai">${t}</td></tr>`; }).join('')}</tbody></table></div><p class="ghi">Ở trận 5, mỗi trùm ngã thì quân thường lên thêm một giai đoạn và ra đòn dày hơn. Từ giai đoạn 1, đứng yên vài giây là bị ném đá lửa liên tục, cứ rời chỗ là hết.</p></section>
+      <section><h3>Chiêu của cả 36 trùm</h3><input id="tim2" type="search" placeholder="Tìm tướng hoặc chiêu" aria-label="Tìm trùm"><div class="kds" id="dsTrum" style="margin-top:12px">${ALL.map(c => `<div class="kd"><div class="mats"><a href="#${c}">${mat(c, 48)}</a></div><div><b>${CHARS[c].name}</b><small>${SIDES[CHARS[c].side]}</small>${dongChieu(c)}</div></div>`).join('')}</div><p id="khong2" hidden>Không có trùm nào khớp. Thử tên một tướng hoặc một chiêu, ví dụ: tên xoắn ốc.</p></section>`;
+    $('tim2').oninput = () => { const t = bo($('tim2').value.trim()); let n = 0; document.querySelectorAll('#dsTrum .kd').forEach((e, i) => { e.hidden = !L[i].includes(t); if (!e.hidden) n++; }); $('khong2').hidden = !!n; };
   }
 
   // ---- bảng so sánh 36 tuyệt kỹ ----
@@ -194,13 +209,13 @@
     $('tim').oninput = () => { const t = bo($('tim').value.trim()); let co_ = 0; document.querySelectorAll('.phe1').forEach(d => { let n = 0; d.querySelectorAll('a').forEach(a => { a.hidden = !tim[a.dataset.c].includes(t); if (!a.hidden) n++; }); d.hidden = !n; co_ += n; }); $('khong').hidden = !!co_; };
   }
   function di(dau) {
-    let h = location.hash.slice(1); if (h !== 'so-sanh' && h !== 'ky-duyen' && !Sim.isChar(h)) h = ALL[0]; luot++;
-    if (h === 'so-sanh') soSanh(); else if (h === 'ky-duyen') kyDuyen(); else tuong(h);
+    let h = location.hash.slice(1); if (h !== 'so-sanh' && h !== 'ky-duyen' && h !== 'trum' && !Sim.isChar(h)) h = ALL[0]; luot++;
+    if (h === 'so-sanh') soSanh(); else if (h === 'ky-duyen') kyDuyen(); else if (h === 'trum') trumDich(); else tuong(h);
     document.querySelectorAll('nav a').forEach(a => { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (!dau) { const y = $('nd').getBoundingClientRect().top; if (y < 0 || innerWidth <= 820) $('nd').scrollIntoView(); }
   }
   atlas.onload = () => { document.documentElement.style.setProperty('--sp', `url("${atlas.src}")`); danhSach(); di(!location.hash); addEventListener('hashchange', () => di()); addEventListener('resize', co); Canh.xong = () => { cache = {}; if (S && W && dung) veSan(); }; requestAnimationFrame(khung); };
   atlas.onerror = () => { $('nd').textContent = 'Không tải được sprites.png. File này phải nằm cạnh wiki.html.'; };
   atlas.src = 'sprites.png' + V;
-  window.__wiki = { doST, CO_CHE, CHIEU, get S() { return S; } }; // để kiểm thử
+  window.__wiki = { doST, CO_CHE, CHIEU, NE, get S() { return S; } }; // để kiểm thử
 })();

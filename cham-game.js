@@ -61,7 +61,7 @@ for (const k of ['', ...P]) giao('bt ' + k, 12, () => ({ char: 'tonquyen', pas: 
 for (let d = 0; d < 5; d++) for (const g of [0, 5]) giao(`tran ${d} ${g}`, 12, s => ({ td: 'thuong', d, up: GEAR(g), char: CH[s * 5 % CH.length] }));
 giao('đứng yên', CH.length, s => ({ yen: true, td: 'gioi', d: 0, char: CH[s % CH.length] })); giao('lặp a', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) })); giao('lặp b', 4, s => ({ s, td: 'thuong', d: 2, up: GEAR(3) }));
 
-const res = [], loi = []; let next = 0, done = 0, treo = 0; const may = Math.max(2, Math.min(20, os.cpus().length * 0.7 | 0));
+const res = [], loi = []; let next = 0, done = 0, treo = 0; const may = +process.env.LUONG || 4;
 console.log(`Chạy ${jobs.length} việc trên ${may} luồng...`);
 const luat = new Promise(r => require('child_process').execFile(process.execPath, [path.join(__dirname, 'test-sim.js'), '1', 'luat'], (e, out, err) => { if (e) loi.push('Luật chơi sai: ' + (/Error: SAI: (.*)/.exec(err) || [0, e.message])[1]); r(!e); }));
 Promise.all(Array.from({ length: may }, () => new Promise(xong => {

@@ -133,7 +133,15 @@
     const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = 0.16 + 0.16 * u; g.fillStyle = '#ff2a14'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.fill(); g.globalAlpha = 0.3; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.fill();
     g.globalAlpha = 0.95; g.strokeStyle = u > 0.75 ? '#ffffff' : '#ff5a3c'; g.lineWidth = 3; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); g.strokeStyle = M ? M[1] : '#ffe0b0'; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.stroke(); g.globalAlpha = 1;
   }
-  window.Canh = { baoNo,
+  function roi(g, C, h, mid) { // vật từ trên trời rơi xuống vùng sắp nổ: 1 đá, 2 tên, 3 tử sĩ (ngòi nổ xì khói tại chỗ), 4 đá lửa
+    const T = 0.45, u = h.t / T; g.globalAlpha = 1;
+    if (h.q === 3) { const n = 4 + 3 * Math.sin((C.calm ? 0 : C.t) * 40); dot(g, '#ffb43c', h.x, h.y - 4, 13 + n, 13 + n, 0.9); g.globalAlpha = 1; g.fillStyle = '#fff3c0'; g.beginPath(); g.arc(h.x, h.y - 4, 4, 0, TAU); g.fill(); return; }
+    if (u > 1) return; const cao = 430 * u, x = h.x + cao * 0.28, y = h.y - cao;
+    if (h.q === 2) { for (let i = -1; i < 2; i++) ten(g, C, { x: x + i * 13, y: y - Math.abs(i) * 16, vx: -0.28, vy: 1, r: 6 }); return; }
+    if (h.q === 4) { dot(g, '#ff6a1a', x, y, 46, 46, 0.95); dot(g, '#ffd257', x + cao * 0.05, y - 22, 26, 34, 0.7); }
+    mid('ky3', 4, h.q === 4 ? 62 : 46, '', x, y, C.calm ? 0 : C.t * 7 + h.x);
+  }
+  window.Canh = { baoNo, roi,
     anh, nen, troi, bong, dot, ngoc, ruong, ten, lan, haoKhi, quangTuong, V, bui: b => TRAN[b].bui, quen() { ve = {}; dat_ = null; datKhoa = ''; }, set xong(f) { C_.xong = f; },
     sanDau(x, w, h, b, t, calm) { // sân khấu ở trang chính: bức cảnh của trận đang chọn, thêm hạt bay của trận đó
       const im = anh('tran-' + (b + 1) + '.webp'); x.globalAlpha = 1; if (!im) { x.fillStyle = A.dat[b + 1]; x.fillRect(0, 0, w, h); return; }
