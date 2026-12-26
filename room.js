@@ -17,7 +17,7 @@ function sendRooms(only) {
   const o = { t: 'rooms', rooms: [...rooms.values()].map(R => ({ id: R.id, name: R.members[0].name, n: R.members.length, diff: R.diff, playing: !!R.S })) };
   for (const c of only ? [only] : clients) if (!c.room) send(c, o);
 }
-function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', pb: GoiTin.PB, id: R.id, diff: R.diff, playing: !!R.S, dang: +(c.pid != null), san: R.members[0].san || [], you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char), dh: R.members.map(m => m.dh || '') })); }
+function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', pb: GoiTin.PB, id: R.id, diff: R.diff, playing: !!R.S, dang: +(c.pid != null), san: R.members[0].san || [], you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char), dh: R.members.map(m => m.dh || ''), bo: R.members.map(m => +(Sim.boRieng(globalThis.TrangBi.doc(m.tb), m.char) > 3)) })); }
 // rot: mất kết nối chứ không bấm rời. Đang đánh thì giữ chỗ tới hết trận: R.vang có khóa riêng của máy đó -> người trong trận
 function quit(c, rot) {
   const R = c.room; if (!R) return; c.room = null; R.members = R.members.filter(m => m !== c);
@@ -32,7 +32,7 @@ function quit(c, rot) {
 }
 function thaTreo(R) { const pid = R.treo.pid; R.treo = null; R.dung = ''; Sim.leave(R.S, pid, true); baoDung(R); } // hết giờ chờ, hoặc có người bấm chơi tiếp
 function vaoTran(R, c, lai) { c.keGui = ''; R.giuLuc = -1e9; R.giuMoc = ''; // gửi mọi thứ một máy cần để hiện trận
-  const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua) });
+  const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua), bo: L.map(q => q.bo) });
   c.gear = ''; c.lan = 0; send(c, { t: 'you', van: R.van, id: c.pid, lai: +!!lai, tu: z2(p.vaoLuc || 0), qn: lai ? [] : c.qn, dq: +!!(p.daQN = p.daQN || (!lai && c.qn.length > 0)), kt: R.S.kimT, kb: R.S.kimB, ...chiSo(p) });
 }
 const chiSo = p => ({ pace: p.pace, st: { B: Object.fromEntries(Object.entries(p.B).filter(([, v]) => typeof v === 'number' && v)), greed: p.greed, loot: p.loot } });
@@ -128,7 +128,7 @@ const ACT = {
   vao(c) { // vào thẳng trận đang đánh
     const R = c.room; if (!R || !R.S || c.pid != null) return; const id = Sim.them(R.S, { up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn }); if (id < 0) return send(c, { t: 'err', m: 'Trận này hết chỗ rồi, chờ trận sau nhé.' });
     for (const [k, v] of R.vang) if (v.pid === id) R.vang.delete(k); const p = R.S.players[id]; c.pid = id; c.ev = []; R.names[id] = c.name; R.S.spawnR = Math.max(R.S.spawnR, c.view); sendRoom(R); vaoTran(R, c); c.qn = [];
-    for (const m of R.members) if (m !== c && m.pid != null) { send(m, { t: 'them', id, name: c.name, char: p.char, ngua: p.ngua }); send(m, { t: 'st', ...chiSo(R.S.players[m.pid]) }); }
+    for (const m of R.members) if (m !== c && m.pid != null) { send(m, { t: 'them', id, name: c.name, char: p.char, ngua: p.ngua, bo: p.bo }); send(m, { t: 'st', ...chiSo(R.S.players[m.pid]) }); }
     flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
   },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },

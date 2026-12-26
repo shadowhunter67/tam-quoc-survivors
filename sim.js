@@ -59,7 +59,8 @@
     hoa: { ten: 'Bỏng', desc: 'mất thêm 70% sát thương của đòn đó trong 3 giây', t: 3, v: 0.7 },
     tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3, doi: { t: 0.9, nghi: 2, cong: { trum: 0.1 }, desc: 'choáng 0,9 giây, mỗi tên 2 giây một lần, đánh trùm đau thêm 10%' } },
   };
-  const boDo = L => { const n = {}; for (const [m] of L) if (m.chu) { const s = CHARS[m.chu].side; n[s] = (n[s] || 0) + 1; } return n; }; // đếm báu vật đang mặc theo phe
+  const boDo = L => { const n = {}; for (const [m] of L) if (m.chu && !m.rieng) { const s = CHARS[m.chu].side; n[s] = (n[s] || 0) + 1; } return n; }; // đếm báu vật đang mặc theo phe
+  const boRieng = (L, c) => TB.BR[c] ? L.filter(([m]) => m.chu === c).length : 0; // số món đang mặc trong bộ riêng của tướng c
   const hanhTran = S => S.D && S.D.hanh === null ? null : (S.D || DIFFS[S.diff]).endless && S.bosses ? hanhCua(S.lord) : (S.D || DIFFS[S.diff]).hanh; // trận vô hạn: từ trùm thứ hai thì theo hành của trùm
   const SIDES = { thuc: 'Thục', nguy: 'Ngụy', ngo: 'Ngô', quan: 'Quần hùng', tan: 'Tấn' };
 
@@ -147,9 +148,10 @@
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
     for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); const d = HIEU[PHE_HANH[s]].doi; if (s === B.side && d && d.cong) cong(d.cong, 1); } if (k > 3) cong(TB.BO[s][3], 1); } // bộ hoàng kim
+    { const k = boRieng(TB.doc(o.tb), char), r = TB.BR[char], h = PHE_HANH[B.side], d = HIEU[h].doi; if (k > 1) cong(r[1], 1); if (k > 2) { cong(r[2], 1); B.nh.push(h); if (d && d.cong) cong(d.cong, 1); } if (k > 3) cong(r[3], 1); } // bộ riêng của tướng
     const qn = locQN(o.qn); if (qn.includes('song')) cong({ song: 1 }, 1); if (qn.includes('doi')) cong({ rerolls: 2 }, 1);
     const boKim = TB.boKim(TB.doc(o.tb)), hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, boKim, kim: false, tk: { st: 0, tr: 0, ha: 0, nc: 0, ng: 0 }, /* thống kê: sát thương, lên trùm, quái hạ, nam châm, số lần nằm xuống */
+    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, bo: +(boRieng(TB.doc(o.tb), char) > 3), /* mặc đủ bộ riêng: đổi tạo hình */ boKim, kim: false, tk: { st: 0, tr: 0, ha: 0, nc: 0, ng: 0 }, /* thống kê: sát thương, lên trùm, quái hạ, nam châm, số lần nằm xuống */
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0, tiep: qn.includes('ruong') };
   }
   function doKho(S, n) { // độ khó theo số người. kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
@@ -200,7 +202,7 @@
   const speed = p => 165 * p.pace * (p.vot > 0 ? 1.6 : 1) * (1 + 0.08 * pas(p, 'chienma')) * (1 + CHISO.than.chay * p.tn.than);
   const MUON = 0.75; // dùng tuyệt kỹ của tướng khác: sát thương còn 75%, để tuyệt kỹ của chính mình vẫn nổi bật
   // số liệu hiện tại của một kỹ năng
-  function stat(p, k) { const w = p.weapons[k], d = WEAPONS[k], E = (w.tt ? TT : EVOS)[k], i = w.lv - 1; return { dmg: (w.evo ? E.dmg : d.dmg[i]) * (d.own === p.char ? 1 : MUON) * (1 + CHISO[d.loai].v * p.tn[d.loai]), n: (w.evo ? E.n : d.n[i]) + (p.B.more || 0), r: (w.evo ? E.r : d.r[i]) * area(p) }; }
+  function stat(p, k) { const w = p.weapons[k], d = WEAPONS[k], E = (w.tt ? TT : EVOS)[k], i = w.lv - 1; return { dmg: (w.evo ? E.dmg : d.dmg[i]) * (d.own === p.char ? 1 : MUON) * (1 + CHISO[d.loai].v * p.tn[d.loai]), n: (w.evo ? E.n : d.n[i]) + (p.B.more || 0) + (d.own === p.char ? p.B.tk || 0 : 0), r: (w.evo ? E.r : d.r[i]) * area(p) }; }
   const cooldown = (p, k) => { const w = p.weapons[k]; return (w.evo ? (w.tt ? TT : EVOS)[k].cd : WEAPONS[k].cd[w.lv - 1]) * Math.pow(0.92, pas(p, 'trong')) / (1 + (p.B.haste || 0) + (p.B.flow || 0) * p.da / 4); };
   function gain(S, v, p) { const g = v * S.D.gold * (p || S.p).greed; S.gold += g; return Math.round(g); }
   function nearest(S, x, y) { const L = S.live; let b = L[0]; if (L.length > 1) { let bd = 1e18; for (const p of L) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; b = p; } } } return b || S.p; }
@@ -630,5 +632,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);

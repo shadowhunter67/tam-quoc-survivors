@@ -1,9 +1,9 @@
 // Mã nhận quà. Bạn tạo mã trên trang Firebase: ma/{MÃ} = { qua: câu viết tay, toida?: số lượt, han?: ngày hết hạn }; trò chơi tự thêm da (số lượt đã nhận) và ma/{MÃ}/nguoi/{uid}.
-// Câu quà, mỗi món cách nhau dấu ";":  5000 vàng; Thanh Công Bảo Kiếm +3; Lục Cẩm Chiến Bào khắc Áo của Nam; danh hiệu Chiến Thần; báu vật ngẫu nhiên
+// Câu quà, mỗi món cách nhau dấu ";":  5000 vàng; Thanh Công Bảo Kiếm +3; Lục Cẩm Chiến Bào khắc Áo của Nam; danh hiệu Chiến Thần; báu vật ngẫu nhiên; bộ Giang Đông Mãnh Hổ (đủ bốn món bộ riêng của một tướng, rèn sẵn +5)
 (function (root) {
   'use strict';
   const TB = root.TrangBi, khongDau = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
-  const loc = (t, n) => [...String(t).replace(/[\p{C}<>\\"&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim(), TEN = {}; for (const k in TB.MON) TEN[khongDau(TB.MON[k].ten)] = k;
+  const loc = (t, n) => [...String(t).replace(/[\p{C}<>\\"&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim(), TEN = {}; for (const k in TB.MON) TEN[khongDau(TB.MON[k].ten)] = k; const BO = {}; for (const c in TB.BR) BO[khongDau(TB.BR[c][0])] = c;
   const sach = t => khongDau(t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); // mã người chơi gõ: bỏ dấu, dấu cách, gạch nối
   function doc(cau) { // câu quà -> danh sách món; có chỗ không hiểu thì null, để không ai mất lượt vì mã viết sai
     const L = []; for (const s of String(cau || '').normalize('NFC').split(/[;\n]/).map(x => x.trim()).filter(Boolean)) {
@@ -11,6 +11,7 @@
       if ((m = /^([\d.,]+) ?vang$/.exec(k))) { const v = +m[1].replace(/[.,]/g, ''); if (!(v > 0 && v <= 1e6)) return null; L.push({ vang: v }); }
       else if (/^danh hieu /.test(k)) { const t = loc(s.replace(/^\S+\s+\S+\s+/, ''), 24); if (!t) return null; L.push({ dh: t }); }
       else if (/^bau vat ngau nhien$/.test(k)) L.push({ bv: 1 });
+      else if ((m = /^bo (.+?)(?: ?\+ ?([0-5]))?$/.exec(k)) && BO[m[1]]) for (const ma of TB.cua(BO[m[1]])) L.push({ ma, lv: +(m[2] || TB.MAX), khac: '' }); // bộ riêng của tướng: đủ bốn món, không ghi bậc thì là +5
       else { const [mon, ...kh] = s.split(/\s+khắc\s+/i), q = /^(.*?)(?:\s*\+\s*([0-5]))?$/.exec(mon.trim()), ma = TB.la(q[1]) ? q[1] : TEN[khongDau(q[1])], khac = loc(kh.join(' khắc '), 24); if (!ma || (kh.length && !khac)) return null; L.push({ ma, lv: +(q[2] || 0), khac }); }
     } return L.length ? L : null;
   }

@@ -141,14 +141,14 @@
     else if (m.t === 'dong') { if (hub === null) drop(Net.ws, 'dong'); }
     else if (m.t === 'thay') drop(Net.ws, 'thay');
     else if (m.t === 'lai') Net.on_.lai(m.name);
-    else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
+    else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.bo = Array.isArray(m.bo) ? m.bo : []; Net.diff = m.diff; }
     else if (m.t === 'you') { Net.tre = 0; Net.pings = []; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; if (m.kt >= 0) { Net.S.kimT = +m.kt; Net.S.kimB = m.kb | 0; } Net.on = true; Net.dung = false; snapLuc = performance.now(); thu = null; ke = mat = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.lan = m.n | 0; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'ke') { if (Net.on && Array.isArray(m.L)) ke = { L: m.L.map(String).filter(x => /^[a-z0-9]{4,20}$/.test(x)).slice(0, 2), toi: String(m.toi || ''), ten: String(m.ten || ''), luu: ke && m.toi && ke.toi === m.toi ? ke.luu : null }; luuKe(); if (ke && Net.on && Array.isArray(m.P)) thuTruoc(m.P); }
     else if (m.t === 'dung') { Net.dung = !!m.ai; snapLuc = performance.now(); if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { if (!Net.on) return; Net.on = false; ke = null; cat('tst-dang', ''); cat('tst-ke', ''); Net.on_.end(m); }
     else if (m.t === 'st') { if (Net.on) docCS(m); }
-    else if (m.t === 'them') { const i = m.id | 0, S = Net.S; if (!Net.on || i < 0 || i > 9 || i > S.players.length || i === S.p.id) return; Net.names[i] = String(m.name); Net.chars[i] = m.char; Net.ngua[i] = m.ngua; S.players[i] = nguoi(i); S.players[i].moi = true; Net.on_.them(Net.names[i]); }
+    else if (m.t === 'them') { const i = m.id | 0, S = Net.S; if (!Net.on || i < 0 || i > 9 || i > S.players.length || i === S.p.id) return; Net.names[i] = String(m.name); Net.chars[i] = m.char; Net.ngua[i] = m.ngua; (Net.bo = Net.bo || [])[i] = m.bo; S.players[i] = nguoi(i); S.players[i].moi = true; Net.on_.them(Net.names[i]); }
     else if (m.t === 'bye') Net.on_.bye(m.name, m.rot);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m, true); else Net.on_.err(m.m); }
   }
@@ -156,7 +156,7 @@
   function doMac(p, m) { // đồ và điểm tiềm năng của mình
     p.weapons = m.w; p.passives = m.ps; p.o = Math.max(0, Math.min(99, m.o | 0)); p.power = Number(m.pw) || 1; p.revived = m.rv | 0; for (const k in Sim.CHISO) p.tn[k] = Math.max(0, Math.floor(Number(m.tn && m.tn[k])) || 0); p.tuChon = Object.hasOwn(Sim.CHISO, m.tc) ? m.tc : '';
   }
-  const nguoi = i => { const p = { id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', power: 1, greed: 1, loot: 1, revived: 0, choices: [], rerolls: 0 }; p.B = Sim.CHARS[p.char]; return p; };
+  const nguoi = i => { const p = { id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', bo: Net.bo && Net.bo[i] ? 1 : 0, vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', power: 1, greed: 1, loot: 1, revived: 0, choices: [], rerolls: 0 }; p.B = Sim.CHARS[p.char]; return p; };
   function make(id, n) {
     const players = Array.from({ length: n }, (_, i) => nguoi(i));
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
