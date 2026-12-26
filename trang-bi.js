@@ -24,12 +24,17 @@
     dangngai: ['vk', 'Khai Sơn Phủ', { dmg: 0.06, hp: 8 }], chunghoi: ['vk', 'Lăng Vân Kiếm', { crit: 0.04, haste: 0.04 }], vanuong: ['mu', 'Phượng Sí Khôi', { dmg: 0.06, dodge: 0.02 }], nguyenco: ['mu', 'Cửu Vĩ Phượng Thoa', { regen: 0.2, wise: 0.07 }],
   };
   for (const c in HK) { const [o, ten, b] = HK[c]; MON['h:' + c] = { ma: 'h:' + c, ten, o, bac: 'h', b, chu: c }; }
+  // bộ hoàng kim theo phe của chủ báu vật: đủ 2 món được b2, đủ 3 món được thêm b3 và đòn đánh mang thêm hành của phe đó (sim.js, hero). Mốc cao nhất là 3 vì phe Ngụy không có báu vật vũ khí
+  const BO = {
+    thuc: ['Đào Viên Kết Nghĩa', { dmg: 0.05 }, { dmg: 0.05 }], nguy: ['Hổ Báo Kỵ', { hp: 12 }, { armor: 0.5 }], ngo: ['Giang Đông Thủy Sư', { haste: 0.04 }, { haste: 0.04 }],
+    quan: ['Quần Hùng Cát Cứ', { area: 0.05 }, { regen: 0.25 }], tan: ['Tam Quốc Quy Tấn', { crit: 0.03 }, { crit: 0.03 }],
+  }, viet = b => Object.entries(b).map(([k, v]) => DONG[k][0] + (k === 'armor' ? ' ' : ' +') + DONG[k][1](v)).join(', ');
   const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), heSo = (m, lv, c) => (1 + REN * lv) * (m.chu && m.chu === c ? CHU : 1);
   const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
   // Bất Diệt Kim Thân (trứng phục sinh, luật ở sim.js): đủ bốn báu vật +5, món nào cũng có dòng máu, giáp hoặc hồi máu. L là kết quả của doc()
   const boKim = L => L.length === 4 && L.every(([m, lv]) => m.bac === 'h' && lv === MAX && (m.b.hp || m.b.armor || m.b.regen));
   const GIA = { t: [60, 120, 180, 240, 300], x: [150, 300, 450, 600, 750], h: [500, 1000, 1500, 2000, 2500] }, HUT = 3, MUA = 4000; // MUA: giá một báu vật ngẫu nhiên chưa có. GIA: vàng để rèn lên bậc 1..5. HUT: hạ tướng đang truy nã tới lần thứ mấy thì chắc chắn rơi báu vật
-  root.TrangBi = { boKim, GIA, HUT, MUA, thieu: kho => Object.keys(MON).filter(k => MON[k].bac === 'h' && !Object.hasOwn(kho, k)),
+  root.TrangBi = { BO, viet, boKim, GIA, HUT, MUA, thieu: kho => Object.keys(MON).filter(k => MON[k].bac === 'h' && !Object.hasOwn(kho, k)),
     roiSan(s, lord, diff, rnd) { // s: { san: [tướng truy nã], hut: { tướng: số lần hụt } }; hụt đủ lần thì lần này chắc chắn rơi báu vật, rơi rồi thì tướng đó xuống cuối hàng
       const ma = this.roi(lord, diff, rnd), i = s.san.indexOf(lord), n = s.hut[lord] | 0; if (i < 0) return ma; if (ma !== 'h:' + lord && n < HUT - 1) { s.hut[lord] = n + 1; return ma; }
       delete s.hut[lord]; s.san.push(s.san.splice(i, 1)[0]); return 'h:' + lord; },

@@ -1,7 +1,7 @@
 // Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
 (function () {
   'use strict';
-  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)];
+  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)];
   let LAG = 0.055; // giây nội suy giữa hai gói tin; nhóm trên 4 người nhận tin thưa hơn (xem room.js)
   const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
   Net.can = Net.p2p ? !!window.RTCPeerConnection : location.protocol === 'http:';
@@ -121,7 +121,7 @@
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh || p.moi); p.moi = false; }
     });
     S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; doMac(S.p, m.me);
-    S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; e.tx_ = a[2]; e.ty_ = a[3]; const b = a[4]; e.st = b & 3; e.flash = b & 4 ? 0.1 : 0; e.stun = b & 8 ? 0.1 : 0; e.slow = b & 16; e.burn = b & 32; e.no = !!(b & 64); e.tang = b >> 7; e.ax = a[5]; e.ay = a[6]; });
+    S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; e.tx_ = a[2]; e.ty_ = a[3]; const b = a[4]; e.st = b & 3; e.flash = b & 4 ? 0.1 : 0; e.stun = b & 8 ? 0.1 : 0; e.slow = b & 16; e.burn = b & 32; e.no = !!(b & 64); e.tang = b >> 7 & 7; e.hh = HH[(b >> 10) - 1] || ''; e.ax = a[5]; e.ay = a[6]; });
     S.shots = merge(S, 'S', m.S, (s, a) => {
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = a[5] & 4 ? 2 : a[5] & 1; s.small = !!(a[5] & 2); s.o = a[6];
       s.life = a[7]; s.vx = a[8]; s.vy = a[9];
