@@ -153,9 +153,10 @@
     for (const d of D) { const K = KD.DUYEN[d]; if (!K.t.includes(p.char)) continue; const nguoi = K.t.map(c => L.find(a => a.char === c && !a.gone)), cu = S.duyen.find(y => y.i === d); if (cu) { cu.p = nguoi; continue; }
       S.duyen.push({ i: d, cd: 8, mo: false, p: nguoi }); for (const a of nguoi) if (a !== p) { const c = k => a.B[k] || 0, b = K.b; a.power *= (1 + c('dmg') + (b.dmg || 0)) / (1 + c('dmg')); a.pace += b.pace || 0; a.greed += b.greed || 0; a.loot += b.loot || 0; a.rerolls += b.rerolls || 0; a.maxHp += b.hp || 0; if (!a.dead) a.hp += b.hp || 0; for (const k in b) a.B[k] = c(k) + b[k]; } } // kỳ duyên vừa đủ người: đồng đội cũng được cộng
     p.x = q.x + 45; p.y = q.y; p.o = S.bosses; p.vaoLuc = S.t; p.goldTru = S.gold; p.bossTru = S.bossGold; for (let k = 1; k < S.p.level; k++) congDiem(p); p.hp = p.maxHp; p.inv = 5;
-    let n = S.p.level - 1 + BOXES.reduce((s, b, k) => s + (b ? b.add * S.opened[k] : 0), 0); while (n > 0 && p.cho.length < 20) { const b = Math.min(3, n); p.cho.push(b); n -= b; } while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); // gộp ba cấp một lượt cho nhanh
-    S.live = L.filter(a => !a.dead && !a.gone); doKho(S, L.length); xetDung(S); return i;
+    let n = S.p.level - 1 + BOXES.reduce((s, b, k) => s + (b ? b.add * S.opened[k] : 0), 0); while (n > 0 && p.cho.length < 24) { const b = Math.min(3, n); p.cho.push(b); n -= b; } while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); // gộp ba cấp một lượt cho nhanh
+    S.live = L.filter(a => !a.dead && !a.gone); p.bu = p.choices.length > 0; khoNhom(S); xetDung(S); return i;
   }
+  const khoNhom = S => doKho(S, S.players.filter(p => !p.bu).length); // bu: đang chọn bù thẻ, chọn xong mới tính vào độ khó
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, duyen = n > 1 ? KD.co(list.map(q => isChar(q.char) ? q.char : 'quanvu')) : [], players = list.map((q, i) => hero(q, i, n, duyen));
     const san = locSan(o.san);
@@ -513,7 +514,7 @@
     else if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30);
     for (const m of du.nang) if (m.kind === 'w') p.weapons[m.k].lv = m.lv; else nangBT(p, m.k, m.lv);
     if (du.hoi && !p.dead) p.hp = Math.min(p.maxHp, p.hp + du.hoi);
-    p.choices = []; p.inv = Math.max(p.inv, S.players.length > 1 ? 1.2 : 0.6); while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); resume(S); return true;
+    p.choices = []; p.inv = Math.max(p.inv, S.players.length > 1 ? 1.2 : 0.6); while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); if (p.bu && !p.choices.length) { p.bu = false; khoNhom(S); } resume(S); return true;
   }
   // Bất Diệt Kim Thân: dồn hết vào phòng thủ thì không chết nữa. Vàng và trang bị vẫn nhận như thường
   const KIM = 150, xongBT = (p, k) => pas(p, k) >= PASSIVES[k].max || (pas(p, k) > 0 && merged(p, k)); // bổ trợ đã ghép thì hết nâng được nên tính là đủ

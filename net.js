@@ -35,6 +35,8 @@
 
   // ---- nối thẳng: chủ phòng chạy room.js ngay trong trình duyệt, người khác nối vào bằng mã phòng ----
   const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'tam-quoc-survivors-', MAX_GUEST = 11; let peer = null, hub = null, turn = 0, heard = 0, watch = 0, lib = null;
+  // máy dò địa chỉ (stun) và máy trung chuyển (turn, dùng khi hai mạng không nối thẳng được). Hai máy turn có sẵn trong PeerJS đã ngừng (26/12/2026) nên khai lại ở đây; có tài khoản turn thì thêm { urls, username, credential } vào TRUNG_CHUYEN
+  const TRUNG_CHUYEN = [], CAU_HINH = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...TRUNG_CHUYEN], sdpSemantics: 'unified-plan' } };
   Net.cleanCode = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const loadLib = () => lib = lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'thu-vien/peerjs-1.5.5.min.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(); }; document.head.append(s); });
   function stopP2P(cho) { // cho: chờ bấy nhiêu mili giây cho tin cuối kịp đi
@@ -49,7 +51,7 @@
   const WHY = { network: 'Không nối được máy chủ tìm phòng. Kiểm tra mạng rồi thử lại.', 'peer-unavailable': 'Không có phòng này. Xem lại mã, hoặc phòng đã đóng.', 'browser-incompatible': 'Trình duyệt này không hỗ trợ nối thẳng.' };
   Net.host = async (hello, diff, tries = 0) => {
     Net.close(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return;
-    const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), v => ABC[v % ABC.length]).join(''), P = peer = new Peer(PRE + code);
+    const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), v => ABC[v % ABC.length]).join(''), P = peer = new Peer(PRE + code, CAU_HINH);
     const slow = setTimeout(() => { if (my === turn && !Net.ws) fail(WHY.network); }, 15000);
     P.on('open', () => {
       if (my !== turn || Net.ws) return; clearTimeout(slow); hub = Rooms({ every, maxQueue: 60000 }); const H = hub; Net.code = code;
@@ -68,7 +70,7 @@
   Net.join = (hello, code) => { thu = null; return vao(hello, code); };
   async function vao(hello, code) {
     dong(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return;
-    const P = peer = new Peer(); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail('Không nối thẳng được tới chủ phòng. Mạng một trong hai bên có thể đang chặn.'); }, thu ? 10000 : 20000);
+    const P = peer = new Peer(CAU_HINH); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail('Hai máy chưa nối được với nhau, thường do mạng một bên chặn. Thử cho một bên đổi sang 4G hoặc wifi phát từ điện thoại, rồi bấm Vào phòng lại. Chủ phòng nhớ để mở trang trò chơi.'); }, thu ? 10000 : 20000);
     P.on('open', () => {
       if (my !== turn || in_ || Net.ws) return; const c = P.connect(PRE + code, { reliable: true, serialization: 'raw' }), ws = { readyState: 0, send: s => { if (c.open) c.send(s); }, close: () => c.close() };
       c.on('open', () => { if (my !== turn) return; in_ = true; clearTimeout(slow); ws.readyState = 1; Net.ws = ws; Net.code = code; Net.send(hello); clearInterval(watch); watch = setInterval(() => { if (Net.on && !document.hidden && performance.now() - heard > 12000) drop(ws); }, 1000); });

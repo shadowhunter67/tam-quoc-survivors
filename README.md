@@ -23,7 +23,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 
 Đủ cặp tướng có duyên với nhau (33 kỳ duyên, xem trong **Bảng ghép** hoặc wiki) thì được cộng chỉ số và tung hợp kích.
 
-Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công cộng của PeerJS chỉ giúp tìm phòng (và chuyển tiếp dữ liệu nếu không nối thẳng được). Người trong phòng có thể thấy địa chỉ IP của nhau. Chủ phòng thoát thì trận dừng.
+Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công cộng của PeerJS chỉ giúp tìm phòng; mạng chặn nối thẳng thì chưa vào được. Người trong phòng có thể thấy địa chỉ IP của nhau. Chủ phòng thoát thì trận dừng.
 
 ## Chạy trong mạng LAN
 
