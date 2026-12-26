@@ -3,7 +3,8 @@
 // open({tx, queued, kill}) trả về một người chơi c; say(c, chuỗi JSON) khi nhận tin; quit(c)/shut(c) khi rời phòng/mất kết nối.
 (function () {
 'use strict';
-globalThis.Rooms = function ({ every, maxQueue = 262144 }) {
+// luu(danh sách máy, dữ liệu): chỉ kiểu nối thẳng, gửi bản lưu trận cho hai máy sẽ lên thay khi chủ phòng mất
+globalThis.Rooms = function ({ every, maxQueue = 262144, luu = null }) {
 if (!globalThis.GoiTin && typeof require === 'function') require('./goi-tin.js');
 const Sim = globalThis.Sim, GoiTin = globalThis.GoiTin, MAX_P = 10, MAX_ROOMS = 8, NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'];
 const rooms = new Map(), clients = new Set(); let nextRoom = 1;
@@ -30,7 +31,7 @@ function quit(c, rot) {
   sendRooms();
 }
 function thaTreo(R) { const pid = R.treo.pid; R.treo = null; R.dung = ''; Sim.leave(R.S, pid, true); baoDung(R); } // hết giờ chờ, hoặc có người bấm chơi tiếp
-function vaoTran(R, c, lai) { // gửi mọi thứ một máy cần để hiện trận
+function vaoTran(R, c, lai) { c.keGui = ''; R.giuLuc = -1e9; R.giuMoc = ''; // gửi mọi thứ một máy cần để hiện trận
   const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua) });
   c.gear = ''; c.lan = 0; send(c, { t: 'you', van: R.van, id: c.pid, lai: +!!lai, tu: z2(p.vaoLuc || 0), qn: lai ? [] : c.qn, dq: +!!(p.daQN = p.daQN || (!lai && c.qn.length > 0)), kt: R.S.kimT, kb: R.S.kimB, ...chiSo(p) });
 }
@@ -39,7 +40,7 @@ function noiLai(c) { // máy vừa nối tới mang khóa của một người t
   for (const R of rooms.values()) {
     const i = R.members.findIndex(m => m.khoa === c.khoa && !m.chu), cu = R.members[i], v = R.vang.get(c.khoa);
     if (cu) { R.members[i] = c; c.room = R; c.pid = cu.pid; c.ev = cu.ev || []; cu.room = null; cu.pid = null; send(cu, { t: 'thay' }); setTimeout(cu.kill, 300); if (R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = p.iy = 0; } } // đường truyền cũ chưa kịp báo đứt
-    else if (v && R.S) { const treo = R.treo && R.treo.pid === v.pid; if (treo) { R.treo = null; R.dung = ''; } else if (!Sim.back(R.S, v.pid)) continue; R.vang.delete(c.khoa); R.members.push(c); c.room = R; c.pid = v.pid; c.ev = v.ev; if (treo) baoDung(R); }
+    else if (v && R.S) { const treo = R.treo && R.treo.pid === v.pid, kip = R.cho && R.cho.delete(v.pid); if (treo) { R.treo = null; R.dung = ''; } else if (!kip && !Sim.back(R.S, v.pid)) continue; R.vang.delete(c.khoa); R.members.push(c); c.room = R; c.pid = v.pid; c.ev = v.ev; if (treo) baoDung(R); }
     else continue;
     sendRoom(R); if (R.S && c.pid != null) { vaoTran(R, c, true); flush(R); if (R.S.players[c.pid].choices.length) { R.han[c.pid] = performance.now() + pickS(R) * 1000; deal(R, c.pid); } if (R.dung) baoDung(R); if (!cu) all(R, { t: 'lai', name: c.name }); } sendRooms(); return true;
   }
@@ -51,8 +52,27 @@ function begin(R) {
   R.van = (R.van || 0) + 1 & 255; R.names = R.members.map(c => c.name); R.vang.clear(); R.treo = null; R.members.forEach(c => { vaoTran(R, c); c.qn = []; }); // quân nhu dùng một trận là hết;
   R.last = performance.now(); R.acc = 0; R.tick = 0; R.han = []; R.dung = ''; stop(R); R.timer = every(() => loop(R)); sendRooms();
 }
+// ---- chủ phòng rời giữa trận: máy kế nhiệm dựng lại trận từ bản lưu gần nhất, mọi người tự nối sang ----
+function giu(R, now) { // báo cho cả phòng ai sẽ lên thay, và gửi bản lưu cho hai máy đứng đầu. Ưu tiên máy đang mở trang, máy tính, mạng nhanh
+  R.giuLuc = now; const lan = R.giuLan = (R.giuLan | 0) + 1; const diem = c => (now - (c.luc || 0) > 4000 ? 1000 : 0) + (c.dt ? 100 : 0) + 60 * (c.kho ? c.kho.size : 0) + Math.min(90, (c.tre || 0) / 5) - (c.keId && c.keId === (R.keL || [])[0] ? 25 : 0), L = R.members.filter(c => !c.chu && c.pid != null && c.khoa).map((c, i) => [diem(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 2).map(a => a[2]);
+  for (const c of L) c.keId = c.keId || Array.from({ length: 10 }, () => (Math.random() * 36 | 0).toString(36)).join(''); R.keL = L.map(c => c.keId);
+  for (const c of R.members) if (!c.chu && c.pid != null) { const s = JSON.stringify({ t: 'ke', L: R.keL, toi: L.includes(c) ? c.keId : '', P: L.filter(x => x !== c).map(x => x.ma || ''), ten: L[0] ? L[0].name : '' }); if (s !== c.keGui) { c.keGui = s; c.tx(s); } }
+  const moc = R.S.t + '|' + R.keL + '|' + R.members.length; if (moc === R.giuMoc) return; R.giuMoc = moc; // đang tạm dừng, không có gì mới
+  luu(lan % 2 ? L : L.slice(0, 1), L.map(c => c.keId), { diff: R.diff, van: R.van, names: R.names, dung: R.treo || R.cho ? '' : R.dung, chu: R.members[0].pid, M: [...R.members.filter(c => c.pid != null && c.khoa).map(c => [c.khoa, c.pid]), ...[...R.vang].map(([k, v]) => [k, v.pid])], S: Sim.dongTran(R.S) });
+}
+function phucHoi(d) { // dựng lại phòng; người vào lại bằng khóa riêng của mình như khi rớt mạng
+  const S = Sim.moTran(d.S), now = performance.now(), q = S.players[d.chu], R = { id: nextRoom++, members: [], diff: S.diff, S, vang: new Map(d.M.filter(a => S.players[a[1]]).map(([k, pid]) => [k, { pid, ev: [] }])), treo: null, van: (d.van | 0) + 1 & 255, names: S.players.map((p, i) => cleanName(d.names[i])), han: [], dung: 'Đổi chủ phòng', boi: '', dungSau: typeof d.dung === 'string' ? cleanName(d.dung || ' ') : '', choDen: now + 12000, last: now, acc: 0, tick: 0 };
+  if (!d.dung) R.dungSau = ''; for (const p of S.players) { p.ix = p.iy = 0; } R.cho = new Set([...R.vang.values()].map(v => v.pid).filter(i => i !== d.chu && !S.players[i].gone));
+  if (q && !q.gone) { if (q.dead || S.players.some(p => p !== q && !p.dead && !p.gone)) Sim.leave(S, d.chu, true); else R.treo = { pid: d.chu, den: now + 60000 }; } // chủ cũ là người cuối còn đứng thì chờ như khi rớt mạng
+  rooms.set(R.id, R); R.timer = every(() => loop(R)); return R;
+}
+function hetCho(R) { // đủ người đã nối lại, hoặc chờ quá 12 giây: chạy tiếp
+  for (const i of R.cho) { Sim.leave(R.S, i, true); all(R, { t: 'bye', name: R.names[i], rot: 1 }); } R.cho = null; R.dung = R.treo ? R.names[R.treo.pid] : R.dungSau; R.boi = ''; for (const p of R.S.players) p.inv = Math.max(p.inv, 2); baoDung(R);
+}
 function loop(R) {
   const S = R.S, now = performance.now();
+  if (R.cho && (!R.cho.size || now > R.choDen)) hetCho(R); if (luu && !R.cho && S.mode !== 'win' && S.mode !== 'dead' && now - (R.giuLuc || -1e9) > 3000) giu(R, now);
+  for (const c of R.members) if (c.pid != null && !c.chu && now - (c.luc || 0) > 2500) { const p = S.players[c.pid]; p.ix = p.iy = 0; } // máy khách im tiếng (chuyển ứng dụng, mạng nghẽn): đứng lại, đừng chạy mãi theo phím cuối
   if (R.treo && now > R.treo.den) thaTreo(R);
   if (R.dung) { for (const i in R.han) if (R.han[i]) R.han[i] += now - R.last; R.last = now; if (now - R.bao > 2000) baoDung(R); return; } // đang tạm dừng: vẫn báo đều để máy khách biết còn nối
   R.acc = Math.min(0.1, R.acc + (now - R.last) / 1000); R.last = now;
@@ -66,7 +86,7 @@ function loop(R) {
     R.S = null; R.vang.clear(); R.members.forEach(c => { c.pid = null; }); sendRoom(R); sendRooms();
   }
 }
-function baoDung(R) { R.bao = performance.now(); all(R, { t: 'dung', ai: R.dung, boi: R.boi, mat: +!!R.treo }); }
+function baoDung(R) { R.bao = performance.now(); all(R, { t: 'dung', ai: R.dung, boi: R.boi, mat: +!!R.treo, doi: +!!R.cho }); }
 function flush(R) { // chuyển sự kiện vào hàng chờ từng người; thẻ lên cấp gửi ngay
   const S = R.S; if (!S.events.length) return; const chon = new Set();
   for (const e of S.events) { if (e.k === 'level') { chon.add(e.p); continue; } for (const k in e) if (typeof e[k] === 'number') e[k] = z2(e[k]); for (const c of R.members) if (c.pid != null && (c.ev.length < 90 || !NHO[e.k])) c.ev.push(e); if (e.k === 'bossdie') for (const v of R.vang.values()) v.ev.push(e); }
@@ -102,8 +122,8 @@ const ACT = {
     if (typeof m.khoa === 'string' && /^[a-z0-9]{16,32}$/.test(m.khoa)) { c.khoa = m.khoa; if (noiLai(c)) return; } sendRooms(c); },
   new(c, m) { if (c.room) return; if (rooms.size >= MAX_ROOMS) return send(c, { t: 'err', m: 'Đã hết chỗ mở phòng, hãy vào phòng có sẵn.' }); const R = { id: nextRoom++, members: [c], diff: 4, S: null, /* chơi nhóm luôn là trận 5 */ vang: new Map(), treo: null }; rooms.set(R.id, R); c.room = R; sendRoom(R); sendRooms(); },
   join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : 'Phòng đã đủ 10 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },
-  pi(c, m) { if (!Number.isFinite(m.v)) return; c.tre = int(m.r, 9999); const R = c.room; send(c, { t: 'po', v: m.v, L: R && R.S ? R.S.players.map((p, i) => { const q = R.members.find(x => x.pid === i); return q ? q.chu ? 0 : q.tre || -1 : -1; }) : [] }); }, // đo độ trễ mạng
-  nghe(c) { c.nghe = true; }, // máy khách báo đường nhanh đã mở
+  pi(c, m) { if (!Number.isFinite(m.v)) return; c.tre = int(m.r, 9999); c.dt = !!m.d; const R = c.room; send(c, { t: 'po', v: m.v, L: R && R.S ? R.S.players.map((p, i) => { const q = R.members.find(x => x.pid === i); return q ? q.chu ? 0 : q.tre || -1 : -1; }) : [] }); }, // đo độ trễ mạng
+  nghe(c, m) { c.nghe = m.d !== 0; }, toi(c, m) { const R = c.room, x = R && R.members.find(q => q.ma && q.ma === m.ma); if (!x || x === c) return; x.kho = x.kho || new Set(); if (m.ok) x.kho.delete(c); else x.kho.add(c); }, /* toi: thử nối trước tới máy dự phòng được hay không, nhiều người không nối được thì chọn máy khác */ // máy khách báo đường nhanh đã mở
   leave(c) { quit(c); sendRooms(c); },
   vao(c) { // vào thẳng trận đang đánh
     const R = c.room; if (!R || !R.S || c.pid != null) return; const id = Sim.them(R.S, { up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn }); if (id < 0) return send(c, { t: 'err', m: 'Trận này hết chỗ rồi, chờ trận sau nhé.' });
@@ -114,7 +134,7 @@ const ACT = {
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
   in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
   pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid, m.a)) { flush(R); } },
-  dung(c, m) { const R = c.room; if (!R || !R.S || c.pid == null || !!R.dung === !!m.d) return; if (R.treo) return thaTreo(R); R.dung = m.d ? c.name : ''; R.boi = c.name; baoDung(R); }, // ai trong trận cũng dừng và cho chạy tiếp được
+  dung(c, m) { const R = c.room; if (!R || !R.S || c.pid == null || !!R.dung === !!m.d) return; if (R.cho) { R.choDen = 0; return; } if (R.treo) return thaTreo(R); R.dung = m.d ? c.name : ''; R.boi = c.name; baoDung(R); }, // ai trong trận cũng dừng và cho chạy tiếp được
   re(c) { const R = c.room; if (R && R.S && c.pid != null && Sim.reroll(R.S, c.pid)) flush(R); },
 };
 function open(c) { c.name = ''; c.budget = 0; clients.add(c); return c; }
@@ -122,10 +142,10 @@ function shut(c) { quit(c, true); clients.delete(c); }
 function say(c, d) {
   if (++c.budget > 400) return c.kill(); // quá 400 tin mỗi giây là bất thường
   let m; try { m = JSON.parse(d); } catch (e) { return; }
-  if (!m || typeof m !== 'object' || !Object.hasOwn(ACT, m.t) || (!c.name && !['hi', 'nghe'].includes(m.t))) return;
+  if (!m || typeof m !== 'object' || !Object.hasOwn(ACT, m.t) || (!c.name && !['hi', 'nghe'].includes(m.t))) return; c.luc = performance.now();
   ACT[m.t](c, m);
 }
 const beat = setInterval(() => clients.forEach(c => { c.budget = 0; }), 1000);
-return { rooms, clients, open, shut, say, end() { clearInterval(beat); rooms.forEach(stop); rooms.clear(); clients.clear(); } };
+return { rooms, clients, open, shut, say, phucHoi, end() { clearInterval(beat); rooms.forEach(stop); rooms.clear(); clients.clear(); } };
 };
 })();

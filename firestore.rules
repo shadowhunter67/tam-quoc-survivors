@@ -22,7 +22,8 @@ service cloud.firestore {
         let d = request.resource.data;
         return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
           && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.t is int && d.t >= 60 && d.t <= 36000 && d.trum is int && d.trum >= 0 && d.trum <= 500
-          && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool && d.luc == request.time;
+          && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool
+          && (d.luc == request.time || (resource != null && d.luc == resource.data.luc && d.t == resource.data.t)); // chỉ đổi tên thì được giữ ngày lập thành tích
       }
       allow get: if true;
       allow list: if request.query.limit <= 30;

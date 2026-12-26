@@ -28,7 +28,8 @@
         for (const b of L) {
           const d = cho()[b]; if (!b.endsWith('-moi') && !b.endsWith('-t' + tuan())) { xong(b, d); continue; } // tuần đã qua
           const s = await F.D.getDoc(chieu(F, b, u)), cu = s.exists() ? s.data() : null, hon = d && (!cu || d.t > cu.t);
-          if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; await F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc: F.D.serverTimestamp() }); delete cache[b]; if (hon) moi++; }
+          if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; const dat = luc => F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc });
+            if (hon) await dat(F.D.serverTimestamp()); else await dat(cu.luc).catch(() => dat(F.D.serverTimestamp())); /* chỉ đổi tên: giữ ngày lập thành tích, luật cũ trên máy chủ không cho thì đành ghi giờ mới */ delete cache[b]; if (hon) moi++; }
           xong(b, d);
         }
         return moi;
@@ -41,7 +42,8 @@
       let toi = null; if (u && r.length >= TOP && !r.some(x => x.toi)) { const s = await D.getDoc(chieu(F, b, u)); if (s.exists()) toi = s.data(); }
       return cache[b] = { luc: performance.now(), r, toi };
     }
-    const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small></span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span></li>`;
+    const ngay = l => { const d = l && l.toDate ? l.toDate() : null, h = x => String(x).padStart(2, '0'); return d ? `${h(d.getHours())}:${h(d.getMinutes())}, ${h(d.getDate())}/${h(d.getMonth() + 1)}/${d.getFullYear()}` : ''; }; // lúc thành tích được ghi lên bảng
+    const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small>${ngay(d.luc) ? `<small class="luc">Lúc ${ngay(d.luc)}</small>` : ''}</span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span></li>`;
     function mo(quay) { if (quay) ve = quay; suaTen = false; veBang(); }
     function veBang() {
       const L = ++lan, b = bang(kieu, ky), co = coTen(), nut = (a, k, v, t) => `<button class="opt" data-${a}="${k}" aria-pressed="${k === v}"><b>${t}</b></button>`;

@@ -2,7 +2,7 @@
 // Đổi cấu trúc gói thì tăng PB: hai máy khác PB sẽ được báo tải lại trang.
 (function () {
   'use strict';
-  const PB = 2, MODE = ['play', 'levelup', 'win', 'dead'];
+  const PB = 3, MODE = ['play', 'levelup', 'win', 'dead'];
   let B = new Uint8Array(65536), D = new DataView(B.buffer), n = 0, bx = 0, by = 0, id0 = 0; // bx, by: vị trí người nhận, mọi thứ ở gần ghi theo khoảng cách tới đây
   const cho = k => { if (n + k > B.length) { const c = new Uint8Array(B.length * 2); c.set(B); B = c; D = new DataView(B.buffer); } };
   const u8 = v => { cho(1); B[n++] = v; }, u16 = v => { cho(2); D.setUint16(n, Math.max(0, Math.min(65535, Math.round(v)))); n += 2; }, i16 = v => { cho(2); D.setInt16(n, Math.max(-32768, Math.min(32767, Math.round(v)))); n += 2; };

@@ -175,9 +175,24 @@
       rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, ruongAt: 0, gd: 0, later: [], hen: [],
       san, players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay' && !san.includes(c)), gems: [], events: [], grid: new Map(), duyenCho: 0, duyen: duyen.map((i, j) => ({ i, cd: 8 + j * 3, mo: false, p: KD.DUYEN[i].t.map(c => players.find(p => p.char === c)) })),
     };
-    for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); // lối tắt cho chế độ một người
+    loiTat(S);
     doKho(S, n); S.p.next = need(S, 1); return S;
   }
+  // ---- đóng cả trận thành dữ liệu thường rồi dựng lại ở máy khác, khi chủ phòng rời giữa trận. Vật tham chiếu nhau (người, quân, đạn) vẫn đúng quan hệ; đòn hẹn giờ và hình thoáng qua thì bỏ ----
+  const BO_QUA = new Set(['D', 'rnd', 'grid', 'events', 'hen', 'later', 'shots', 'eshots']), BO_QUAI = new Set(['vx', 'vy', 'kx', 'ky', 'flash']), gon = v => Number.isFinite(v) ? Math.abs(v) > 50 ? Math.round(v) : Math.round(v * 100) / 100 : null;
+  function dongTran(S) {
+    const quan = new Set(S.enemies), so = new Map(), T = [], ma = v => { // vật -> [số thứ tự trong T]
+      if (typeof v === 'number') return gon(v); if (typeof v !== 'object' || v === null) return v; let i = so.get(v); if (i !== undefined) return [i]; so.set(v, i = T.length); T.push(0);
+      if (Array.isArray(v)) T[i] = [0, ...v.map(ma)]; else if (v instanceof Set) T[i] = [1, ...[...v].map(ma)]; else if (v instanceof Map) T[i] = [2, ...[...v].flat().map(ma)];
+      else { const o = T[i] = {}, quai = quan.has(v); for (const k in v) if (typeof v[k] !== 'function' && v[k] !== undefined && !(v === S && BO_QUA.has(k)) && !(quai && BO_QUAI.has(k))) o[k] = ma(v[k]); } return [i];
+    }; ma(S); return T;
+  }
+  function moTran(T) {
+    const V = T.map(o => Array.isArray(o) ? o[0] === 1 ? new Set() : o[0] === 2 ? new Map() : [] : {}), ra = v => Array.isArray(v) ? V[v[0]] : v;
+    T.forEach((o, i) => { const v = V[i]; if (!Array.isArray(o)) for (const k in o) { if (k !== '__proto__') v[k] = ra(o[k]); } else for (let j = 1; j < o.length; j++) if (o[0] === 1) v.add(ra(o[j])); else if (o[0] === 2) { v.set(ra(o[j]), ra(o[j + 1])); j++; } else v.push(ra(o[j])); });
+    const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
+  }
+  const loiTat = S => { for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); }; // lối tắt cho chế độ một người
   const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
   const pas = (p, k) => p.passives[k] || 0;
   const area = p => { const v = (1 + 0.07 * pas(p, 'tam')) * (1 + (p.B.area || 0)) - 1; return 1 + (v > 0.3 ? 0.3 + (v - 0.3) * 0.5 : v); }; // cộng quá 30% thì phần dư chỉ còn một nửa
@@ -219,6 +234,7 @@
   // hệ số khó của trận: vào trận mới chịu 30%, tăng dần tới đủ ở giây 100, để người chơi kịp có vài thẻ
   // Từ phút thứ 2, địch ở trận 2 đến 5 cứng dần thêm vì lúc đó người chơi đã có thẻ tiến hóa.
   const late = S => S.diff ? Math.max(0, S.t / 60 - 2) : 0;
+  const lateQ = S => S.D.endless ? Math.min(2, late(S)) : late(S); // sát thương quân thường ở trận 5: từ lúc trùm đầu ra chỉ còn tăng theo grow, không tăng hai lần
   // trận vô hạn: sau phút thứ 4 địch mạnh theo cấp số nhân, để ván nào rồi cũng có hồi kết
   // trận 5: máu quân (cung) ngừng tăng theo giờ từ lúc trùm đầu ra, sau đó cứ mỗi trùm đã hạ thì quân nhân 1,5, trùm nhân 1,3. Sát thương vẫn tăng theo giờ (grow) để ván nào cũng có hồi kết
   const grow = (S, v) => S.D.endless ? Math.pow(v, Math.max(0, S.t - BOSS_TIME) / 60) : 1;
@@ -228,7 +244,7 @@
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
     const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : d.hp * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
     const no = type === 'tot' && S.gd >= 3 && S.rnd() < 0.04 + 0.01 * Math.min(6, S.gd - 3); // tử sĩ ôm thuốc nổ
-    const e = { id: S.nextId++, no, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + late(S) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
+    const e = { id: S.nextId++, no, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
     S.enemies.push(e); return e;
   }
 
@@ -327,7 +343,7 @@
   // 1: cung thủ bắn chùm 3 mũi. 2: lực sĩ ném đá vào chỗ người chơi đứng, kỵ binh phi xa hơn. 3: tử sĩ nổ khi ngã, kỵ binh xông theo hàng. 4: mưa tên, chùm 5 mũi. Sau đó: dồn dập hơn
   const MOC = [70, 135, 200], bacDich = S => Math.max(0, MOC.filter(t => S.t >= t).length - (S.diff ? 0 : 1)) + (S.D.endless ? S.bosses : 0);
   // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 tử sĩ nổ
-  const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + (S.D.endless ? Math.min(2, late(S)) : late(S)) * 0.3) * S.pain * grow(S, 1.25) }); }; // trận 5: từ lúc trùm đầu ra chỉ còn tăng theo grow, không tính tăng hai lần
+  const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + lateQ(S) * 0.3) * S.pain * grow(S, 1.25) }); }; // trận 5: từ lúc trùm đầu ra chỉ còn tăng theo grow, không tính tăng hai lần
   function hangKy(S, p) { // một hàng kỵ binh phi thẳng qua chỗ người chơi, có làn đỏ báo trước
     const a = S.rnd() * TAU, c = Math.cos(a), n = Math.sin(a), N = 4 + Math.min(4, S.gd - 2), v = 330; if (S.enemies.length > MAX_ENEMIES - 20) return;
     for (let i = 0; i < N; i++) { const o = (i - (N - 1) / 2) * 50, e = spawn(S, 'ma', p.x - c * S.spawnR - n * o, p.y - n * S.spawnR + c * o); e.st = 1; e.tm = S.spawnR * 1.9 / v; e.vx = c * v; e.vy = n * v; e.ax = c; e.ay = n; }
@@ -612,5 +628,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
