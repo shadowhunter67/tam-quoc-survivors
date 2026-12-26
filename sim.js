@@ -54,7 +54,7 @@
   // hiệu ứng ngũ hành: mỗi đòn trúng có cơ hội NGAM làm địch dính hiệu ứng của hành mình (p.B.nh). Bỏng và độc rút dần một phần sát thương của chính đòn đó, trúng thêm thì cộng dồn
   const BU_HANH = [1.12, 1.22], NGAM = 0.2, HIEU = {
     kim: { ten: 'Chảy máu', desc: 'địch chịu thêm 15% sát thương từ mọi đòn trong 3 giây, cả đội cùng hưởng', t: 3, them: 0.15 },
-    moc: { ten: 'Độc', desc: 'mất thêm 50% sát thương của đòn đó trong 5 giây, trong lúc ấy địch đánh yếu đi 20%', t: 5, v: 0.5, yeu: 0.2 },
+    moc: { ten: 'Độc', desc: 'mất thêm 50% sát thương của đòn đó trong 5 giây, trong lúc ấy địch đánh yếu đi 12%', t: 5, v: 0.5, yeu: 0.12, doi: { yeu: 0.25, desc: 'địch trúng độc đánh yếu đi 25%' } },
     thuy: { ten: 'Thấm lạnh', desc: 'địch chậm 40% trong 2 giây, trùm chỉ chậm 16%', t: 2, cham: 0.4, doi: { t: 3, cham: 0.55, desc: 'địch chậm 55% trong 3 giây' } }, // doi: tướng mặc đủ 3 món của chính phe mình; chậm và choáng không cộng dồn nên phải mạnh hơn mới có ích
     hoa: { ten: 'Bỏng', desc: 'mất thêm 70% sát thương của đòn đó trong 3 giây', t: 3, v: 0.7 },
     tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3, doi: { t: 0.9, nghi: 2, cong: { trum: 0.1 }, desc: 'choáng 0,9 giây, mỗi tên 2 giây một lần, đánh trùm đau thêm 10%' } },
@@ -268,14 +268,14 @@
     let K = HIEU[h]; if (K.doi && p.B.nh.length > 1 && p.B.nh[0] === h && p.B.nh[1] === h) K = Object.assign({}, K, K.doi); const H = e.hieu || (e.hieu = { kim: 0, moc: null, hoa: null, nghi: 0 });
     if (h === 'tho' && !boss) { if (S.t < H.nghi) return; H.nghi = S.t + K.nghi; e.stun = Math.max(e.stun, K.t); }
     else if (K.cham) { e.slowBy = Math.max(K.cham, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, h === 'thuy' ? K.t : 2); }
-    else if (h === 'kim') H.kim = K.t; else { const q = H[h] || (H[h] = { v: 0, t: 0, n: 0 }); q.v += dmg * K.v; q.t = K.t; q.p = p; }
+    else if (h === 'kim') H.kim = K.t; else { const q = H[h] || (H[h] = { v: 0, t: 0, n: 0 }); q.v += dmg * K.v; q.y = Math.max(K.yeu || 0, q.t > 0 ? q.y : 0); q.t = K.t; q.p = p; }
     e.hh = h; e.ht = K.t < 1 ? 1 : K.t; // hành vừa dính, để vẽ
   }
   function ngamDan(S, e) { // bỏng và độc rút máu mỗi nửa giây
     const H = e.hieu; if (e.ht > 0 && (e.ht -= DT) <= 0) e.hh = ''; if (H.kim > 0) H.kim -= DT;
     for (const q of [H.hoa, H.moc]) if (q && q.t > 0 && !e.dead) { q.t -= DT; if ((q.n += DT) >= 0.5 || q.t <= 0) { const v = q.t > 0 ? q.v * q.n / (q.t + q.n) : q.v; q.v -= v; q.n = 0; if (v > 0) hurt(S, q.p, e, v, e.x, e.y, { quiet: true, dot: true }); } }
   }
-  const sucDich = e => e && e.hieu && e.hieu.moc && e.hieu.moc.t > 0 ? 1 - HIEU.moc.yeu : 1; // trúng độc thì đánh yếu đi
+  const sucDich = e => e && e.hieu && e.hieu.moc && e.hieu.moc.t > 0 ? 1 - e.hieu.moc.y : 1; // trúng độc thì đánh yếu đi
   function loot(S, p, e) {
     const d = ENEMIES[e.type];
     if (S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
