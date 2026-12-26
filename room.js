@@ -82,7 +82,7 @@ function loop(R) {
   const over = S.mode === 'win' || S.mode === 'dead';
   if (over || now - (R.sent || 0) >= 48) { R.sent = now; R.members.forEach(c => { if (c.pid != null && c.queued() < maxQueue) snap(R, c); }); }
   if (over) {
-    stop(R); R.members.forEach(c => { if (c.pid == null) return; const p = S.players[c.pid]; send(c, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold - (p.goldTru || 0)), bossGold: (S.bossGold || 0) - (p.bossTru || 0), bosses: S.bosses, kt: S.kimT, kb: S.kimB, lord: S.lord, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened }); }); // vào giữa trận thì chỉ tính vàng từ lúc vào
+    stop(R); R.members.forEach(c => { if (c.pid == null) return; const p = S.players[c.pid]; send(c, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold - (p.goldTru || 0)), bossGold: (S.bossGold || 0) - (p.bossTru || 0), bosses: S.bosses, kt: S.kimT, kb: S.kimB, lord: S.lord, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened, ds: S.players.map((q, i) => [R.names[i], q.char, ...Sim.tkDay(q.tk)]), ct: Sim.tkDay(S.tkKim && S.tkKim[c.pid] || p.tk) }); }); // vào giữa trận thì chỉ tính vàng từ lúc vào
     R.S = null; R.vang.clear(); R.members.forEach(c => { c.pid = null; }); sendRoom(R); sendRooms();
   }
 }

@@ -149,7 +149,7 @@
     for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); const d = HIEU[PHE_HANH[s]].doi; if (s === B.side && d && d.cong) cong(d.cong, 1); } if (k > 3) cong(TB.BO[s][3], 1); } // bộ hoàng kim
     const qn = locQN(o.qn); if (qn.includes('song')) cong({ song: 1 }, 1); if (qn.includes('doi')) cong({ rerolls: 2 }, 1);
     const boKim = TB.boKim(TB.doc(o.tb)), hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, boKim, kim: false,
+    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, boKim, kim: false, tk: { st: 0, tr: 0, ha: 0, nc: 0, ng: 0 }, /* thống kê: sát thương, lên trùm, quái hạ, nam châm, số lần nằm xuống */
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0, tiep: qn.includes('ruong') };
   }
   function doKho(S, n) { // độ khó theo số người. kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
@@ -190,7 +190,7 @@
   function moTran(T) {
     const V = T.map(o => Array.isArray(o) ? o[0] === 1 ? new Set() : o[0] === 2 ? new Map() : [] : {}), ra = v => Array.isArray(v) ? V[v[0]] : v;
     T.forEach((o, i) => { const v = V[i]; if (!Array.isArray(o)) for (const k in o) { if (k !== '__proto__') v[k] = ra(o[k]); } else for (let j = 1; j < o.length; j++) if (o[0] === 1) v.add(ra(o[j])); else if (o[0] === 2) { v.set(ra(o[j]), ra(o[j + 1])); j++; } else v.push(ra(o[j])); });
-    const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
+    const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const p of S.players) p.tk = Object.assign({ st: 0, tr: 0, ha: 0, nc: 0, ng: 0 }, p.tk); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
   }
   const loiTat = S => { for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); }; // lối tắt cho chế độ một người
   const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
@@ -264,14 +264,14 @@
     m = satThuong(p) * heSo(p.char, hanhTran(S)) * (0.9 + S.rnd() * 0.2); if (H && H.kim > 0) m *= 1 + HIEU.kim.them;
     if (boss && B.trum) m *= 1 + B.trum; if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * S.t / 60; if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     crit = !o.quiet && S.rnd() < chiMang(p) * (o.crit || 1); if (crit) m *= 2; }
-    dmg *= m; e.hp -= dmg; if (!o.quiet) e.flash = 0.1;
+    dmg *= m; { const v = Math.min(dmg, e.hp); p.tk.st += v; if (boss) p.tk.tr += v; } e.hp -= dmg; // chỉ tính phần máu thật sự mất, đòn dư không tính if (!o.quiet) e.flash = 0.1;
     if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'xe' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
     if (o.stun && !boss) e.stun = Math.max(e.stun, o.stun);
     if (o.slow) { e.slowBy = Math.max(o.by, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, o.slow); }
     if (B.burn && (!o.quiet || o.lua)) { e.tang = e.burn > 0 ? Math.min(TANG, (e.tang || 1) + 1) : 1; e.burn = 3; e.burnP = p; }
     if (!o.dot || boss) S.events.push({ k: 'hit', x: e.x, y: e.y - e.r, v: Math.round(dmg), crit });
     if (e.hp > 0) { if (!o.dot && B.nh) for (const h of B.nh) if (S.rnd() < NGAM) ngam(S, p, e, h, dmg, boss); return; }
-    e.dead = true; S.kills++; S.events.push({ k: 'die', x: e.x, y: e.y, type: e.type }); if (e.no) quaiNo(S, 3, e.x, e.y, 54, 0.75, 0.7);
+    e.dead = true; S.kills++; p.tk.ha++; S.events.push({ k: 'die', x: e.x, y: e.y, type: e.type }); if (e.no) quaiNo(S, 3, e.x, e.y, 54, 0.75, 0.7);
     if (boss && S.D.endless) { // trận vô hạn: thưởng vàng và một rương vàng rồi đánh tiếp
       S.bosses++; S.bossGold += gain(S, 100); S.bossAt = S.t + BOSS_GAP; drop(S, { x: e.x, y: e.y, v: 0, box: 3 }); S.events.push({ k: 'bossdie', lord: S.lord, n: S.bosses }); for (const q of S.players) if (!q.gone || q.vang) { q.o++; S.events.push({ k: 'themo', p: q.id, n: oMax(q), lord: S.lord }); } return;
     }
@@ -319,7 +319,7 @@
     if (p.hp > 0) return;
     if (B.thoat && !p.thoat) { p.thoat = true; p.hp = 1; p.inv = 2.5; p.vot = 2.5; nova(S, p, 130, 3); S.later.push([p, p.x, p.y, 130, 20, { push: 2.5 }]); S.events.push({ k: 'thoat', p: p.id, x: p.x, y: p.y - 50 }); return; }
     if (p.revived < (B.revive || 0) + (B.song || 0)) { p.hp = p.maxHp * (p.revived++ < (B.revive || 0) ? 0.5 : 0.3); p.inv = 2.5; S.events.push({ k: 'revive', p: p.id, x: p.x, y: p.y }); return; }
-    p.hp = 0; p.dead = true; p.rev = 0; p.moving = false; S.events.push({ k: 'down', p: p.id }); checkOver(S);
+    p.hp = 0; p.dead = true; p.tk.ng++; p.rev = 0; p.moving = false; S.events.push({ k: 'down', p: p.id }); checkOver(S);
   }
   function checkOver(S) { if (S.mode !== 'win' && S.mode !== 'dead' && S.players.every(q => q.dead || q.gone)) { S.mode = 'dead'; S.events.push({ k: 'dead' }); } }
 
@@ -559,7 +559,9 @@
   }
   // Bất Diệt Kim Thân: dồn hết vào phòng thủ thì không chết nữa. Vàng và trang bị vẫn nhận như thường
   const KIM = 150, xongBT = (p, k) => pas(p, k) >= PASSIVES[k].max || (pas(p, k) > 0 && merged(p, k)); // bổ trợ đã ghép thì hết nâng được nên tính là đủ
-  function xetKim(S) { for (const p of S.live) if (p.boKim && !p.kim && !p.dead && p.tn.sinh >= KIM && xongBT(p, 'giap') && xongBT(p, 'thuoc')) { p.kim = true; p.hp = p.maxHp; if (S.kimT === undefined) { S.kimT = S.t; S.kimB = S.bosses; } S.events.push({ k: 'kim', p: p.id, x: p.x, y: p.y }); } }
+  const TEN_TK = ['Sát thương', 'Sát thương trùm', 'Quái hạ', 'Nam châm', 'Nằm xuống'], soGon = v => { const [c, d] = v >= 1e9 ? [1e9, ' tỷ'] : v >= 1e6 ? [1e6, ' tr'] : v >= 1e4 ? [1e3, 'k'] : [1, '']; const x = v / c; return (d && x < 100 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('vi-VN') + d; }; // 12.345.678 -> 12,3 tr
+  const tkDay = t => ['st', 'tr', 'ha', 'nc', 'ng'].map(k => Math.max(0, Math.min(1e15, Math.round(t[k]) || 0))); // thống kê dạng dãy, để gửi và lưu
+  function xetKim(S) { for (const p of S.live) if (p.boKim && !p.kim && !p.dead && p.tn.sinh >= KIM && xongBT(p, 'giap') && xongBT(p, 'thuoc')) { p.kim = true; p.hp = p.maxHp; if (S.kimT === undefined) { S.kimT = S.t; S.kimB = S.bosses; S.tkKim = S.players.map(q => Object.assign({}, q.tk)); } S.events.push({ k: 'kim', p: p.id, x: p.x, y: p.y }); } }
   const dangDanh = S => S.mode === 'play' || S.mode === 'levelup';
   // Trận chỉ dừng khi MỌI người còn đứng đều đang chọn thẻ; một người chọn xong là chạy tiếp, ai chưa chọn thì đứng yên và không bị thương (step)
   function xetDung(S) { if (!dangDanh(S)) return; const L = S.players.filter(q => !q.gone && !q.dead); S.mode = L.length && L.every(q => q.choices.length) ? 'levelup' : 'play'; }
@@ -617,7 +619,7 @@
       if (d < 75 * (1 + 0.35 * pas(p, 'luong') + (p.B.hut || 0))) g.pull = Math.max(g.pull, 180);
       if (g.pull) { g.pull += 900 * DT; const m = Math.min(d, g.pull * DT); g.x += dx / d * m; g.y += dy / d * m; }
       if (d >= 18) continue; g.done = true;
-      if (g.nam) hutHet(S, p); else if (g.box) openBox(S, p, g);
+      if (g.nam) { p.tk.nc++; hutHet(S, p); } else if (g.box) openBox(S, p, g);
       else if (g.coin) { const v = gain(S, g.coin, p); S.events.push({ k: 'coin', p: p.id, x: p.x, y: p.y - 50, v }); }
       else { if (g.heal) hoiDoi(S, g.heal); else S.p.xp += g.v * (1 + (p.B.wise || 0)); if (!g.heal && !(p.tGem > S.t)) { p.tGem = S.t + 0.04; S.events.push({ k: 'gem', p: p.id }); } } // hút cả trăm viên một lúc thì cũng chỉ kêu vài tiếng
     }
@@ -628,5 +630,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);

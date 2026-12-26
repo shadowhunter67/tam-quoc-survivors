@@ -18,7 +18,7 @@
     const cho = () => nhoXH().cho || {};
     function nop(kq) { // hết một trận 5: giữ thành tích tốt nhất chưa gửi của từng bảng, gửi được thì gửi luôn
       if (!(kq.t >= 60)) return null; const o = nhoXH(); o.cho = o.cho || {}; const k = kq.nhom ? 'nhom' : kq.qn ? 'donqn' : 'don';
-      for (const y of ['moi', 'tuan']) { const b = bang(k, y); if (!(o.cho[b] && o.cho[b].t >= kq.t)) o.cho[b] = { t: so(kq.t), trum: so(kq.trum), tuong: kq.tuong, cap: so(kq.cap), n: Math.max(1, so(kq.n)), qn: !!kq.qn }; }
+      for (const y of ['moi', 'tuan']) { const b = bang(k, y); if (!(o.cho[b] && o.cho[b].t >= kq.t)) o.cho[b] = { t: so(kq.t), trum: so(kq.trum), tuong: kq.tuong, cap: so(kq.cap), n: Math.max(1, so(kq.n)), qn: !!kq.qn, ...(kq.ct ? { ct: kq.ct.map(so) } : {}) }; }
       ghiXH(o); kieu = k; return coTen() ? gui(true) : null;
     }
     const chieu = (F, b, u) => F.D.doc(F.db, 'bxh', b, 'nguoi', u);
@@ -31,8 +31,8 @@
         for (const b of L) {
           const d = cho()[b]; if (!b.endsWith('-moi') && !b.endsWith('-t' + tuan())) { xong(b, d); continue; } // tuần đã qua
           const s = await F.D.getDoc(chieu(F, b, u)), cu = s.exists() ? s.data() : null, hon = d && (!cu || d.t > cu.t);
-          if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; const dat = luc => F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc });
-            if (hon) await dat(F.D.serverTimestamp()); else await dat(cu.luc).catch(() => dat(F.D.serverTimestamp())); /* chỉ đổi tên: giữ ngày lập thành tích, luật cũ trên máy chủ không cho thì đành ghi giờ mới */ bo(b); if (hon) moi++; }
+          if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; const gio = F.D.serverTimestamp(), dat = (luc, ct = x.ct) => F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc, ...(ct ? { ct } : {}) });
+            if (hon) await dat(gio).catch(e => { if (!x.ct || e.code !== 'permission-denied') throw e; return dat(gio, null); }); /* luật cũ trên máy chủ chưa nhận thống kê thì ghi phần còn lại */ else await dat(cu.luc).catch(() => dat(gio)); /* chỉ đổi tên: giữ ngày lập thành tích, luật cũ trên máy chủ không cho thì đành ghi giờ mới */ bo(b); if (hon) moi++; }
           xong(b, d);
         }
         return moi;
@@ -46,17 +46,19 @@
       cache[b] = { luc: Date.now(), u, r, toi }; cat(); return cache[b];
     }
     const ngay = l => { const d = l ? new Date(l) : null, h = x => String(x).padStart(2, '0'); return d ? `${h(d.getHours())}:${h(d.getMinutes())}, ${h(d.getDate())}/${h(d.getMonth() + 1)}/${d.getFullYear()}` : ''; }; // lúc thành tích được ghi lên bảng
-    const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small>${ngay(d.luc) ? `<small class="luc">Lúc ${ngay(d.luc)}</small>` : ''}</span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span></li>`;
+    const ctiet = d => Array.isArray(d.ct) && d.ct.length === 5 ? Sim.TEN_TK.map((t, i) => `<span><small>${t}</small><b>${Sim.soGon(so(d.ct[i]))}</b></span>`).join('') : '<small>Thành tích này chưa có thống kê, vì được ghi trước khi trò chơi biết đếm.</small>';
+    const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}" role="button" tabindex="0" aria-expanded="false"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small>${ngay(d.luc) ? `<small class="luc">Lúc ${ngay(d.luc)}</small>` : ''}</span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span><div class="xct" hidden>${ctiet(d)}</div></li>`;
     function mo(quay) { if (quay) ve = quay; suaTen = false; veBang(); }
     function veBang() {
       const L = ++lan, b = bang(kieu, ky), co = coTen(), nut = (a, k, v, t) => `<button class="opt" data-${a}="${k}" aria-pressed="${k === v}"><b>${t}</b></button>`;
       H.overlay(`<h2>Bảng xếp hạng trận 5</h2><div class="opts xh2">${nut('y', 'tuan', ky, 'Tuần này')}${nut('y', 'moi', ky, 'Mọi lúc')}</div><div class="opts xh3">${Object.entries(KIEU).map(([k, t]) => nut('k', k, kieu, t)).join('')}</div>
         <ol class="xh" id="xhL"><li class="tr">Đang tải...</li></ol><p class="got" id="xhT" role="status">${esc(loiGui)}</p>
         ${co && !suaTen ? `<p class="phu">Tên bạn dùng để lên bảng: <b>${esc(locTen(H.docTen()) || 'Người chơi')}</b> <button class="lk" id="xhS">Đổi tên</button></p>` : `<div class="xhf"><label>Tên hiện trên bảng <input id="xhN" maxlength="16" value="${esc(H.docTen())}" placeholder="Tối đa 16 chữ"></label><button class="go" id="xhG">${co ? 'Lưu tên' : 'Ghi tên lên bảng'}</button></div>${co ? '' : `<p class="phu">${TK.co ? '' : 'Bấm vào sẽ mở đăng nhập Google. '}Mọi người chỉ thấy tên bạn nhập, tướng, cấp và thành tích, không thấy email.</p>`}`}
-        <p class="phu">Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''} Thành tích của người khác cập nhật 10 phút một lần.</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
+        <p class="phu">Bấm vào một người để xem sát thương, quái hạ, nam châm và số lần nằm xuống. Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''} Thành tích của người khác cập nhật 10 phút một lần.</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
       const box = $('box'); box.querySelectorAll('[data-y]').forEach(x => x.onclick = () => { ky = x.dataset.y; veBang(); }); box.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { kieu = x.dataset.k; veBang(); });
       $('xhV').onclick = () => { lan++; loiGui = ''; ve(); }; if ($('xhS')) $('xhS').onclick = () => { suaTen = true; veBang(); $('xhN').focus(); }; if ($('xhG')) $('xhG').onclick = ghiTen;
-      const con = () => L === lan && $('xhL');
+      const con = () => L === lan && $('xhL'), bat = e => { const l = e.target.closest('li[role]'); if (!l) return; const d = l.querySelector('.xct'); d.hidden = !d.hidden; l.setAttribute('aria-expanded', !d.hidden); if (!d.hidden) l.scrollIntoView({ block: 'nearest' }); };
+      $('xhL').onclick = bat; $('xhL').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); bat(e); } };
       lay(b).then(({ r, toi }) => { if (con()) { $('xhL').innerHTML = (r.map((d, i) => hang(d, i + 1)).join('') || `<li class="tr">Chưa có ai. Trụ từ 1 phút trong trận 5 là lên được bảng.</li>`) + (toi ? `<li class="tr">Bạn đang ngoài ${TOP} người đầu:</li>` + hang(Object.assign({}, toi, { toi: true }), 0) : ''); if (co && !loiGui && !toi && !r.some(x => x.toi) && !cho()[b]) $('xhT').textContent = 'Bảng này chưa có thành tích của bạn. Đánh trận 5 từ 1 phút trở lên là tự ghi vào đây, các trận trước khi có bảng xếp hạng không tính.'; } }, e => { console.warn('Bảng xếp hạng', e); if (con()) $('xhL').innerHTML = '<li class="tr">Chưa tải được bảng. Kiểm tra mạng rồi mở lại.</li>'; });
       if (co && Object.keys(cho()).length) gui().then(n => { if (n > 0 && con()) veBang(); });
     }

@@ -18,11 +18,13 @@ service cloud.firestore {
       function toi() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
       function tuan() { return string(int((request.time.toMillis() - 320400000) / 604800000)); }
       function dungBang() { return bang.matches('^(don|donqn|nhom)-moi$') || (bang.matches('^(don|donqn|nhom)-t[0-9]+$') && bang.split('-')[1] == 't' + tuan()); }
+      function dem(x) { return x is int && x >= 0 && x <= 1000000000000000; }
       function hopLe() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
+        return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc', 'ct']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
           && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.t is int && d.t >= 60 && d.t <= 36000 && d.trum is int && d.trum >= 0 && d.trum <= 500
           && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool
+          && (!('ct' in d) || (d.ct is list && d.ct.size() == 5 && dem(d.ct[0]) && dem(d.ct[1]) && dem(d.ct[2]) && dem(d.ct[3]) && dem(d.ct[4]))) // thống kê: sát thương, lên trùm, quái hạ, nam châm, nằm xuống
           && (d.luc == request.time || (resource != null && d.luc == resource.data.luc && d.t == resource.data.t)); // chỉ đổi tên thì được giữ ngày lập thành tích
       }
       allow get: if true;
