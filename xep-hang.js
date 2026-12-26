@@ -32,7 +32,7 @@
           xong(b, d);
         }
         return moi;
-      })().catch(e => { console.warn('Bảng xếp hạng', e); loiGui = 'Chưa ghi được lên bảng. Thành tích được giữ trên máy này, lần sau sẽ tự gửi lại.'; return -1; }).finally(() => { dangGui = null; });
+      })().catch(e => { console.warn('Bảng xếp hạng', e); loiGui = 'Chưa ghi được lên bảng. Thành tích được giữ trên máy này, lần sau sẽ tự gửi lại.' + (e.code ? ' (' + e.code + ')' : ''); return -1; }).finally(() => { dangGui = null; });
     }
     function xong(b, d) { const o = nhoXH(); if (d && o.cho && o.cho[b] && o.cho[b].t === d.t) { delete o.cho[b]; ghiXH(o); } }
     async function lay(b) { // bảng vừa xem trong một phút thì không tải lại
@@ -47,12 +47,12 @@
       const L = ++lan, b = bang(kieu, ky), co = coTen(), nut = (a, k, v, t) => `<button class="opt" data-${a}="${k}" aria-pressed="${k === v}"><b>${t}</b></button>`;
       H.overlay(`<h2>Bảng xếp hạng trận 5</h2><div class="opts xh2">${nut('y', 'tuan', ky, 'Tuần này')}${nut('y', 'moi', ky, 'Mọi lúc')}</div><div class="opts xh3">${Object.entries(KIEU).map(([k, t]) => nut('k', k, kieu, t)).join('')}</div>
         <ol class="xh" id="xhL"><li class="tr">Đang tải...</li></ol><p class="got" id="xhT" role="status">${esc(loiGui)}</p>
-        ${co && !suaTen ? `<p class="phu">Tên của bạn trên bảng: <b>${esc(locTen(H.docTen()) || 'Người chơi')}</b> <button class="lk" id="xhS">Đổi tên</button></p>` : `<div class="xhf"><label>Tên hiện trên bảng <input id="xhN" maxlength="16" value="${esc(H.docTen())}" placeholder="Tối đa 16 chữ"></label><button class="go" id="xhG">${co ? 'Lưu tên' : 'Ghi tên lên bảng'}</button></div>${co ? '' : `<p class="phu">${TK.co ? '' : 'Bấm vào sẽ mở đăng nhập Google. '}Mọi người chỉ thấy tên bạn nhập, tướng, cấp và thành tích, không thấy email.</p>`}`}
+        ${co && !suaTen ? `<p class="phu">Tên bạn dùng để lên bảng: <b>${esc(locTen(H.docTen()) || 'Người chơi')}</b> <button class="lk" id="xhS">Đổi tên</button></p>` : `<div class="xhf"><label>Tên hiện trên bảng <input id="xhN" maxlength="16" value="${esc(H.docTen())}" placeholder="Tối đa 16 chữ"></label><button class="go" id="xhG">${co ? 'Lưu tên' : 'Ghi tên lên bảng'}</button></div>${co ? '' : `<p class="phu">${TK.co ? '' : 'Bấm vào sẽ mở đăng nhập Google. '}Mọi người chỉ thấy tên bạn nhập, tướng, cấp và thành tích, không thấy email.</p>`}`}
         <p class="phu">Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''}</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
       const box = $('box'); box.querySelectorAll('[data-y]').forEach(x => x.onclick = () => { ky = x.dataset.y; veBang(); }); box.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { kieu = x.dataset.k; veBang(); });
       $('xhV').onclick = () => { lan++; loiGui = ''; ve(); }; if ($('xhS')) $('xhS').onclick = () => { suaTen = true; veBang(); $('xhN').focus(); }; if ($('xhG')) $('xhG').onclick = ghiTen;
       const con = () => L === lan && $('xhL');
-      lay(b).then(({ r, toi }) => { if (con()) { $('xhL').innerHTML = (r.map((d, i) => hang(d, i + 1)).join('') || `<li class="tr">Chưa có ai. Trụ từ 1 phút trong trận 5 là lên được bảng.</li>`) + (toi ? `<li class="tr">Bạn đang ngoài ${TOP} người đầu:</li>` + hang(Object.assign({}, toi, { toi: true }), 0) : ''); } }, e => { console.warn('Bảng xếp hạng', e); if (con()) $('xhL').innerHTML = '<li class="tr">Chưa tải được bảng. Kiểm tra mạng rồi mở lại.</li>'; });
+      lay(b).then(({ r, toi }) => { if (con()) { $('xhL').innerHTML = (r.map((d, i) => hang(d, i + 1)).join('') || `<li class="tr">Chưa có ai. Trụ từ 1 phút trong trận 5 là lên được bảng.</li>`) + (toi ? `<li class="tr">Bạn đang ngoài ${TOP} người đầu:</li>` + hang(Object.assign({}, toi, { toi: true }), 0) : ''); if (co && !loiGui && !toi && !r.some(x => x.toi) && !cho()[b]) $('xhT').textContent = 'Bảng này chưa có thành tích của bạn. Đánh trận 5 từ 1 phút trở lên là tự ghi vào đây, các trận trước khi có bảng xếp hạng không tính.'; } }, e => { console.warn('Bảng xếp hạng', e); if (con()) $('xhL').innerHTML = '<li class="tr">Chưa tải được bảng. Kiểm tra mạng rồi mở lại.</li>'; });
       if (co && Object.keys(cho()).length) gui().then(n => { if (n > 0 && con()) veBang(); });
     }
     async function ghiTen() {
