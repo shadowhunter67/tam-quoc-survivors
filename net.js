@@ -66,7 +66,7 @@
     if (m.t === 'rooms') { if (Net.p2p) return; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
     else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
-    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S); }
+    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S, m.qn); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'dung') { if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }

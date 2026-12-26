@@ -28,8 +28,8 @@
   const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
   // Bất Diệt Kim Thân (trứng phục sinh, luật ở sim.js): đủ bốn báu vật +5, món nào cũng có dòng máu, giáp hoặc hồi máu. L là kết quả của doc()
   const boKim = L => L.length === 4 && L.every(([m, lv]) => m.bac === 'h' && lv === MAX && (m.b.hp || m.b.armor || m.b.regen));
-  const GIA = { t: [60, 120, 180, 240, 300], x: [150, 300, 450, 600, 750], h: [500, 1000, 1500, 2000, 2500] }, HUT = 3; // GIA: vàng để rèn lên bậc 1..5. HUT: hạ tướng đang truy nã tới lần thứ mấy thì chắc chắn rơi báu vật
-  root.TrangBi = { boKim, GIA, HUT,
+  const GIA = { t: [60, 120, 180, 240, 300], x: [150, 300, 450, 600, 750], h: [500, 1000, 1500, 2000, 2500] }, HUT = 3, MUA = 4000; // MUA: giá một báu vật ngẫu nhiên chưa có. GIA: vàng để rèn lên bậc 1..5. HUT: hạ tướng đang truy nã tới lần thứ mấy thì chắc chắn rơi báu vật
+  root.TrangBi = { boKim, GIA, HUT, MUA, thieu: kho => Object.keys(MON).filter(k => MON[k].bac === 'h' && !Object.hasOwn(kho, k)),
     roiSan(s, lord, diff, rnd) { // s: { san: [tướng truy nã], hut: { tướng: số lần hụt } }; hụt đủ lần thì lần này chắc chắn rơi báu vật, rơi rồi thì tướng đó xuống cuối hàng
       const ma = this.roi(lord, diff, rnd), i = s.san.indexOf(lord), n = s.hut[lord] | 0; if (i < 0) return ma; if (ma !== 'h:' + lord && n < HUT - 1) { s.hut[lord] = n + 1; return ma; }
       delete s.hut[lord]; s.san.push(s.san.splice(i, 1)[0]); return 'h:' + lord; },
