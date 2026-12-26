@@ -34,7 +34,7 @@
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
     lubo: { name: 'Lữ Bố', side: 'quan', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
     dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 40%, máu tối đa +20', charm: 0.4, hp: 20 },
-    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người giảm 9% rồi trừ thêm 3 sát thương', armor: 3 },
+    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người giảm 6% rồi trừ thêm 2 sát thương', armor: 2 },
     vienthieu: { name: 'Viên Thiệu', side: 'quan', buff: 'Loạn tiễn', desc: 'Cứ 3,5 giây bắn 8 mũi tên ra xung quanh', volley: 3.5 },
     truonggiac: { name: 'Trương Giác', side: 'quan', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,3 giây một tia sét tự giáng xuống quân địch', storm: 1.3 },
     hoada: { name: 'Hoa Đà', side: 'quan', buff: 'Thanh nang thư', desc: 'Gục lần đầu thì tự đứng dậy với nửa máu', revive: 1 },

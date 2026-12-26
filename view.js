@@ -61,7 +61,7 @@
   function mid(name, f, size, look, x, y, rot) { const c = sprite(name, f, size, look), u = 1 / (Z * dpr), w = c.width * u, h = c.height * u; if (!rot) return g.drawImage(c, x - w / 2, y - h / 2, w, h); g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(c, -w / 2, -h / 2, w, h); g.restore(); }
   const shadow = (x, y, r) => Canh.bong(g, x, y, r), TV = { put, sprite, get u() { return 1 / (Z * dpr); } }; // cho hieu-ung.js vẽ hổ, rồng...
   // ---- chữ số nổi: vẽ sẵn từng ký tự (viền đậm, tô chuyển màu) rồi dán, nhẹ hơn viết chữ mỗi khung ----
-  const CHU = '"Dela Gothic One","Segoe UI",sans-serif', KIEU = [['#ffffff', '#ffe0b0', 12.5], ['#fff7b8', '#ff9420', 19]];
+  const CHU = '"Dela Gothic One","Segoe UI",sans-serif', KIEU = [['#ffffff', '#ffe0b0', 12.5], ['#fff7b8', '#ff9420', 19], ['#ffffff', '#35e6c0', 25]];
   function kyTu(t, chi) {
     const [c1, c2, h] = KIEU[chi], px = Math.max(8, Math.round(h * Z * dpr)), k = 'chu' + chi + t + '|' + px; if (cache[k]) return cache[k];
     const c = document.createElement('canvas'), x = c.getContext('2d'), f = `400 ${px}px ${CHU}`, pad = Math.ceil(px * 0.3); x.font = f; const w = x.measureText(t).width; c.width = Math.ceil(w) + pad * 2; c.height = Math.ceil(px * 1.35) + pad * 2; const y = pad + px * 1.05;
@@ -124,7 +124,7 @@
     if (choi) Canh.troi(g, C, S.diff, nhe); // hạt bay trong gió
     for (const h of S.vung) if (!(h.cho > 0) && visV(h)) h.q ? Canh.roi(g, C, h, mid) : TrumVe.vien(g, h); // đá, tên từ trên trời rơi xuống
     for (const s of S.eshots) if (vis(s)) s.tr ? TrumVe.dan(g, C, s, S.lord) : Canh.ten(g, C, s); // tên địch vẽ sau hiệu ứng để không bao giờ bị che
-    for (const n of nums) { g.globalAlpha = Math.min(1, 2 - n.t / 0.25) * (n.crit ? 1 : 0.85) * (typeof n.v === 'number' ? Math.min(1, lop + 0.15) : 1); so(n.v, n.crit ? 1 : 0, n.x, n.y - 40 * Math.sqrt(n.t), (n.crit ? 0.74 : 0.85) * (n.crit && !calm ? 1 + 0.5 * Math.max(0, 1 - n.t / 0.1) : 1)); }
+    for (const n of nums) { g.globalAlpha = Math.min(1, 2 - n.t / (n.T || 0.5) * 2) * (n.crit ? 1 : 0.85) * (typeof n.v === 'number' ? Math.min(1, lop + 0.15) : 1); so(n.v, n.kieu || (n.crit ? 1 : 0), n.x, n.y - 40 * Math.sqrt(n.t), (n.to || (n.crit ? 0.74 : 0.85)) * (n.crit && !calm ? 1 + 0.5 * Math.max(0, 1 - n.t / 0.1) : 1)); }
     g.globalAlpha = 1;
     if (choi) for (const m of S.gems) if (m.box) { // rương ngoài màn hình: biểu tượng ở mép chỉ đường
       const dx = m.x - camX, dy = m.y - camY, k = Math.max(Math.abs(dx) / (W / 2 / Z - 34), Math.abs(dy) / (H / 2 / Z - 60)); if (k <= 1 || Math.hypot(dx, dy) > 2200) continue; const x = camX + dx / k, y = neBD(x, camY + dy / k), a = Math.atan2(dy, dx);
@@ -180,7 +180,9 @@
       case 'thoat': nums.push({ x: e.x, y: e.y, v: 'Thoát hiểm!', crit: true, t: 0 }); toe(e.x, e.y + 40, 16, { c: ['#9fe8c0', '#ffffff'], v: 300, g: 260, T: 0.5, s: 6 }); arp('th', [392, 587, 784]); break;
       case 'duyen': { const d = Sim.DUYEN[e.i]; if (!d) break; ring(e.x, e.y, e.r, d.mau); ring(e.x, e.y, e.r * 0.6, '#fff2cf'); toe(e.x, e.y - 10, 14, { c: [d.mau, '#fff2cf'], v: 340, g: 200, up: 60, T: 0.6, s: 6 }); nums.push({ x: e.x, y: e.y - 60, v: d.ten + '!', crit: true, t: 0 }); shake = Math.max(shake, 5); tone('dy', 0.1, 520, 1040, 0.3, 0.1, 'triangle'); break; }
       case 'duyenmo': { const d = Sim.DUYEN[e.i]; if (!d) break; const moi = !save.duyen.includes(d.k); if (moi) { save.duyen.push(d.k); store(); } banner((moi ? 'Kỳ duyên mới: ' : 'Kỳ duyên: ') + d.ten + '!', d.t[0]); arp('dm', [523, 659, 784, 1047, 1319]); break; }
-      case 'dodge': nums.push({ x: e.x, y: e.y, v: 'Né!', crit: true, t: 0 }); tone('dg', 0, 600, 1200, 0.1, 0.07, 'sine'); break;
+      case 'dodge': // né được: chữ xanh ngọc cho khác số sát thương; của mình thì to hơn, thêm vòng sáng quanh người và tiếng vút
+        if (other) { nums.push({ x: e.x, y: e.y, v: 'Né!', crit: true, kieu: 2, to: 0.6, t: 0 }); break; }
+        nums = nums.filter(n => !n.ne); nums.push({ x: e.x, y: e.y - 8, v: 'Né!', crit: true, kieu: 2, ne: 1, t: 0, T: 0.8 }); ring(e.x, e.y + 45, 62, '#35e6c0'); ring(e.x, e.y + 45, 40, '#ffffff'); toe(e.x, e.y + 45, 10, { c: ['#35e6c0', '#ffffff'], v: 260, T: 0.35, s: 5 }); tone('dg', 0, 500, 1500, 0.16, 0.16, 'sine'); break;
       case 'box': ring(e.x, e.y, 120, BOXC[e.b]); toe(e.x, e.y, 8 + e.b * 6, { c: [BOXC[e.b], '#ffffff'], v: 300, g: 380, up: 140, T: 0.7, s: 6 }); arp('bx', [523, 659, 784, 1047].slice(0, e.b + 1)); break;
       case 'boxhint': banner('Có rương báu ở gần, nhặt để lấy thẻ sớm!'); break;
       case 'gem': tone('gem', 0.03, 1100, 1500, 0.06, 0.04, 'sine'); break;
@@ -598,7 +600,7 @@
       if (S.net) { acc = 0; if (Net.on) { Net.step(dt, screen === 'play' ? x : 0, screen === 'play' ? y : 0); drain(); } }
       while (acc >= Sim.DT && screen === 'play') { acc -= Sim.DT; Sim.step(S, x, y); drain(); }
       for (const f of fx) { f.t += dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.g) f.vy += f.g * dt; } } for (const n of nums) n.t += dt;
-      fx = fx.filter(f => f.t < f.T); nums = nums.filter(n => n.t < 0.5); shake *= Math.pow(0.002, dt); if (shake < 0.3) shake = 0;
+      fx = fx.filter(f => f.t < f.T); nums = nums.filter(n => n.t < (n.T || 0.5)); shake *= Math.pow(0.002, dt); if (shake < 0.3) shake = 0;
     }
     if (live && !calm && (bui += dt) > 0.13) { bui = 0; for (const q of S.players) if (q.moving && !q.dead && !q.gone) { toe(q.x, q.y + 14, 1, { k: 'khoi', c: [Canh.bui(S.diff)], v: 16, up: 16, T: 0.5, s: 9 }); if (q.ngua) toe(q.x - (q.face || 1) * 26, q.y + 8, 2, { c: [Sim.NGUA[q.ngua].bui], v: 45, up: 25, T: 0.45, s: 4, d: 8 }); } } // bụi dưới chân
     if (live) dirty = true;
