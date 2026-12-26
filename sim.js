@@ -453,13 +453,28 @@
     p.choices = out; p.box = box || 0; S.events.push({ k: 'level', p: p.id });
   }
   function reroll(S, pid) { const p = S.players[pid || 0]; if (!dangDanh(S) || !p.choices.length || p.rerolls <= 0) return false; p.rerolls--; offer(S, p, p.box); return true; }
+  // Cấp dư của rương: thẻ đã chọn dùng không hết thì từng cấp chuyển sang món đang có (không mở món mới), ưu tiên tuyệt kỹ của mình, bổ trợ để ghép, rồi món gần đầy nhất. Mọi món đều đầy thì mỗi cấp hồi 30 máu.
+  function capDu(p, c) { // trả về { nang: [{ kind, k, from, lv }], hoi: số máu hồi }; view.js dùng chung để ghi sẵn trên thẻ
+    let n = p.box ? BOXES[p.box].add - (c.kind === 'w' || c.kind === 'p' ? c.lv - c.from : 1) : 0; const nang = [], L = []; if (n <= 0) return { nang, hoi: 0 };
+    const evo = k => !!(p.weapons[k] && p.weapons[k].evo) || (c.kind === 'evo' && c.k === k), W = Object.keys(p.weapons); if (c.kind === 'w' && !p.weapons[c.k]) W.push(c.k);
+    for (const k of W) if (!evo(k)) L.push({ kind: 'w', k, from: c.kind === 'w' && c.k === k ? c.lv : p.weapons[k].lv, max: WEAPONS[k].max, uu: k === rieng(p) ? 0 : 2 });
+    const P = Object.keys(p.passives); if (c.kind === 'p' && !p.passives[c.k]) P.push(c.k);
+    for (const k of P) if (!W.some(w => evo(w) && EVOS[w].need === k)) L.push({ kind: 'p', k, from: c.kind === 'p' && c.k === k ? c.lv : p.passives[k], max: PASSIVES[k].max, uu: W.some(w => EVOS[w].need === k) ? 1 : 2 });
+    for (const m of L) m.lv = m.from;
+    for (; n > 0; n--) { const m = L.filter(o => o.lv < o.max).sort((x, y) => x.uu - y.uu || (x.max - x.lv) - (y.max - y.lv))[0]; if (!m) break; m.lv++; if (!nang.includes(m)) nang.push(m); }
+    return { nang, hoi: n * 30 };
+  }
+  function nangBT(p, k, lv) { const n = lv - pas(p, k); p.passives[k] = lv; if (k === 'mau') { p.maxHp += 20 * n; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 20 * n); } }
   function choose(S, i, pid, a) { // a: chỉ số muốn cộng điểm (mã trong CHISO), bỏ trống thì theo goiY
     const p = S.players[pid || 0], c = p.choices[i]; if (!dangDanh(S) || !c) return false; if (!p.box) congDiem(p, a);
+    const du = capDu(p, c); // tính trước khi áp thẻ, đúng như đã ghi trên thẻ
     if (c.kind === 'w') { if (p.weapons[c.k]) p.weapons[c.k].lv = c.lv; else p.weapons[c.k] = { lv: c.lv, cd: 0.3 }; }
     else if (c.kind === 'evo') { const w = p.weapons[c.k]; w.evo = true; w.lv = WEAPONS[c.k].max; w.cd = 0.3; S.events.push({ k: 'evolve', p: p.id, w: c.k }); }
     else if (c.kind === 'tt') { const w = p.weapons[c.k]; w.tt = true; w.cd = 0.3; S.events.push({ k: 'toithuong', p: p.id, w: c.k }); }
-    else if (c.kind === 'p') { const n = c.lv - pas(p, c.k); p.passives[c.k] = c.lv; if (c.k === 'mau') { p.maxHp += 20 * n; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 20 * n); } }
+    else if (c.kind === 'p') nangBT(p, c.k, c.lv);
     else if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 30);
+    for (const m of du.nang) if (m.kind === 'w') p.weapons[m.k].lv = m.lv; else nangBT(p, m.k, m.lv);
+    if (du.hoi && !p.dead) p.hp = Math.min(p.maxHp, p.hp + du.hoi);
     p.choices = []; p.inv = Math.max(p.inv, S.players.length > 1 ? 1.2 : 0.6); while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); resume(S); return true;
   }
   // Bất Diệt Kim Thân: dồn hết vào phòng thủ thì không chết nữa. Từ lúc đó người ấy không nhận thêm vàng, trang bị (gain ở đây, view.js lo phần chơi nhóm)
@@ -526,5 +541,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, capDu, merged, isChar, create, step, choose, reroll, leave, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
