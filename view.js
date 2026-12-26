@@ -236,7 +236,7 @@
     const m = SP[k], [x, y] = ANH.mat[k], q = size / 62; return `<span class="mat" style="width:${size}px;height:${size}px"><i style="left:${size / 2 - (x - 3) * q}px;top:${size / 2 - (y - 2) * q}px;width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + m.w) * q}px ${-m.y * q}px"></i></span>`;
   }
   function overlay(html) { // trang chính, phòng chờ, cửa hàng có tranh nền kín; lúc đánh thì phủ mờ để còn thấy trận
-    hienTT(null); const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
+    hienTT(null); const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' || screen === 'tk' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
   // ---- khung thông tin: rê chuột (hoặc chạm, trừ trên thẻ vì chạm thẻ là chọn) vào hình có data-tt = mã kỹ năng/bổ trợ, thêm * là bản tiến hóa ----
   const tt = $('tt'); let ttEl = null;
   function thongTin(m) {
@@ -263,6 +263,14 @@
   function closeOv() { hienTT(null); $('ov').className = ''; kin = false; dirty = true; }
   // ---- kho lưu giữa các ván ----
   const SKEY = MAY ? 'tst-may' : 'tst-save', BEST = MAY ? 'tst-may-best' : 'tst-best'; // máy chơi thì dùng kho riêng, không đụng vàng của người
+  // tài khoản Google: giữ bản lưu trên mạng (tai-khoan.js). Mở từ file hoặc máy tự chơi thì không có
+  const kyLuc = () => { try { return +localStorage.getItem(BEST) || 0; } catch (e) { return 0; } };
+  const TK = !MAY && window.TaiKhoan && /^https?:$/.test(location.protocol) ? window.TaiKhoan({
+    doc: () => JSON.stringify({ s: save, b: kyLuc() }), ranh: () => ['menu', 'shop', 'tk'].includes(screen), ve: () => showMenu(), overlay: h => { screen = 'tk'; overlay(h); },
+    nhan: v => { const r = JSON.parse(v); localStorage.setItem(SKEY, JSON.stringify(r.s || {})); localStorage.setItem(BEST, Math.max(0, Math.floor(+r.b) || 0)); dongBoVe(); },
+    tom: v => { let r = {}; try { r = JSON.parse(v); } catch (e) { r = {}; } const s = r.s || {}, n = x => Math.max(0, Math.floor(+x) || 0), bv = Object.keys(TB.locKho(s.kho)).filter(k => TB.MON[k].bac === 'h').length, sh = Object.keys(Sim.SHOP).reduce((a, k) => a + n(s.up && s.up[k]), 0), th = [0, 1, 2, 3].filter(i => n(s.beat) >> i & 1).length; return `<span>${money(n(s.gold))}</span><span>Báu vật hoàng kim: ${bv}/36</span><span>Cửa hàng: ${sh} bậc đã mua</span><span>Đã thắng ${th}/4 trận đầu</span><span>Kỷ lục trận 5: ${n(s.xa) ? fmt(n(s.xa)) : 'chưa có'}</span>`; },
+    nut: () => { for (const b of [$('tkn'), $('tkm')]) if (b) { b.classList.toggle('co', TK.co); const t = TK.co ? 'Tài khoản: đang lưu lên mạng' : 'Giữ dữ liệu bằng Google'; b.title = t; b.setAttribute('aria-label', t); } },
+  }) : null;
   let banLuu = null; const thoLuu = () => { try { return localStorage.getItem(SKEY); } catch (e) { return null; } }; // banLuu: bản lưu mà tab này đọc hoặc ghi gần nhất
   const docLuu = () => { // đọc và lọc lại, phòng dữ liệu hỏng
     let r = {}; try { r = JSON.parse(banLuu = thoLuu()) || {}; } catch (e) { r = {}; }
@@ -274,7 +282,7 @@
     for (const k of ['khoiphao', 'khoima']) if (r.up && r.up[k]) s.gold += 150; // món của bản cờ tướng cũ không còn: trả lại vàng
     return s;
   }, save = docLuu();
-  function store() { try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
+  function store() { try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; if (TK) TK.doi(); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
   // Mở game ở hai tab: tab kia vừa lưu thì tab này lấy bản mới, không thì lần lưu sau sẽ ghi đè mất đồ và vàng vừa nhận
   function dongBo() { const x = thoLuu(); if (x === null || x === banLuu) return false; Object.assign(save, docLuu()); return true; }
   function dongBoVe() { if (!dongBo()) return; if (screen === 'menu') showMenu(); else if (screen === 'shop') { const y = $('ov').scrollTop; veKho(); $('ov').scrollTop = y; } }
@@ -314,15 +322,19 @@
   }
   const canh = i => `--a:url(anh/tran-${i + 1}.webp${Canh.V})`;
   function doi() { $('doi').innerHTML = `<span>${ten(save.char)}</span><small>${Sim.DIFFS[save.diff].name}<br>${KHO[save.diff]}</small><span>${ten(Sim.DIFFS[save.diff].lord)}</span>`; Canh.anh('dat-' + (save.diff + 1) + '.webp'); Canh.anh('vat.png'); if (save.diff) Canh.anh('quan.png'); } // tải sẵn cảnh của trận đang chọn
+  // nhắc một lần cho người đã có vàng hoặc đồ mà chưa đăng nhập; bấm tắt hoặc đã từng đăng nhập thì thôi hẳn
+  const thoiNhac = () => { try { localStorage.setItem('tst-nhac', 1); } catch (e) { /* trình duyệt chặn lưu */ } };
+  function nhacTK() { let r; try { r = localStorage.getItem('tst-nhac'); } catch (e) { r = 1; } if (!TK || r) return ''; if (TK.co) { thoiNhac(); return ''; } return TK.coDo ? '<div class="nhac"><button id="nhacVao">Đăng nhập để không mất dữ liệu</button><button id="nhacTat" aria-label="Tắt lời nhắc" title="Không nhắc nữa">×</button></div>' : ''; }
   function showMenu() {
     screen = 'menu';
-    overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>
+    overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>${nhacTK()}
       <div class="hai"><div class="khung san"><canvas id="duel" width="600" height="380"></canvas><div class="doi" id="doi"></div></div><div class="khung" id="pk">${picker()}</div></div>
       <div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" style="${canh(i)}">${heTag(i)}<b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : ''}</small>${save.beat >> i & 1 && !(VH(i) && save.xa) ? '<span class="an">Đã thắng</span>' : ''}</button>`).join('')}</div>
-      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="ghep">Bảng ghép</button><button class="alt" id="amm">${$('am').innerHTML}</button></div>
+      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="ghep">Bảng ghép</button>${TK ? `<button class="alt" id="tkm">${$('tkn').innerHTML}</button>` : ''}<button class="alt" id="amm">${$('am').innerHTML}</button></div>
       <p class="chi"><a href="wiki.html" target="_blank" rel="noopener" id="wiki">Wiki tuyệt kỹ: số liệu và sân tập của 36 tướng</a></p>
       <p class="chi">Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, nhặt nam châm để hút hết đồ trên bản đồ, trụ đến phút thứ 4 rồi hạ chủ tướng địch. Trùm ngã thì rơi trang bị, hạ đúng tướng nào mới có báu vật của tướng đó. Phe khắc hành của trận thì đánh mạnh hơn. Trận 5 đánh mãi không dừng. Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); doi(); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu); $('tbi').onclick = () => showTB(); $('wiki').onclick = () => { $('wiki').href = 'wiki.html#' + save.char; }; // mở đúng tướng đang chọn
     if (Net.can) $('party').onclick = openNet;
+    $('ov').classList.toggle('cotk', !!TK); if (TK) { $('tkm').onclick = $('tkn').onclick = TK.mo; if ($('nhacVao')) { $('nhacVao').onclick = TK.mo; $('nhacTat').onclick = () => { thoiNhac(); $('box').querySelector('.nhac').remove(); }; } TK.vaoTrang(); if (screen !== 'menu') return; }
     dirty = true; $('go').onclick = start; $('amm').onclick = mute; hienTieng(); $('shop').onclick = showShop; $('go').focus({ preventScroll: true });
     const sel = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { f(b); store(); $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
     sel('diffs', b => { save.diff = +b.dataset.i; doi(); }); bindPicker($('pk'), doi);
