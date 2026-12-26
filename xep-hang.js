@@ -10,7 +10,10 @@
   // H = { TK, overlay(html), dong(d): ô tướng, fmt(giây), ten(mã tướng), docTen(), ghiTen(tên) }
   window.XepHang = H => {
     const TK = H.TK, $ = i => document.getElementById(i), nhoXH = () => { try { return JSON.parse(localStorage.getItem(KHOA)) || {}; } catch (e) { return {}; } }, ghiXH = o => { try { localStorage.setItem(KHOA, JSON.stringify(o)); } catch (e) { /* trình duyệt chặn lưu */ } };
-    const cache = {}; let kieu = 'don', ky = 'tuan', ve = null, dangGui = null, lanGui = -1e9, loiGui = '', suaTen = false, lan = 0;
+    // nhớ bảng đã tải 10 phút, kể cả khi tải lại trang, để đỡ tốn lượt đọc miễn phí. Chính mình vừa ghi thành tích hay đổi tên thì tải lại ngay
+    const NHO = 'tst-xh-nho', HAN = 600000, cache = (() => { try { return JSON.parse(localStorage.getItem(NHO)) || {}; } catch (e) { return {}; } })(), con = c => !!c && Date.now() >= c.luc && Date.now() - c.luc < HAN;
+    const cat = () => { for (const k in cache) if (!con(cache[k])) delete cache[k]; try { localStorage.setItem(NHO, JSON.stringify(cache)); } catch (e) { /* trình duyệt chặn lưu: chỉ nhớ tới khi đóng trang */ } }, bo = b => { delete cache[b]; cat(); };
+    let kieu = 'don', ky = 'tuan', ve = null, dangGui = null, lanGui = -1e9, loiGui = '', suaTen = false, lan = 0;
     const bang = (k, y) => k + '-' + (y === 'moi' ? 'moi' : 't' + tuan()), coTen = () => !!nhoXH().bat && TK.co;
     const cho = () => nhoXH().cho || {};
     function nop(kq) { // hết một trận 5: giữ thành tích tốt nhất chưa gửi của từng bảng, gửi được thì gửi luôn
@@ -29,20 +32,20 @@
           const d = cho()[b]; if (!b.endsWith('-moi') && !b.endsWith('-t' + tuan())) { xong(b, d); continue; } // tuần đã qua
           const s = await F.D.getDoc(chieu(F, b, u)), cu = s.exists() ? s.data() : null, hon = d && (!cu || d.t > cu.t);
           if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; const dat = luc => F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc });
-            if (hon) await dat(F.D.serverTimestamp()); else await dat(cu.luc).catch(() => dat(F.D.serverTimestamp())); /* chỉ đổi tên: giữ ngày lập thành tích, luật cũ trên máy chủ không cho thì đành ghi giờ mới */ delete cache[b]; if (hon) moi++; }
+            if (hon) await dat(F.D.serverTimestamp()); else await dat(cu.luc).catch(() => dat(F.D.serverTimestamp())); /* chỉ đổi tên: giữ ngày lập thành tích, luật cũ trên máy chủ không cho thì đành ghi giờ mới */ bo(b); if (hon) moi++; }
           xong(b, d);
         }
         return moi;
       })().catch(e => { console.warn('Bảng xếp hạng', e); loiGui = 'Chưa ghi được lên bảng. Thành tích được giữ trên máy này, lần sau sẽ tự gửi lại.' + (e.code ? ' (' + e.code + ')' : ''); return -1; }).finally(() => { dangGui = null; });
     }
     function xong(b, d) { const o = nhoXH(); if (d && o.cho && o.cho[b] && o.cho[b].t === d.t) { delete o.cho[b]; ghiXH(o); } }
-    async function lay(b) { // bảng vừa xem trong một phút thì không tải lại
-      const c = cache[b]; if (c && performance.now() - c.luc < 60000) return c; const F = await TK.tai(), D = F.D, u = F.auth.currentUser && F.auth.currentUser.uid;
-      const q = await D.getDocs(D.query(D.collection(F.db, 'bxh', b, 'nguoi'), D.orderBy('t', 'desc'), D.limit(TOP))), r = q.docs.map(x => Object.assign({}, x.data(), { toi: x.id === u }));
-      let toi = null; if (u && r.length >= TOP && !r.some(x => x.toi)) { const s = await D.getDoc(chieu(F, b, u)); if (s.exists()) toi = s.data(); }
-      return cache[b] = { luc: performance.now(), r, toi };
+    async function lay(b) { // bảng xem trong 10 phút gần đây, cùng tài khoản, thì không tải lại
+      const F = await TK.tai(), D = F.D, u = F.auth.currentUser && F.auth.currentUser.uid || '', c = cache[b]; if (con(c) && c.u === u) return c;
+      const q = await D.getDocs(D.query(D.collection(F.db, 'bxh', b, 'nguoi'), D.orderBy('t', 'desc'), D.limit(TOP))), gon = d => Object.assign({}, d, { luc: d.luc && d.luc.toMillis ? d.luc.toMillis() : 0 }), r = q.docs.map(x => Object.assign(gon(x.data()), { toi: x.id === u }));
+      let toi = null; if (u && r.length >= TOP && !r.some(x => x.toi)) { const s = await D.getDoc(chieu(F, b, u)); if (s.exists()) toi = gon(s.data()); }
+      cache[b] = { luc: Date.now(), u, r, toi }; cat(); return cache[b];
     }
-    const ngay = l => { const d = l && l.toDate ? l.toDate() : null, h = x => String(x).padStart(2, '0'); return d ? `${h(d.getHours())}:${h(d.getMinutes())}, ${h(d.getDate())}/${h(d.getMonth() + 1)}/${d.getFullYear()}` : ''; }; // lúc thành tích được ghi lên bảng
+    const ngay = l => { const d = l ? new Date(l) : null, h = x => String(x).padStart(2, '0'); return d ? `${h(d.getHours())}:${h(d.getMinutes())}, ${h(d.getDate())}/${h(d.getMonth() + 1)}/${d.getFullYear()}` : ''; }; // lúc thành tích được ghi lên bảng
     const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small>${ngay(d.luc) ? `<small class="luc">Lúc ${ngay(d.luc)}</small>` : ''}</span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span></li>`;
     function mo(quay) { if (quay) ve = quay; suaTen = false; veBang(); }
     function veBang() {
@@ -50,7 +53,7 @@
       H.overlay(`<h2>Bảng xếp hạng trận 5</h2><div class="opts xh2">${nut('y', 'tuan', ky, 'Tuần này')}${nut('y', 'moi', ky, 'Mọi lúc')}</div><div class="opts xh3">${Object.entries(KIEU).map(([k, t]) => nut('k', k, kieu, t)).join('')}</div>
         <ol class="xh" id="xhL"><li class="tr">Đang tải...</li></ol><p class="got" id="xhT" role="status">${esc(loiGui)}</p>
         ${co && !suaTen ? `<p class="phu">Tên bạn dùng để lên bảng: <b>${esc(locTen(H.docTen()) || 'Người chơi')}</b> <button class="lk" id="xhS">Đổi tên</button></p>` : `<div class="xhf"><label>Tên hiện trên bảng <input id="xhN" maxlength="16" value="${esc(H.docTen())}" placeholder="Tối đa 16 chữ"></label><button class="go" id="xhG">${co ? 'Lưu tên' : 'Ghi tên lên bảng'}</button></div>${co ? '' : `<p class="phu">${TK.co ? '' : 'Bấm vào sẽ mở đăng nhập Google. '}Mọi người chỉ thấy tên bạn nhập, tướng, cấp và thành tích, không thấy email.</p>`}`}
-        <p class="phu">Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''}</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
+        <p class="phu">Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''} Thành tích của người khác cập nhật 10 phút một lần.</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
       const box = $('box'); box.querySelectorAll('[data-y]').forEach(x => x.onclick = () => { ky = x.dataset.y; veBang(); }); box.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { kieu = x.dataset.k; veBang(); });
       $('xhV').onclick = () => { lan++; loiGui = ''; ve(); }; if ($('xhS')) $('xhS').onclick = () => { suaTen = true; veBang(); $('xhN').focus(); }; if ($('xhG')) $('xhG').onclick = ghiTen;
       const con = () => L === lan && $('xhL');
@@ -61,7 +64,7 @@
       const t = locTen($('xhN').value), bao = m => { if ($('xhT')) $('xhT').textContent = m; }, L = lan; if (!t) { bao('Hãy nhập tên trước.'); $('xhN').focus(); return; }
       H.ghiTen(t); $('xhG').disabled = true;
       if (!TK.co) { const l = await TK.vao(); if (!TK.co) { if (L === lan && $('xhG')) { $('xhG').disabled = false; bao(l || 'Chưa đăng nhập nên chưa ghi tên được.'); } return; } }
-      const o = nhoXH(); o.bat = 1; ghiXH(o); bao('Đang ghi...'); await gui(true, true); for (const k in cache) delete cache[k]; if (L === lan) { suaTen = false; veBang(); }
+      const o = nhoXH(); o.bat = 1; ghiXH(o); bao('Đang ghi...'); await gui(true, true); for (const k in cache) delete cache[k]; cat(); if (L === lan) { suaTen = false; veBang(); }
     }
     return { mo, nop, gui: () => gui(), coTen, tuan };
   };
