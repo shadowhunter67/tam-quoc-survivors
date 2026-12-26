@@ -153,7 +153,7 @@
   let dauT = 0; const BOXC = ['', '#d08a4e', '#dfe8ee', '#ffd23f'], NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
   const ring = (x, y, r, c, trum) => fx.push({ k: 'ring', x, y, r, c, trum, t: 0, T: trum ? 0.5 : 0.35 });
   function drain() {
-    for (const e of S.events) { const other = e.p !== undefined && e.p !== S.p.id; if (other && !['down', 'revive', 'coin', 'thoat', 'nam'].includes(e.k)) continue; // tiếng và rung chỉ cho việc của mình
+    for (const e of S.events) { const other = e.p !== undefined && e.p !== S.p.id; if (other && !['down', 'revive', 'coin', 'thoat', 'nam', 'heal'].includes(e.k)) continue; // tiếng và rung chỉ cho việc của mình
     switch (e.k) {
       case 'hit': if (nums.length < (e.crit ? 22 : 10)) nums.push({ x: e.x + Math.random() * 14 - 7, y: e.y, v: e.v, crit: e.crit, t: 0 }); if (e.crit && fx.length < 260) fx.push({ k: 'chop', x: e.x, y: e.y + 12, r: 26, c: '#ffe9a0', t: 0, T: 0.18 }); tone('hit', 0.04, 420, 180, 0.06, 0.05); break;
       case 'die': tone('die', 0.05, 900, 300, 0.07, 0.06, 'square'); fx.push({ k: 'ghost', type: e.type, x: e.x, y: e.y + 12, face: S.p.x > e.x ? 1 : -1, t: 0, T: 0.34 }); toe(e.x, e.y, 5, { c: ['#f3e7c9', '#b89a62'], v: 190, g: 420, up: 60, T: 0.4 }); break;
@@ -178,7 +178,7 @@
       case 'kim': banner(other ? Net.names[e.p] + ' luyện thành Bất Diệt Kim Thân!' : 'Bất Diệt Kim Thân! Không gì hạ được bạn nữa'); if (!other) { S.kimVang = Math.floor(S.gold); if (!save.kim) { save.kim = 1; store(); } banner('Từ giờ không nhận thêm vàng và trang bị'); } ring(e.x, e.y, 110, '#ffd257', 1); toe(e.x, e.y, 24, { c: ['#ffd257', '#fff3b0', '#ffffff'], v: 340, up: 80, g: 200, T: 0.9, s: 7 }); arp('km', [392, 523, 659, 784, 1047, 1319]); break;
       case 'revive': banner((other ? Net.names[e.p] : 'Bạn') + ' đã đứng dậy!'); ring(e.x, e.y, 90, '#8df0b4'); arp('rv', [523, 784]); break;
       case 'coin': nums.push({ x: e.x, y: e.y, v: '+' + e.v + ' vàng', crit: true, t: 0 }); tone('coin', 0.03, 1300, 1900, 0.12, 0.07, 'square'); break;
-      case 'heal': tone('heal', 0, 500, 1000, 0.25, 0.12, 'sine'); break;
+      case 'heal': if (S.players.length > 1) ring(e.x, e.y, 46, '#8df0b4'); if (!other) tone('heal', 0, 500, 1000, 0.25, 0.12, 'sine'); break;
       case 'ouch': shake = 12; if (!calm) { $('dau').style.opacity = 0.5; clearTimeout(dauT); dauT = setTimeout(() => { last_.dau = -1; dirty = true; }, 140); } tone('ouch', 0, 210, 60, 0.22, 0.22, 'sawtooth'); break;
       case 'volley': tone('vol', 0, 700, 200, 0.3, 0.1, 'square'); break;
       case 'wave': banner('Quân địch bao vây!'); arp('w', [220, 220, 330]); break;
@@ -381,7 +381,7 @@
       ? `<div class="mem">${R.members.map((_, i) => `<div class="who" style="border-color:${TEAM[i]}"><i style="background:${TEAM[i]}"></i>${Sim.isChar(R.chars[i]) ? mat(R.chars[i], 44) : ''}<span>${esc(R.members[i])}${i === R.you ? ' (bạn)' : ''}<br><small>${Sim.isChar(R.chars[i]) ? Sim.CHARS[R.chars[i]].name : ''}${i === 0 ? ' · Chủ phòng' : ''}</small></span></div>`).join('')}${R.members.length < MAX_P ? `<div class="who empty">Còn ${MAX_P - R.members.length} chỗ trống</div>` : ''}</div>
         <div class="lab">Tướng của bạn</div><div id="pk">${picker()}</div>
         <div class="lab">Trận đánh</div><div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === R.diff}" style="${canh(i)}" ${!boss ? 'disabled' : ''}>${heTag(i)}<b>${i + 1}. ${d.name}</b><small>${KHO[i]}</small></button>`).join('')}</div>
-        ${R.diff === 4 && Sim.locSan(R.san).length ? `<p class="got">Chủ phòng truy nã ${Sim.locSan(R.san).map(ten).join(', ')}: ra lần lượt từ trùm thứ hai.</p>` : ''}${duyenPhong(R.chars)}${save.qn.length ? `<p class="got">Quân nhu của bạn cho trận này: ${save.qn.map(k => Sim.QN[k].name).join(', ')}</p>` : ''}<p style="margin-top:14px">Kinh nghiệm và vàng chia chung. Ai ngã, đồng đội đứng cạnh 3 giây là cứu được.</p>
+        ${R.diff === 4 && Sim.locSan(R.san).length ? `<p class="got">Chủ phòng truy nã ${Sim.locSan(R.san).map(ten).join(', ')}: ra lần lượt từ trùm thứ hai.</p>` : ''}${duyenPhong(R.chars)}${save.qn.length ? `<p class="got">Quân nhu của bạn cho trận này: ${save.qn.map(k => Sim.QN[k].name).join(', ')}</p>` : ''}<p style="margin-top:14px">Kinh nghiệm và vàng chia chung, bình máu hồi cho cả đội. Ai ngã, đồng đội đứng cạnh 3 giây là cứu được.</p>
         <div class="row stick">${boss ? '<button class="go" id="go">Bắt đầu</button>' : '<b>Chờ chủ phòng bắt đầu...</b>'}<button class="alt" id="out">Rời phòng</button></div>`
       : `<p><label>Tên của bạn <input id="nm" maxlength="16" value="${esc(myName())}" placeholder="Người chơi"></label></p>
         <div class="rooms">${Net.rooms.map(r => `<button class="alt" data-id="${Number(r.id)}" ${r.playing || r.n >= MAX_P ? 'disabled' : ''}>Phòng của ${esc(r.name)} · ${Number(r.n)}/${MAX_P} · ${(Sim.DIFFS[r.diff] || Sim.DIFFS[0]).name}${r.playing ? ' · đang đánh' : ''}</button>`).join('') || '<p>Chưa có phòng nào. Hãy tạo phòng rồi gọi bạn bè vào.</p>'}</div>

@@ -106,6 +106,9 @@ else if (kind === 'luat') {
     for (const [tb, f] of [[du.slice(1)], [['h:lubo+5', ...du.filter(x => !x.includes('hahaudon'))]], [du.map(x => x.replace('+5', '+4'))], [du, p => { p.tn.sinh = 145; }], [du, p => { p.passives.giap = 4; }]]) assert(thu(tb, f)[0] === 0, 'thiếu điều kiện mà vẫn thành Kim Thân');
     for (const o of Object.keys(TrangBi.O)) assert(Object.values(TrangBi.MON).some(m => m.o === o && m.bac === 'h' && (m.b.hp || m.b.armor || m.b.regen)), 'ô ' + o + ' không có báu vật hộ thân');
   }
+  { // bình máu hồi cả đội, trừ người đã ngã
+    const S = Sim.create(4, { players: ['quanvu', 'duongho', 'luubi', 'truongphi'].map(char => ({ char })) }), P = S.players; P.forEach((q, i) => { q.x = i * 900; q.y = 0; q.hp = 10; }); P[2].dead = true; P[2].hp = 0; P[3].hp = P[3].maxHp - 5; S.gems.push({ id: 1, x: 0, y: 0, v: 0, pull: 0, heal: 20 }); P[0].next = 1e9; for (const q of P) q.B.regen = 0; Sim.step(S);
+    assert(Math.round(P[0].hp) === 30 && Math.round(P[1].hp) === 40 && P[2].hp === 0 && P[3].hp === P[3].maxHp, 'bình máu phải hồi cả đội: ' + P.map(q => q.hp)); }
   { // quân nhu và mua báu vật
     const S = Sim.create(2, { char: 'quanvu', qn: ['ruong', 'doi', 'song', 'bậy'] }), T = Sim.create(2, { char: 'quanvu' }); assert(S.p.rerolls === T.p.rerolls + 2 && S.p.B.song === 1 && !T.p.B.song && Sim.CHARS.quanvu.song === undefined, 'quân nhu cộng sai');
     for (let i = 0; i < 90 && S.mode === 'play'; i++) { S.p.next = 1e9; Sim.step(S, 0, 0); } assert(S.mode === 'levelup' && S.p.box === 2 && !S.p.tiep, 'rương tiếp tế phải mở'); Sim.choose(S, 0); S.p.hp = 1; S.p.inv = 0; const e = Sim.spawn(S, 'tot', S.p.x, S.p.y); e.dmg = 99; for (let i = 0; i < 60 && !S.p.revived; i++) { S.p.next = 1e9; Sim.step(S, 0, 0); } assert(S.p.revived === 1 && !S.p.dead, 'thuốc hồi sinh');

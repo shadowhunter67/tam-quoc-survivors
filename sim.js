@@ -235,10 +235,11 @@
     if (S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
     if (S.t >= S.ruongAt && S.rnd() < d.box * p.loot * (1 + 0.2 * pas(p, 'vanmay')) / S.crowd) { S.ruongAt = S.t + RUONG_GAP; dropBox(S, p, e.x, e.y); }
     if (S.rnd() < 0.015) drop(S, { x: e.x - 12, y: e.y + 4, v: 0, nam: 1 }); // nam châm: tỉ lệ bằng nửa bình máu
-    if (S.rnd() < 0.03 * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
+    if (S.rnd() < 0.03 / (1 + 0.35 * (S.players.length - 1)) * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
     else if (S.gems.length < 350) drop(S, { x: e.x, y: e.y, v: d.xp });
     else { const m = pickOne(S, S.gems); if (m.v > 0 && !m.ve) m.v += d.xp; else S.p.xp += d.xp; } // không gộp vào bình máu/đồng vàng/rương, vì sẽ mất kinh nghiệm
   }
+  function hoiDoi(S, v) { for (const q of S.players) if (!q.dead && !q.gone) { q.hp = Math.min(q.maxHp, q.hp + v * (1 + (q.B.kind || 0))); S.events.push({ k: 'heal', p: q.id, x: q.x, y: q.y }); } } // một người nhặt bình máu, cả đội còn đứng cùng hồi, đứng xa cũng được
   function hutHet(S, p) { for (const g of S.gems) if (!g.nam && !g.done) { g.ve = p; g.pull = Math.max(g.pull, 420); } S.events.push({ k: 'nam', p: p.id, x: p.x, y: p.y }); } // nhặt nam châm: mọi thứ trên bản đồ bay về người nhặt, trừ các nam châm khác để dành
   function dropBox(S, p, x, y) { const l = 0.03 * pas(p, 'vanmay'), r = S.rnd(); drop(S, { x: x + 14, y, v: 0, box: r < 0.1 + l ? 3 : r < 0.38 + l * 2 ? 2 : 1 }); } // đồng ~62%, bạc ~28%, vàng ~10%
   function openBox(S, p, g) { let b = g.box; if (b < 3 && p.B.upbox && S.rnd() < p.B.upbox) b++; S.boxes.push(b); S.opened[b]++; S.events.push({ k: 'box', x: p.x, y: p.y, b, o: p.id }); }
@@ -540,7 +541,7 @@
       if (d >= 18) continue; g.done = true;
       if (g.nam) hutHet(S, p); else if (g.box) openBox(S, p, g);
       else if (g.coin) { const v = gain(S, g.coin, p); S.events.push({ k: 'coin', p: p.id, x: p.x, y: p.y - 50, v }); }
-      else { if (g.heal) p.hp = Math.min(p.maxHp, p.hp + g.heal * (1 + (p.B.kind || 0))); else S.p.xp += g.v * (1 + (p.B.wise || 0)); if (g.heal) S.events.push({ k: 'heal', p: p.id }); else if (!(p.tGem > S.t)) { p.tGem = S.t + 0.04; S.events.push({ k: 'gem', p: p.id }); } } // hút cả trăm viên một lúc thì cũng chỉ kêu vài tiếng
+      else { if (g.heal) hoiDoi(S, g.heal); else S.p.xp += g.v * (1 + (p.B.wise || 0)); if (!g.heal && !(p.tGem > S.t)) { p.tGem = S.t + 0.04; S.events.push({ k: 'gem', p: p.id }); } } // hút cả trăm viên một lúc thì cũng chỉ kêu vài tiếng
     }
     S.gems = S.gems.filter(g => !g.done); S.enemies = S.enemies.filter(e => !e.dead);
     for (const p of S.players) if (p.dead && !p.gone) { // đồng đội đứng cạnh 3 giây thì được cứu dậy
