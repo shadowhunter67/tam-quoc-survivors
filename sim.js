@@ -5,7 +5,7 @@
   if (!root.KyDuyen && typeof require === 'function') require('./ky-duyen.js');
   if (!root.TrumTu && typeof require === 'function') require('./trum.js');
   if (!root.TrangBi && typeof require === 'function') require('./trang-bi.js');
-  const TK = root.TuyetKy, KD = root.KyDuyen, TB = root.TrangBi, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, TANG = 5, TAU = Math.PI * 2;
+  const TK = root.TuyetKy, KD = root.KyDuyen, TB = root.TrangBi, DT = 1 / 60, CELL = 48, MAX_ENEMIES = 500, BOSS_TIME = 240, MAX_O = 6, GIAM = 0.03, TANG = 5, TAU = Math.PI * 2;
 
   // ---- tướng: mỗi người một tuyệt kỹ khởi đầu và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
@@ -34,7 +34,7 @@
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
     lubo: { name: 'Lữ Bố', side: 'quan', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
     dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 40%, máu tối đa +20', charm: 0.4, hp: 20 },
-    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người được giảm 3 sát thương', armor: 3 },
+    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người giảm 9% rồi trừ thêm 3 sát thương', armor: 3 },
     vienthieu: { name: 'Viên Thiệu', side: 'quan', buff: 'Loạn tiễn', desc: 'Cứ 3,5 giây bắn 8 mũi tên ra xung quanh', volley: 3.5 },
     truonggiac: { name: 'Trương Giác', side: 'quan', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,3 giây một tia sét tự giáng xuống quân địch', storm: 1.3 },
     hoada: { name: 'Hoa Đà', side: 'quan', buff: 'Thanh nang thư', desc: 'Gục lần đầu thì tự đứng dậy với nửa máu', revive: 1 },
@@ -75,7 +75,7 @@
   }; // desc: tác dụng của một lần cộng DIEM điểm; các số bên cạnh là cho mỗi điểm
   const PASSIVES = {
     mau: { name: 'Dũng Khí', desc: 'Máu tối đa +20 và hồi ngay 20 máu mỗi cấp' },
-    giap: { name: 'Khiên Voi Nam Man', desc: 'Giảm 1,2 sát thương mỗi lần trúng đòn' },
+    giap: { name: 'Khiên Voi Nam Man', desc: 'Mỗi đòn trúng người giảm 3,6% rồi trừ thêm 1,2 sát thương' },
     chienma: { name: 'Ủng Phi Vân', desc: 'Tốc độ di chuyển +8%' },
     binhphap: { name: 'Bản Đồ Tây Xuyên', desc: 'Sát thương mọi kỹ năng +12%' },
     trong: { name: 'Trống Trận', desc: 'Kỹ năng ra đòn nhanh hơn 8%' },
@@ -113,7 +113,7 @@
     doi: { name: 'Đổi quân lệnh', desc: 'Mỗi ván thêm 1 lần đổi thẻ', cost: [80, 200, 400] },
     ruong: { name: 'Mật thám', desc: 'Rương rơi nhiều hơn 8%', cost: [60, 120, 200, 300, 420] },
     // từ đây xuống: b là số cộng vào buff của tướng cho mỗi cấp (xem hero)
-    giapmay: { name: 'Giáp mây', desc: 'Mỗi đòn trúng người giảm 0,3 sát thương', cost: [60, 120, 200, 300, 440], b: { armor: 0.3 } },
+    giapmay: { name: 'Giáp mây', desc: 'Mỗi đòn trúng người giảm 0,9% rồi trừ thêm 0,3 sát thương', cost: [60, 120, 200, 300, 440], b: { armor: 0.3 } },
     doankiem: { name: 'Đoản kiếm', desc: 'Tỉ lệ chí mạng +1%', cost: [70, 140, 230, 350, 500], b: { crit: 0.01 } },
     quatlong: { name: 'Quạt lông', desc: 'Kỹ năng ra đòn nhanh hơn 1%', cost: [80, 160, 260, 380, 540], b: { haste: 0.01 } },
     cungvang: { name: 'Cung vàng', desc: 'Tầm và cỡ kỹ năng +2%', cost: [70, 140, 230, 350], b: { area: 0.02 } },
@@ -234,10 +234,11 @@
 
   // o: { crit: nhân cơ hội chí mạng, push: nhân lực đẩy, quiet: sát thương theo thời gian (không đẩy, không chí mạng, không kích hoạt đốt trừ khi có lua), stun, slow (giây), by (tỉ lệ chậm) }
   const NONE = {};
-  const chiMang = p => (p.B.crit || 0) + 0.04 + 0.06 * pas(p, 'baokich') + CHISO.than.chi * p.tn.than, neDon = p => Math.min(0.45, (p.B.dodge || 0) + CHISO.than.ne * p.tn.than), hoiMau = p => 0.35 + (p.B.regen || 0) + 0.5 * pas(p, 'thuoc') + CHISO.sinh.hoi * p.tn.sinh, giamDon = p => 1.2 * pas(p, 'giap') + (p.B.armor || 0), satThuong = p => (1 + 0.12 * pas(p, 'binhphap')) * p.power;
+  const chiMang = p => (p.B.crit || 0) + 0.04 + 0.06 * pas(p, 'baokich') + CHISO.than.chi * p.tn.than, neDon = p => Math.min(0.45, (p.B.dodge || 0) + CHISO.than.ne * p.tn.than), hoiMau = p => 0.35 + (p.B.regen || 0) + 0.5 * pas(p, 'thuoc') + CHISO.sinh.hoi * p.tn.sinh, giamDon = p => 1.2 * pas(p, 'giap') + (p.B.armor || 0), giamPt = p => Math.min(0.5, GIAM * giamDon(p)), // mỗi điểm giảm đòn còn bớt thêm GIAM sát thương, để về sau vẫn có tác dụng
+     satThuong = p => (1 + 0.12 * pas(p, 'binhphap')) * p.power;
   // mọi chỉ số đang có của một người, gộp tướng, cửa hàng, trang bị, ngựa, kỳ duyên, bổ trợ, tiềm năng: [tên, số, kiểu: 1 phần trăm cộng thêm, 2 phần trăm, 0 số thường]
   function chiSo(p) {
-    const B = p.B, L = [['Sát thương', satThuong(p) - 1, 1], ['Tỉ lệ chí mạng', chiMang(p), 2], ['Tốc độ ra đòn', (1 + (B.haste || 0)) / Math.pow(0.92, pas(p, 'trong')) - 1, 1], ['Tầm và cỡ chiêu', area(p) - 1, 1], ['Tốc độ chạy', p.pace * (1 + 0.08 * pas(p, 'chienma')) * (1 + CHISO.than.chay * p.tn.than) - 1, 1], ['Né đòn', neDon(p), 2], ['Giảm mỗi đòn', giamDon(p), 0], ['Hồi máu mỗi giây', hoiMau(p), 0], ['Kinh nghiệm', B.wise || 0, 1], ['Vàng', p.greed - 1, 1], ['Rương rơi', p.loot * (1 + 0.2 * pas(p, 'vanmay')) - 1, 1], ['Tầm hút', (1 + 0.35 * pas(p, 'luong') + (B.hut || 0)) - 1, 1]];
+    const B = p.B, L = [['Sát thương', satThuong(p) - 1, 1], ['Tỉ lệ chí mạng', chiMang(p), 2], ['Tốc độ ra đòn', (1 + (B.haste || 0)) / Math.pow(0.92, pas(p, 'trong')) - 1, 1], ['Tầm và cỡ chiêu', area(p) - 1, 1], ['Tốc độ chạy', p.pace * (1 + 0.08 * pas(p, 'chienma')) * (1 + CHISO.than.chay * p.tn.than) - 1, 1], ['Né đòn', neDon(p), 2], ['Giảm sát thương', 1 - (1 - (B.giam || 0)) * (1 - giamPt(p)), 2], ['Rồi trừ mỗi đòn', giamDon(p), 0], ['Hồi máu mỗi giây', hoiMau(p), 0], ['Kinh nghiệm', B.wise || 0, 1], ['Vàng', p.greed - 1, 1], ['Rương rơi', p.loot * (1 + 0.2 * pas(p, 'vanmay')) - 1, 1], ['Tầm hút', (1 + 0.35 * pas(p, 'luong') + (B.hut || 0)) - 1, 1]];
     const dung = (B.revive || 0) + (B.song || 0) - p.revived; if (dung > 0) L.push(['Số lần tự đứng dậy còn', dung, 0]); if (B.trum) L.push(['Sát thương lên trùm', B.trum, 1]);
     for (const k of ['far', 'rage', 'patient', 'thorn', 'leech', 'upbox', 'boom', 'charm']) if (B[k]) L.push([TB.DONG[k][0], B[k], ['thorn', 'leech'].includes(k) ? 0 : 1]); return L;
   }
@@ -296,7 +297,7 @@
     if (p.inv > 0 || p.dead) return; const B = p.B, ne = neDon(p);
     if (ne && S.rnd() < ne) { p.inv = 0.35; S.events.push({ k: 'dodge', p: p.id, x: p.x, y: p.y - 50 }); return; }
     if (p.kim) p.inv = 0.5; else {
-    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) * (1 - (B.giam || 0)) * (B.nguy && p.hp < p.maxHp * 0.35 ? 1 - B.nguy : 1) - giamDon(p)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y }); p.chuoi >>= 1; }
+    p.hp -= Math.max(1, dmg * (1 + (B.frail || 0)) * (1 - (B.giam || 0)) * (1 - giamPt(p)) * (B.nguy && p.hp < p.maxHp * 0.35 ? 1 - B.nguy : 1) - giamDon(p)); p.inv = 0.5; S.events.push({ k: 'ouch', p: p.id, x: p.x, y: p.y }); p.chuoi >>= 1; }
     if (B.thorn) { nova(S, p, 90, 1); S.later.push([p, p.x, p.y, 90, B.thorn]); }
     if (B.shout && p.shoutCd <= 0) { p.shoutCd = 4; nova(S, p, 190, 3); S.later.push([p, p.x, p.y, 190, 8, { stun: B.shout }]); }
     if (p.hp > 0) return;
@@ -326,7 +327,7 @@
   // 1: cung thủ bắn chùm 3 mũi. 2: lực sĩ ném đá vào chỗ người chơi đứng, kỵ binh phi xa hơn. 3: tử sĩ nổ khi ngã, kỵ binh xông theo hàng. 4: mưa tên, chùm 5 mũi. Sau đó: dồn dập hơn
   const MOC = [70, 135, 200], bacDich = S => Math.max(0, MOC.filter(t => S.t >= t).length - (S.diff ? 0 : 1)) + (S.D.endless ? S.bosses : 0);
   // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 tử sĩ nổ
-  const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + late(S) * 0.3) * S.pain * grow(S, 1.25) }); };
+  const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + (S.D.endless ? Math.min(2, late(S)) : late(S)) * 0.3) * S.pain * grow(S, 1.25) }); }; // trận 5: từ lúc trùm đầu ra chỉ còn tăng theo grow, không tính tăng hai lần
   function hangKy(S, p) { // một hàng kỵ binh phi thẳng qua chỗ người chơi, có làn đỏ báo trước
     const a = S.rnd() * TAU, c = Math.cos(a), n = Math.sin(a), N = 4 + Math.min(4, S.gd - 2), v = 330; if (S.enemies.length > MAX_ENEMIES - 20) return;
     for (let i = 0; i < N; i++) { const o = (i - (N - 1) / 2) * 50, e = spawn(S, 'ma', p.x - c * S.spawnR - n * o, p.y - n * S.spawnR + c * o); e.st = 1; e.tm = S.spawnR * 1.9 / v; e.vx = c * v; e.vy = n * v; e.ax = c; e.ay = n; }
@@ -611,5 +612,5 @@
     }
     checkLevel(S);
   }
-  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, KIM, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
