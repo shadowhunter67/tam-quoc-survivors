@@ -113,7 +113,7 @@
         VFX.quanh(g, q, S);
         { const k = Math.max(0, Math.min(1, q.hp / q.maxHp)), it = k < 0.3; g.fillStyle = '#1d0806'; g.fillRect(q.x - 26, q.y + 20, 52, 9); g.fillStyle = '#5a2a20'; g.fillRect(q.x - 24, q.y + 22, 48, 5); g.fillStyle = q.kim ? '#e8a818' : it ? '#e8301e' : '#35b877'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 5); g.fillStyle = it ? '#ff9a80' : '#a8f5c8'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 1.8); }
       }
-      if (team) label(Net.names[q.id] + (q.dead ? ' cần cứu!' : q.chon ? ' đang chọn thẻ' : ''), q.x, q.y + 42, col);
+      if (team) label(Net.names[q.id] + treMang(q.id) + (q.dead ? ' cần cứu!' : q.chon ? ' đang chọn thẻ' : ''), q.x, q.y + 42, col);
     }
     function label(t, x, y, col) { g.font = '700 13px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0d2925'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
     mo = Math.min(1, lop + 0.15); g.globalAlpha = 1; for (const s of S.shots) {
@@ -329,6 +329,7 @@
   // nhắc một lần cho người đã có vàng hoặc đồ mà chưa đăng nhập; bấm tắt hoặc đã từng đăng nhập thì thôi hẳn
   const thoiNhac = () => { try { localStorage.setItem('tst-nhac', 1); } catch (e) { /* trình duyệt chặn lưu */ } };
   function nhacTK() { let r; try { r = localStorage.getItem('tst-nhac'); } catch (e) { r = 1; } if (!TK || r) return ''; if (TK.co) { thoiNhac(); return ''; } return TK.coDo ? '<div class="nhac"><button id="nhacVao">Đăng nhập để không mất dữ liệu</button><button id="nhacTat" aria-label="Tắt lời nhắc" title="Không nhắc nữa">×</button></div>' : ''; }
+  const treMang = i => S.net && Net.pings && Net.pings[i] > 0 ? ' ' + Net.pings[i] + ' ms' : ''; // độ trễ mạng, đo mỗi giây rưỡi
   function showMenu() {
     screen = 'menu'; choPhong = false;
     overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>${nhacTK()}
@@ -401,7 +402,7 @@
   // ---- chơi nhóm ----
   const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); let note = '';
   const myName = () => { try { return localStorage.getItem('tst-name') || ''; } catch (e) { return ''; } };
-  const hello = () => ({ t: 'hi', khoa: Net.khoa, name: myName() || 'Người chơi', up: save.up, char: save.char, ngua: save.cuoi, tb: doMac(), san: save.san, qn: save.qn, view: Math.ceil(Math.max(W, H) / 2 / Z) });
+  const hello = () => ({ t: 'hi', pb: GoiTin.PB, khoa: Net.khoa, name: myName() || 'Người chơi', up: save.up, char: save.char, ngua: save.cuoi, tb: doMac(), san: save.san, qn: save.qn, view: Math.ceil(Math.max(W, H) / 2 / Z) });
   function openNet() { note = ''; if (Net.p2p) { Net.S = null; return lobby(); } screen = 'net'; Net.S = null; overlay('<h2>Chơi nhóm</h2><p>Đang nối tới máy chủ...</p>'); Net.connect(hello()); }
   function leaveNet() { if (Net.p2p) { const in_ = Net.room || Net.code || joining; joining = false; Net.close(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return in_ ? lobby() : showMenu(); } if (Net.room) Net.send({ t: 'leave' }); else { Net.close(); showMenu(); } }
   function lobby() {

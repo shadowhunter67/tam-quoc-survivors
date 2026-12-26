@@ -1,8 +1,8 @@
 // Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
 (function () {
   'use strict';
-  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)];
-  let LAG = 0.055; // giây nội suy giữa hai gói tin; nhóm trên 4 người nhận tin thưa hơn (xem room.js)
+  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], CHU = Object.keys(Sim.CHARS);
+  let LAG = 0.055; // giây nội suy giữa hai gói tin, tự chỉnh ở nhip()
   const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
   Net.can = Net.p2p ? !!window.RTCPeerConnection : location.protocol === 'http:';
   let sent = '', sentAt = 0, thu = null; // thu: đang tự nối lại { hello, code, den }
@@ -29,9 +29,13 @@
   function dong() { const w = Net.ws; clear(); if (w) setTimeout(() => w.close(), 200); stopP2P(200); }
   Net.close = () => { thu = null; dong(); };
   function take(text) { // chủ phòng có thể là người lạ: gói tin thật không bao giờ có các ký tự này nên hễ thấy là bỏ, chặn chèn mã vào trang
-    if (typeof text !== 'string' || /[<>\\]/.test(text)) return; heard = performance.now();
-    try { const m = JSON.parse(text); if (m.t === 's') snap(m); else msg(m); } catch (e) { console.warn('Gói tin hỏng', e); }
+    if (typeof text !== 'string') return; if (text[0] === 'B') { try { takeB(GoiTin.tuChu(text)); } catch (e) { console.warn('Gói tin hỏng', e); } return; } if (/[<>\\]/.test(text)) return; heard = performance.now();
+    try { msg(JSON.parse(text)); } catch (e) { console.warn('Gói tin hỏng', e); }
   }
+
+  function takeB(b) { heard = performance.now(); try { snap(GoiTin.mo(b)); } catch (e) { console.warn('Gói tin hỏng', e); } }
+  // đường nhanh cho gói vị trí: kênh thứ hai trên cùng kết nối, không giữ thứ tự và không gửi lại gói rớt. Hai bên cùng mở sẵn với một số hiệu nên khỏi thương lượng; không mở được thì gói đi đường chắc chắn
+  function kenhNhanh(c, nhan) { try { const k = c.peerConnection.createDataChannel('nhanh', { negotiated: true, id: 100, ordered: false, maxRetransmits: 0 }); k.binaryType = 'arraybuffer'; k.onerror = () => {}; if (nhan) k.onmessage = e => { if (e.data instanceof ArrayBuffer) nhan(e.data); }; return k; } catch (e) { return null; } }
 
   // ---- nối thẳng: chủ phòng chạy room.js ngay trong trình duyệt, người khác nối vào bằng mã phòng ----
   const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'tam-quoc-survivors-', MAX_GUEST = 11; let peer = null, hub = null, turn = 0, heard = 0, watch = 0, lib = null;
@@ -55,12 +59,12 @@
     const slow = setTimeout(() => { if (my === turn && !Net.ws) fail(WHY.network); }, 15000);
     P.on('open', () => {
       if (my !== turn || Net.ws) return; clearTimeout(slow); hub = Rooms({ every, maxQueue: 60000 }); const H = hub; Net.code = code;
-      const ws = Net.ws = { readyState: 1, close() {} }, me = H.open({ chu: true, tx: s => queueMicrotask(() => { if (Net.ws === ws) take(s); }), queued: () => 0, kill() {} });
+      const ws = Net.ws = { readyState: 1, close() {} }, me = H.open({ chu: true, nhanh: { san: () => true, cho: () => 0, gui: b => queueMicrotask(() => { if (Net.ws === ws) takeB(b); }) }, tx: s => queueMicrotask(() => { if (Net.ws === ws) take(s); }), queued: () => 0, kill() {} });
       ws.send = s => queueMicrotask(() => { if (hub === H) H.say(me, s); }); Net.send(hello); Net.send({ t: 'new', diff });
     });
     P.on('connection', c => {
       const H = hub; if (!H || H.clients.size > MAX_GUEST) return c.close(); let u = null;
-      c.on('open', () => { u = H.open({ tx: s => { if (c.open) c.send(s); }, queued: () => c.dataChannel ? c.dataChannel.bufferedAmount : 0, kill: () => c.close() }); });
+      c.on('open', () => { const k = kenhNhanh(c); u = H.open({ nhanh: k && { san: () => k.readyState === 'open' && !!u && u.nghe, cho: () => k.bufferedAmount, gui: b => { try { k.send(b); } catch (e) { /* kênh vừa đóng */ } } }, tx: s => { if (c.open) c.send(s); }, queued: () => c.dataChannel ? c.dataChannel.bufferedAmount : 0, kill: () => c.close() }); });
       c.on('data', d => { if (!u || typeof d !== 'string' || d.length > 2048 || hub !== H) return; H.say(u, d); if (u.name && !u.room && !u.tried) { u.tried = true; const R = [...H.rooms.keys()][0]; H.say(u, JSON.stringify({ t: 'join', id: R })); if (!u.room) setTimeout(() => c.close(), 1500); } });
       c.on('close', () => { if (u) H.shut(u); u = null; }); c.on('error', () => c.close());
     });
@@ -73,7 +77,7 @@
     const P = peer = new Peer(CAU_HINH); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail((thu ? 'Hai máy chưa nối được với nhau, thường do mạng một bên chặn.' : 'Chưa vào được phòng ' + code + '. Xem lại mã phòng trước. Nếu mã đúng thì thường do mạng một bên chặn.') + ' Thử cho một bên đổi sang 4G hoặc wifi phát từ điện thoại, rồi bấm Vào phòng lại. Chủ phòng nhớ để mở trang trò chơi.'); }, thu ? 10000 : 20000);
     P.on('open', () => {
       if (my !== turn || in_ || Net.ws) return; const c = P.connect(PRE + code, { reliable: true, serialization: 'raw' }), ws = { readyState: 0, send: s => { if (c.open) c.send(s); }, close: () => c.close() };
-      c.on('open', () => { if (my !== turn) return; in_ = true; clearTimeout(slow); ws.readyState = 1; Net.ws = ws; Net.code = code; Net.send(hello); clearInterval(watch); watch = setInterval(() => { if (Net.on && !document.hidden && performance.now() - heard > 12000) drop(ws); }, 1000); });
+      c.on('open', () => { if (my !== turn) return; in_ = true; clearTimeout(slow); ws.readyState = 1; Net.ws = ws; Net.code = code; const k = kenhNhanh(c, b => { if (Net.ws === ws) takeB(b); }); if (k) { const bao = () => { if (Net.ws === ws) Net.send({ t: 'nghe' }); }; if (k.readyState === 'open') setTimeout(bao); else k.onopen = bao; } Net.send(hello); clearInterval(watch); watch = setInterval(() => { if (Net.on && !document.hidden && performance.now() - heard > 12000) drop(ws); }, 1000); });
       c.on('data', d => { if (Net.ws === ws) take(d); }); c.on('close', () => { if (my === turn) drop(ws); });
     });
     P.on('error', e => { if (my !== turn || in_) return; clearTimeout(slow); fail(WHY[e.type] || WHY.network); });
@@ -82,17 +86,20 @@
 
   function msg(m) {
     if (m.t === 'rooms') { if (Net.p2p) return; thu = null; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
-    else if (m.t === 'room') { Net.room = m; if (!m.playing || !m.dang) { thu = null; Net.on_.lobby(); } }
+    else if (m.t === 'e') { if (Net.on && Array.isArray(m.ev)) Net.S.events.push(...m.ev); }
+    else if (m.t === 'm') { if (Net.on && m.v === Net.S.van) doMac(Net.S.p, m.me); }
+    else if (m.t === 'po') { const r = performance.now() - m.v; if (r >= 0 && r < 60000) Net.tre = Net.tre ? Net.tre + (r - Net.tre) * 0.35 : r; Net.pings = Array.isArray(m.L) ? m.L.map(v => Math.max(-1, Math.min(9999, Math.round(Number(v)) || 0))) : []; if (Net.S && Net.pings[Net.S.p.id] > 0) Net.pings[Net.S.p.id] = Math.max(1, Math.round(Net.tre)); }
+    else if (m.t === 'room') { if (m.pb !== GoiTin.PB) return fail('Chủ phòng đang mở bản cũ của trò chơi. Nhờ chủ phòng tải lại trang rồi tạo phòng mới.', true); Net.room = m; if (!m.playing || !m.dang) { thu = null; Net.on_.lobby(); } }
     else if (m.t === 'dong') { if (hub === null) drop(Net.ws, 'dong'); }
     else if (m.t === 'thay') drop(Net.ws, 'thay');
     else if (m.t === 'lai') Net.on_.lai(m.name);
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
-    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; if (m.kt >= 0) { Net.S.kimT = +m.kt; Net.S.kimB = m.kb | 0; } Net.on = true; thu = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
-    else if (m.t === 'lv') { const S = Net.S; if (!S) return; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
+    else if (m.t === 'you') { Net.tre = 0; Net.pings = []; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; if (m.kt >= 0) { Net.S.kimT = +m.kt; Net.S.kimB = m.kb | 0; } Net.on = true; thu = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
+    else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.lan = m.n | 0; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'dung') { if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { if (!Net.on) return; Net.on = false; cat('tst-dang', ''); Net.on_.end(m); }
     else if (m.t === 'st') { if (Net.on) docCS(m); }
-    else if (m.t === 'them') { const i = m.id | 0, S = Net.S; if (!Net.on || i < 0 || i > 9 || i > S.players.length || i === S.p.id) return; Net.names[i] = String(m.name); Net.chars[i] = m.char; Net.ngua[i] = m.ngua; S.players[i] = nguoi(i); S.players[i].moi = true; LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.on_.them(Net.names[i]); }
+    else if (m.t === 'them') { const i = m.id | 0, S = Net.S; if (!Net.on || i < 0 || i > 9 || i > S.players.length || i === S.p.id) return; Net.names[i] = String(m.name); Net.chars[i] = m.char; Net.ngua[i] = m.ngua; S.players[i] = nguoi(i); S.players[i].moi = true; Net.on_.them(Net.names[i]); }
     else if (m.t === 'bye') Net.on_.bye(m.name, m.rot);
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m, true); else Net.on_.err(m.m); }
   }
@@ -114,31 +121,43 @@
   }
   function aim(o, snapTo) { if (snapTo || Math.abs(o.tx_ - o.x) > 220 || Math.abs(o.ty_ - o.y) > 220) { o.x = o.tx_; o.y = o.ty_; } o.rem = LAG; }
   function snap(m) {
-    const S = Net.S; if (!S || !Net.on) return; S.mode = m.m; S.kills = m.k; S.bosses = m.bs | 0; if (Sim.isChar(m.lo)) S.lord = m.lo; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
+    const S = Net.S; if (!S || !Net.on || m.v !== S.van || (S.stt !== undefined && (m.q - S.stt & 65535) > 32767)) return; S.stt = m.q; nhip(); // gói của trận trước, hoặc tới trễ hơn gói đã nhận, thì bỏ
+    S.mode = m.m; S.kills = m.k; S.bosses = m.bs; if (CHU[m.lo]) S.lord = CHU[m.lo]; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
-      const p = S.players[i]; if (!a) { p.gone = true; return; } p.gone = false;
-      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9]; p.kim = !!a[10];
-      if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh || p.moi); p.moi = false; }
+      const p = S.players[i]; if (!p) return; if (!a) { p.gone = true; return; } p.gone = false;
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; const nga = p.dead; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9]; p.kim = !!a[10];
+      if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh || p.moi); p.moi = false; } if (p === S.p) doi(S, S.fresh || p.dead || nga);
     });
-    S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L; doMac(S.p, m.me);
+    S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L;
     S.enemies = merge(S, 'E', m.E, (e, a) => { e.type = TYPES[a[1]]; e.r = Sim.ENEMIES[e.type].r; e.tx_ = a[2]; e.ty_ = a[3]; const b = a[4]; e.st = b & 3; e.flash = b & 4 ? 0.1 : 0; e.stun = b & 8 ? 0.1 : 0; e.slow = b & 16; e.burn = b & 32; e.no = !!(b & 64); e.tang = b >> 7 & 7; e.hh = HH[(b >> 10) - 1] || ''; e.ax = a[5]; e.ay = a[6]; });
     S.shots = merge(S, 'S', m.S, (s, a) => {
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = a[5] & 4 ? 2 : a[5] & 1; s.small = !!(a[5] & 2); s.o = a[6];
       s.life = a[7]; s.vx = a[8]; s.vy = a[9];
     });
-    S.vung = (m.V || []).map(([x, y, r, t, T, q, kieu, a, d, trong, goc]) => ({ x, y, r, t, T, q: q | 0, kieu: kieu | 0, a: a || 0, d: d || 0, trong: trong || 0, goc: goc || 0 }));
+    S.vung = m.V.map(([x, y, r, t, T, q, kieu, a, d, trong, goc]) => ({ x, y, r, t, T, q: q | 0, kieu: kieu | 0, a: a || 0, d: d || 0, trong: trong || 0, goc: goc || 0 }));
     S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; s.tr = a[3]; s.a = a[4]; });
     S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.nam = a[3] === -200; g.box = !g.nam && a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box && !g.nam ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
-    S.events.push(...m.ev); if (!m.c) Net.on_.resume();
+    for (const [x, y, v, crit] of m.hit) S.events.push({ k: 'hit', x, y, v, crit: !!crit }); for (const [x, y, t] of m.die) S.events.push({ k: 'die', x, y, type: TYPES[t] || 'tot' }); if (m.vo) S.events.push({ k: 'volley' }); if (m.gm) S.events.push({ k: 'gem', p: S.p.id });
+    if (!m.c && m.n === S.lan) Net.on_.resume(); // so lượt phát thẻ: gói cũ đi đường nhanh không được đóng thẻ vừa phát
+  }
+  // độ trễ hiển thị tự chỉnh theo nhịp gói tin thật: mạng đều thì sát, mạng chập chờn thì nới ra cho khỏi giật
+  let toi = 0, tb = 0.048, lech = 0.01; const nhip = () => { const t = performance.now(), d = (t - toi) / 1000; toi = t; if (d > 0.5) return; lech += (Math.abs(d - tb) - lech) * 0.08; tb += (d - tb) * 0.08; LAG = Math.max(0.05, Math.min(0.22, tb + lech * 1.6 + 0.006)); };
+  // vị trí mình do máy mình đoán trước. Chủ phòng báo về thì so với chỗ mình đã đứng lúc đó (trước một vòng mạng), lệch bao nhiêu mới kéo bấy nhiêu
+  function doi(S, lai) {
+    const p = S.p, D = S.doan = S.doan || { L: [], cx: 0, cy: 0, ex: 0, ey: 0 }; if (lai) { D.L.length = 0; D.ex = D.ey = 0; return; }
+    const luc = performance.now() - (Net.tre || 0) - 20; while (D.L.length > 1 && D.L[1][0] <= luc) D.L.shift(); const a = D.L[0]; if (!a) { D.ex = p.tx_ - p.x; D.ey = p.ty_ - p.y; return; } D.ex = p.tx_ - a[1] - D.cx; D.ey = p.ty_ - a[2] - D.cy;
   }
   Net.step = (dt, x, y) => { // mỗi khung hình: gửi phím, đoán trước vị trí mình, trượt các vật còn lại
     const S = Net.S, p = S.p, now = performance.now(), l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     const key = x.toFixed(2) + ',' + y.toFixed(2); if (key !== sent || now - sentAt > 500) { sent = key; sentAt = now; Net.send({ t: 'in', x: +x.toFixed(2), y: +y.toFixed(2) }); }
+    if (now - (S.pi || 0) > 1500) { S.pi = now; Net.send({ t: 'pi', v: Math.round(now * 10) / 10, r: Net.tre || 0 }); }
     if (S.mode !== 'play') return; S.t += dt;
     if (!p.dead) {
       p.moving = l > 0.1; if (p.moving) { const v = Sim.speed(p) * dt; p.x += x * v; p.y += y * v; p.fx = x; }
-      const ex = p.tx_ - p.x, ey = p.ty_ - p.y; if (Math.hypot(ex, ey) > 150) { p.x = p.tx_; p.y = p.ty_; } else { const f = Math.min(1, dt * (p.moving ? 3 : 8)); p.x += ex * f; p.y += ey * f; }
+      const D = S.doan; if (D && p.tx_ !== undefined) {
+        const f = Math.hypot(D.ex, D.ey) > 150 ? 1 : Math.min(1, dt * 7), x_ = D.ex * f, y_ = D.ey * f; p.x += x_; p.y += y_; D.cx += x_; D.cy += y_; D.ex -= x_; D.ey -= y_; D.L.push([now, p.x - D.cx, p.y - D.cy]); if (D.L.length > 400) D.L.shift();
+      }
     }
     const go = o => { const f = o.rem <= dt ? 1 : dt / o.rem; o.x += (o.tx_ - o.x) * f; o.y += (o.ty_ - o.y) * f; o.rem -= dt; };
     for (const q of S.players) if ((q !== p || p.dead) && q.tx_ !== undefined) go(q);
