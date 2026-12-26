@@ -26,7 +26,7 @@
     huachu: { name: 'Hứa Chử', side: 'nguy', buff: 'Hổ si', desc: 'Máu tối đa +50', hp: 50 },
     tumay: { name: 'Tư Mã Ý', side: 'nguy', buff: 'Ẩn nhẫn', desc: 'Mỗi phút trôi qua sát thương +10%', patient: 0.1 },
     quachgia: { name: 'Quách Gia', side: 'nguy', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 55% tăng thêm một bậc. Máu tối đa +20', upbox: 0.55, hp: 20 },
-    tonsach: { name: 'Tôn Sách', side: 'ngo', buff: 'Tiểu Bá Vương', desc: 'Tầm và cỡ mọi kỹ năng +16%', area: 0.16 },
+    tonsach: { name: 'Tôn Sách', side: 'ngo', buff: 'Tiểu Bá Vương', desc: 'Tầm và cỡ mọi kỹ năng +16%, máu tối đa +20', area: 0.16, hp: 20 },
     tonquyen: { name: 'Tôn Quyền', side: 'ngo', buff: 'Chế hành', desc: 'Thêm 3 lần đổi thẻ mỗi ván', rerolls: 3 },
     chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Đòn đánh đốt cháy tới 5 tầng, làm chậm 40%. Máu +30', burn: 1, hp: 30 },
     lucton: { name: 'Lục Tốn', side: 'ngo', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 14% phát nổ', boom: 0.14 },

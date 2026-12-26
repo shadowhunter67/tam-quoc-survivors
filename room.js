@@ -17,7 +17,7 @@ function sendRooms(only) {
   const o = { t: 'rooms', rooms: [...rooms.values()].map(R => ({ id: R.id, name: R.members[0].name, n: R.members.length, diff: R.diff, playing: !!R.S })) };
   for (const c of only ? [only] : clients) if (!c.room) send(c, o);
 }
-function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', pb: GoiTin.PB, id: R.id, diff: R.diff, playing: !!R.S, dang: +(c.pid != null), san: R.members[0].san || [], you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char) })); }
+function sendRoom(R) { R.members.forEach((c, i) => send(c, { t: 'room', pb: GoiTin.PB, id: R.id, diff: R.diff, playing: !!R.S, dang: +(c.pid != null), san: R.members[0].san || [], you: i, members: R.members.map(m => m.name), chars: R.members.map(m => m.char), dh: R.members.map(m => m.dh || '') })); }
 // rot: mất kết nối chứ không bấm rời. Đang đánh thì giữ chỗ tới hết trận: R.vang có khóa riêng của máy đó -> người trong trận
 function quit(c, rot) {
   const R = c.room; if (!R) return; c.room = null; R.members = R.members.filter(m => m !== c);
@@ -118,7 +118,7 @@ function snap(R, c) { // vị trí đi đường nhanh, không chờ gói rớt;
 }
 
 const ACT = {
-  hi(c, m) { if (m.pb !== GoiTin.PB) return send(c, { t: 'err', m: 'Trang của bạn là bản cũ. Tải lại trang rồi vào phòng lại nhé.' }); c.name = cleanName(m.name); c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.locSan(m.san); c.qn = Sim.locQN(m.qn); c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) return sendRoom(c.room);
+  hi(c, m) { if (m.pb !== GoiTin.PB) return send(c, { t: 'err', m: 'Trang của bạn là bản cũ. Tải lại trang rồi vào phòng lại nhé.' }); c.name = cleanName(m.name); c.dh = typeof m.dh === 'string' ? [...m.dh.replace(/[\p{C}<>\\"&]/gu, '').trim()].slice(0, 24).join('') : ''; c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.locSan(m.san); c.qn = Sim.locQN(m.qn); c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) return sendRoom(c.room);
     if (typeof m.khoa === 'string' && /^[a-z0-9]{16,32}$/.test(m.khoa)) { c.khoa = m.khoa; if (noiLai(c)) return; } sendRooms(c); },
   new(c, m) { if (c.room) return; if (rooms.size >= MAX_ROOMS) return send(c, { t: 'err', m: 'Đã hết chỗ mở phòng, hãy vào phòng có sẵn.' }); const R = { id: nextRoom++, members: [c], diff: 4, S: null, /* chơi nhóm luôn là trận 5 */ vang: new Map(), treo: null }; rooms.set(R.id, R); c.room = R; sendRoom(R); sendRooms(); },
   join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : 'Phòng đã đủ 10 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },

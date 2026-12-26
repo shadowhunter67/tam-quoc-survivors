@@ -64,6 +64,6 @@
     const kiem = () => { if (mang() && !chon && !ban && H.ranh() && (cho || performance.now() - lanCuoi > 30000)) chay(); }; // mở trang, quay lại tab hoặc về trang chính: xem máy khác có bản mới không
     addEventListener('focus', () => { if (mang() && !H.ranh()) cho = true; kiem(); }); addEventListener('online', () => { lanCuoi = -1e9; kiem(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && F && mang() && !chon && !ban && H.doc() !== mang().goc) { clearTimeout(hen); chay(); } });
-    return { tai, vao, mo: () => { if (!hong) loi = ''; mo(); if (mang() && !chon && !ban && H.doc() !== mang().goc) chay(); }, doi, kiem, vaoTrang: () => { xem = false; if (chon) veLai(); else kiem(); }, get co() { return !!mang(); }, get coDo() { return !trong(H.doc()); }, get dangXem() { return xem; } };
+    return { tai, vao, mo: () => { if (!hong) loi = ''; mo(); if (mang() && !chon && !ban && H.doc() !== mang().goc) chay(); }, doi, kiem, vaoTrang: () => { xem = false; if (chon) veLai(); else kiem(); }, get co() { return !!mang(); }, get xong() { return !!mang() && !chon && !cho && !ban; }, get coDo() { return !trong(H.doc()); }, get dangXem() { return xem; } };
   };
 })();

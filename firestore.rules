@@ -13,6 +13,22 @@ service cloud.firestore {
       allow create: if chu() && dung() && request.resource.data.rev == 1;
       allow update: if chu() && dung() && request.resource.data.rev == resource.data.rev + 1;
     }
+    // Mã nhận quà: chỉ chủ trò chơi tạo mã trên trang Firebase. Biết đúng mã mới đọc được, không ai liệt kê được. Mỗi tài khoản Google nhận một lần:
+    // hai việc phải đi cùng nhau trong một lần ghi, thêm tên mình vào nguoi và tăng da đúng 1.
+    match /ma/{ma} {
+      function gg() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function cho(uid) { return /databases/$(database)/documents/ma/$(ma)/nguoi/$(uid); }
+      function con(d) { return d.get('da', 0) < d.get('toida', 1000000) && (!('han' in d) || request.time < d.han); }
+      allow get: if gg();
+      allow update: if gg() && con(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['da'])
+        && request.resource.data.da == resource.data.get('da', 0) + 1 && !exists(cho(request.auth.uid)) && existsAfter(cho(request.auth.uid));
+      match /nguoi/{uid} {
+        function goc() { return /databases/$(database)/documents/ma/$(ma); }
+        allow get: if gg() && request.auth.uid == uid;
+        allow create: if gg() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['luc']) && request.resource.data.luc == request.time
+          && getAfter(goc()).data.da == get(goc()).data.get('da', 0) + 1;
+      }
+    }
     // Bảng xếp hạng trận 5: ai cũng xem được 30 dòng đầu; chỉ người đăng nhập Google ghi dòng của chính mình, thành tích không được lùi.
     match /bxh/{bang}/nguoi/{uid} {
       function toi() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
