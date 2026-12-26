@@ -19,7 +19,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 
 1. Một người bấm **Chơi nhóm**, **Tạo phòng mới**, rồi **Chép link mời** gửi cho bạn bè.
 2. Người nhận mở link, bấm **Vào phòng**.
-3. Chủ phòng bấm **Bắt đầu**.
+3. Chủ phòng bấm **Bắt đầu**. Chơi nhóm luôn đánh trận 5; đang đánh vẫn có người vào thêm được, rớt mạng thì tự nối lại.
 
 Đủ cặp tướng có duyên với nhau (33 kỳ duyên, xem trong **Bảng ghép** hoặc wiki) thì được cộng chỉ số và tung hợp kích.
 
