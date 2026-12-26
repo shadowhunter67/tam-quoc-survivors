@@ -146,7 +146,7 @@
     for (const k in SHOP) if (SHOP[k].b && u(k)) cong(SHOP[k].b, u(k)); for (const j of duyen) if (KD.DUYEN[j].t.includes(char)) cong(KD.DUYEN[j].b, 1); // buff của tướng + cửa hàng + kỳ duyên + ngựa
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
-    for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); const d = HIEU[PHE_HANH[s]].doi; if (s === B.side && d && d.cong) cong(d.cong, 1); } } // bộ hoàng kim
+    for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); const d = HIEU[PHE_HANH[s]].doi; if (s === B.side && d && d.cong) cong(d.cong, 1); } if (k > 3) cong(TB.BO[s][3], 1); } // bộ hoàng kim
     const qn = locQN(o.qn); if (qn.includes('song')) cong({ song: 1 }, 1); if (qn.includes('doi')) cong({ rerolls: 2 }, 1);
     const boKim = TB.boKim(TB.doc(o.tb)), hp = 100 + 10 * u('mau') + (B.hp || 0);
     return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, boKim, kim: false,
