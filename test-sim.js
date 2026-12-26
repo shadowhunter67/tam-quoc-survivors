@@ -121,6 +121,7 @@ else if (kind === 'luat') {
     for (const [c, h] of [['luubi', 'hoa'], ['hahaudon', 'tho'], ['tonquyen', 'thuy'], ['dongtrac', 'moc'], ['doduc', 'kim']]) assert(danh(c, 'xe')[0] === h, c + ' phải gây hiệu ứng hành ' + h);
     assert(danh('hahaudon', 'boss')[1] === 0, 'trùm không bị choáng'); const bo3 = ['h:trieuvan+0', 'h:quanvu+0', 'h:truongphi+0']; assert(danh('tonquyen', 'xe', bo3)[0] === 'hoa,thuy', 'đủ 3 món thì đòn mang thêm hành của bộ');
     const ba = Sim.create(1, { char: 'tonquyen', tb: bo3 }).p.B, hai = Sim.create(1, { char: 'tonquyen', tb: bo3.slice(0, 2) }).p.B, dm = 0.05; assert(Math.abs((ba.dmg - hai.dmg) - (TrangBi.MON['h:truongphi'].b.dmg + dm)) < 1e-9 && hai.nh.length === 1, 'mốc 2 và 3 món tính sai');
+    { const lau = tb => danh('hahaudon', 'xe', tb)[1], bon = ['h:quachgia+0', 'h:huachu+0', 'h:hahaudon+0']; assert(lau(bon) > lau(bon.slice(0, 2)) * 1.4, 'Ngụy mặc đủ bộ Ngụy phải choáng lâu hơn hẳn'); }
     for (const s in Sim.SIDES) assert(new Set(Object.values(TrangBi.MON).filter(m => m.chu && Sim.CHARS[m.chu].side === s).map(m => m.o)).size >= 3, 'phe ' + s + ' không đủ 3 ô để ghép bộ');
   }
   { // Bất Diệt Kim Thân: đủ điều kiện thì không mất máu, vẫn nhận vàng; thiếu một điều kiện thì không thành

@@ -55,9 +55,9 @@
   const BU_HANH = [1.12, 1.22], NGAM = 0.2, HIEU = {
     kim: { ten: 'Chảy máu', desc: 'địch chịu thêm 15% sát thương từ mọi đòn trong 3 giây, cả đội cùng hưởng', t: 3, them: 0.15 },
     moc: { ten: 'Độc', desc: 'mất thêm 50% sát thương của đòn đó trong 5 giây, trong lúc ấy địch đánh yếu đi 20%', t: 5, v: 0.5, yeu: 0.2 },
-    thuy: { ten: 'Thấm lạnh', desc: 'địch chậm 40% trong 2 giây, trùm chỉ chậm 16%', t: 2, cham: 0.4 },
+    thuy: { ten: 'Thấm lạnh', desc: 'địch chậm 40% trong 2 giây, trùm chỉ chậm 16%', t: 2, cham: 0.4, doi: { t: 3, cham: 0.55, desc: 'địch chậm 55% trong 3 giây' } }, // doi: tướng mặc đủ 3 món của chính phe mình; chậm và choáng không cộng dồn nên phải mạnh hơn mới có ích
     hoa: { ten: 'Bỏng', desc: 'mất thêm 70% sát thương của đòn đó trong 3 giây', t: 3, v: 0.7 },
-    tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3 },
+    tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3, doi: { t: 0.9, nghi: 2, desc: 'choáng 0,9 giây, mỗi tên 2 giây một lần' } },
   };
   const boDo = L => { const n = {}; for (const [m] of L) if (m.chu) { const s = CHARS[m.chu].side; n[s] = (n[s] || 0) + 1; } return n; }; // đếm báu vật đang mặc theo phe
   const hanhTran = S => S.D && S.D.hanh === null ? null : (S.D || DIFFS[S.diff]).endless && S.bosses ? hanhCua(S.lord) : (S.D || DIFFS[S.diff]).hanh; // trận vô hạn: từ trùm thứ hai thì theo hành của trùm
@@ -265,9 +265,9 @@
     loot(S, p, e);
   }
   function ngam(S, p, e, h, dmg, boss) {
-    const K = HIEU[h], H = e.hieu || (e.hieu = { kim: 0, moc: null, hoa: null, nghi: 0 });
+    let K = HIEU[h]; if (K.doi && p.B.nh.length > 1 && p.B.nh[0] === h && p.B.nh[1] === h) K = Object.assign({}, K, K.doi); const H = e.hieu || (e.hieu = { kim: 0, moc: null, hoa: null, nghi: 0 });
     if (h === 'tho' && !boss) { if (S.t < H.nghi) return; H.nghi = S.t + K.nghi; e.stun = Math.max(e.stun, K.t); }
-    else if (K.cham) { e.slowBy = Math.max(K.cham, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, 2); }
+    else if (K.cham) { e.slowBy = Math.max(K.cham, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, h === 'thuy' ? K.t : 2); }
     else if (h === 'kim') H.kim = K.t; else { const q = H[h] || (H[h] = { v: 0, t: 0, n: 0 }); q.v += dmg * K.v; q.t = K.t; q.p = p; }
     e.hh = h; e.ht = K.t < 1 ? 1 : K.t; // hành vừa dính, để vẽ
   }
