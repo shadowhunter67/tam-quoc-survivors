@@ -66,7 +66,7 @@
     if (m.t === 'rooms') { if (Net.p2p) return; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
     else if (m.t === 'room') { Net.room = m; if (!m.playing) Net.on_.lobby(); }
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.diff = m.diff; }
-    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); Net.on = true; sent = ''; Net.on_.go(Net.S, m.qn); }
+    else if (m.t === 'you') { LAG = Net.names.length > 4 ? 0.09 : 0.055; Net.S = make(m.id, Net.names.length); Net.S.p.pace = Math.max(0.5, Math.min(2.5, Number(m.pace) || 1)); { const p = Net.S.p, st = m.st || {}, B = p.B = Object.assign({}, p.B), so = (v, d) => { v = Number(v); return Number.isFinite(v) ? Math.max(-1e4, Math.min(1e4, v)) : d; }; for (const k in st.B) if (/^[a-z]+$/.test(k) && !['name', 'side', 'buff', 'desc', 'w'].includes(k)) B[k] = so(st.B[k], 0); p.greed = so(st.greed, 1); p.loot = so(st.loot, 1); } Net.on = true; sent = ''; Net.on_.go(Net.S, m.qn); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'dung') { if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { Net.on = false; Net.on_.end(m); }
@@ -74,10 +74,10 @@
     else if (m.t === 'err') { if (Net.p2p && !Net.room) fail(m.m); else Net.on_.err(m.m); }
   }
   function doMac(p, m) { // đồ và điểm tiềm năng của mình
-    p.weapons = m.w; p.passives = m.ps; p.o = Math.max(0, Math.min(99, m.o | 0)); for (const k in Sim.CHISO) p.tn[k] = Math.max(0, Math.floor(Number(m.tn && m.tn[k])) || 0); p.tuChon = Object.hasOwn(Sim.CHISO, m.tc) ? m.tc : '';
+    p.weapons = m.w; p.passives = m.ps; p.o = Math.max(0, Math.min(99, m.o | 0)); p.power = Number(m.pw) || 1; p.revived = m.rv | 0; for (const k in Sim.CHISO) p.tn[k] = Math.max(0, Math.floor(Number(m.tn && m.tn[k])) || 0); p.tuChon = Object.hasOwn(Sim.CHISO, m.tc) ? m.tc : '';
   }
   function make(id, n) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
+    const players = Array.from({ length: n }, (_, i) => ({ id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', power: 1, greed: 1, loot: 1, revived: 0, choices: [], rerolls: 0 })); for (const p of players) p.B = Sim.CHARS[p.char];
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
     for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k] }); return S;
   }

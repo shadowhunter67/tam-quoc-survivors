@@ -25,7 +25,7 @@ function quit(c) {
 function begin(R) {
   R.S = Sim.create(null, { diff: R.diff, players: R.members.map(c => ({ up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn })), san: R.members[0].san });
   R.S.spawnR = Math.max(...R.members.map(c => c.view)); R.members.forEach((c, i) => { c.pid = i; c.ev = []; });
-  R.names = R.members.map(c => c.name); all(R, { t: 'go', diff: R.diff, names: R.names, chars: R.members.map(c => c.char), ngua: R.members.map(c => c.ngua) }); R.members.forEach((c, i) => send(c, { t: 'you', id: i, pace: R.S.players[i].pace, qn: c.qn })); R.members.forEach(c => { c.qn = []; }); // quân nhu dùng một trận là hết;
+  R.names = R.members.map(c => c.name); all(R, { t: 'go', diff: R.diff, names: R.names, chars: R.members.map(c => c.char), ngua: R.members.map(c => c.ngua) }); R.members.forEach((c, i) => send(c, { t: 'you', id: i, pace: R.S.players[i].pace, qn: c.qn, st: { B: Object.fromEntries(Object.entries(R.S.players[i].B).filter(([, v]) => typeof v === 'number' && v)), greed: R.S.players[i].greed, loot: R.S.players[i].loot } })); R.members.forEach(c => { c.qn = []; }); // quân nhu dùng một trận là hết;
   R.last = performance.now(); R.acc = 0; R.tick = 0; R.han = []; R.dung = ''; stop(R); R.timer = every(() => loop(R)); sendRooms();
 }
 function loop(R) {
@@ -52,7 +52,7 @@ function deal(R, pid) { // phát thẻ cho một người
   const S = R.S, p = S.players[pid];
   R.members.forEach(c => { if (c.pid === pid) send(c, { t: 'lv', level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), left: pickS(R) }); });
 }
-const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo, tt: !!w.tt }])), ps: p.passives, o: p.o, tn: p.tn, tc: p.tuChon });
+const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo, tt: !!w.tt }])), ps: p.passives, o: p.o, tn: p.tn, tc: p.tuChon, pw: z2(p.power), rv: p.revived });
 const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {

@@ -224,7 +224,7 @@
   // lời đồn; ai đã luyện thành (kho lưu có kim) thì mới thấy đủ điều kiện
   function kimThan() {
     let co = 0; try { co = (JSON.parse(localStorage.getItem('tst-save')) || {}).kim; } catch (e) { co = 0; }
-    return co ? `<section><h3>Bất Diệt Kim Thân</h3><p>Trong trận 5, Sinh khí đạt ${Sim.KIM} điểm, ${PASSIVES.giap.name} và ${PASSIVES.thuoc.name} đều cấp ${PASSIVES.giap.max} hoặc đã ghép vào tuyệt kỹ, mình mặc bốn báu vật hoàng kim +${TB.MAX} mà món nào cũng có dòng máu, giảm đòn hoặc hồi máu. Khi đó không gì hạ được bạn nữa, nhưng vàng và trang bị cũng dừng ở lúc ấy.</p></section>` : `<section><h3>Lời đồn</h3><p>Có người dồn cả đời vào sinh khí, khiên thuốc không thiếu thứ gì, mình mang bốn báu vật hộ thân rèn tới tận cùng. Từ đó gươm giáo chẳng làm gì được.</p></section>`;
+    return co ? `<section><h3>Bất Diệt Kim Thân</h3><p>Trong trận 5, Sinh khí đạt ${Sim.KIM} điểm, ${PASSIVES.giap.name} và ${PASSIVES.thuoc.name} đều cấp ${PASSIVES.giap.max} hoặc đã ghép vào tuyệt kỹ, mình mặc bốn báu vật hoàng kim +${TB.MAX} mà món nào cũng có dòng máu, giảm đòn hoặc hồi máu. Khi đó không gì hạ được bạn nữa, vàng và trang bị vẫn nhặt được như thường.</p></section>` : `<section><h3>Lời đồn</h3><p>Có người dồn cả đời vào sinh khí, khiên thuốc không thiếu thứ gì, mình mang bốn báu vật hộ thân rèn tới tận cùng. Từ đó gươm giáo chẳng làm gì được.</p></section>`;
   }
   function trangBi() {
     cv = null; S = null; document.title = 'Trang bị và báu vật | Wiki Tam Quốc Survivors'; const D = Object.values(TB.MON), pt = v => Math.round(v * 100) + '%', L = D.filter(m => m.bac === 'h'), chu = L.map(m => bo([m.ten, TB.O[m.o], CHARS[m.chu].name, ...TB.dong(m, 0)].join(' ')));

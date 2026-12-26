@@ -100,12 +100,14 @@ else if (kind === 'luat') {
   { // hệ số nhóm: thêm người thì địch luôn cứng hơn, trùm nhiều máu hơn; sát thương nằm trong khoảng hợp lý
     for (let d = 0; d < 5; d++) { let cu = 0, trum = 0; for (let n = 1; n <= 10; n++) { const S = Sim.create(1, n > 1 ? { diff: d, players: Array.from({ length: n }, () => ({ char: 'luubi' })) } : { diff: d, char: 'luubi' }); assert(S.tough > cu && S.bossMul > trum && S.pain > 0.8 && S.pain < 2.4, `hệ số nhóm ${n} người trận ${d + 1} lệch`); cu = S.tough; trum = S.bossMul; } }
   }
-  { // Bất Diệt Kim Thân: đủ điều kiện thì không mất máu, vàng dừng; thiếu một điều kiện thì không thành
+  { // Bất Diệt Kim Thân: đủ điều kiện thì không mất máu, vẫn nhận vàng; thiếu một điều kiện thì không thành
     const du = ['h:dongtrac+5', 'h:huachu+5', 'h:hahaudon+5', 'h:hoada+5'], thu = (tb, f) => { const S = Sim.create(3, { char: 'huachu', diff: 4, tb }), p = S.p; p.tn.sinh = 150; p.passives = { giap: 5, thuoc: 5 }; if (f) f(p); S.t = 600; S.firstBox = 1e9; let ok = 0; for (let i = 0; i < 60 * 20 && S.mode === 'play'; i++) { p.next = 1e9; Sim.step(S, 0, 0); ok += S.events.filter(e => e.k === 'kim').length; S.events.length = 0; } return [ok, S.mode, p.hp === p.maxHp, S.gold]; };
-    const [n, mode, day, vang] = thu(du); assert(n === 1 && mode === 'play' && day && vang === 0, 'Kim Thân phải bất tử và không nhận vàng: ' + [n, mode, day, vang]);
+    const [n, mode, day, vang] = thu(du); assert(n === 1 && mode === 'play' && day && vang > 0, 'Kim Thân phải bất tử và vẫn nhận vàng: ' + [n, mode, day, vang]);
     for (const [tb, f] of [[du.slice(1)], [['h:lubo+5', ...du.filter(x => !x.includes('hahaudon'))]], [du.map(x => x.replace('+5', '+4'))], [du, p => { p.tn.sinh = 145; }], [du, p => { p.passives.giap = 4; }]]) assert(thu(tb, f)[0] === 0, 'thiếu điều kiện mà vẫn thành Kim Thân');
     for (const o of Object.keys(TrangBi.O)) assert(Object.values(TrangBi.MON).some(m => m.o === o && m.bac === 'h' && (m.b.hp || m.b.armor || m.b.regen)), 'ô ' + o + ' không có báu vật hộ thân');
   }
+  { // bảng chỉ số ở màn dừng
+    const S = Sim.create(1, { char: 'quanvu', up: { luc: 5, doankiem: 5 }, tb: ['h:quanvu+5'], qn: ['song'] }), o = () => Object.fromEntries(Sim.chiSo(S.p).map(([t, v]) => [t, v])), a = o(); S.p.passives = { giap: 5 }; const b = o(); assert(a['Sát thương'] >= 0.25 - 1e-9 && a['Số lần tự đứng dậy còn'] === 1 && Math.abs(b['Giảm mỗi đòn'] - a['Giảm mỗi đòn'] - 6) < 1e-9, 'bảng chỉ số'); for (const c in Sim.CHARS) assert(Sim.chiSo(Sim.create(1, { char: c }).p).every(([t, v]) => t && Number.isFinite(v)), c + ' chỉ số hỏng'); }
   { // bình máu hồi cả đội, trừ người đã ngã
     const S = Sim.create(4, { players: ['quanvu', 'duongho', 'luubi', 'truongphi'].map(char => ({ char })) }), P = S.players; P.forEach((q, i) => { q.x = i * 900; q.y = 0; q.hp = 10; }); P[2].dead = true; P[2].hp = 0; P[3].hp = P[3].maxHp - 5; S.gems.push({ id: 1, x: 0, y: 0, v: 0, pull: 0, heal: 20 }); P[0].next = 1e9; for (const q of P) q.B.regen = 0; Sim.step(S);
     assert(Math.round(P[0].hp) === 30 && Math.round(P[1].hp) === 40 && P[2].hp === 0 && P[3].hp === P[3].maxHp, 'bình máu phải hồi cả đội: ' + P.map(q => q.hp)); }
