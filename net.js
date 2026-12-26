@@ -101,8 +101,8 @@
       s.k = NAMES[a[1]]; [s.tx_, s.ty_, s.r] = a.slice(2, 5); s.evo = a[5] & 4 ? 2 : a[5] & 1; s.small = !!(a[5] & 2); s.o = a[6];
       s.life = a[7]; s.vx = a[8]; s.vy = a[9];
     });
-    S.vung = (m.V || []).map(([x, y, r, t, T, q]) => ({ x, y, r, t, T, q: q | 0 }));
-    S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; });
+    S.vung = (m.V || []).map(([x, y, r, t, T, q, kieu, a, d, trong, goc]) => ({ x, y, r, t, T, q: q | 0, kieu: kieu | 0, a: a || 0, d: d || 0, trong: trong || 0, goc: goc || 0 }));
+    S.eshots = merge(S, 'H', m.H, (s, a) => { if (s.tx_ !== undefined) { s.vx = a[1] - s.tx_; s.vy = a[2] - s.ty_; } s.tx_ = a[1]; s.ty_ = a[2]; s.r = 8; s.tr = a[3]; s.a = a[4]; });
     S.gems = merge(S, 'G', m.G, (g, a) => { g.tx_ = a[1]; g.ty_ = a[2]; g.nam = a[3] === -200; g.box = !g.nam && a[3] < -100 ? Math.min(3, -100 - a[3]) : 0; g.heal = a[3] === -1; g.coin = a[3] < -1 && !g.box && !g.nam ? -1 - a[3] : 0; g.v = Math.max(0, a[3]); });
     if (m.B) { S.bossSpawned = true; S.boss = { hp: m.B[0], maxHp: m.B[1], dead: false }; } else if (S.boss) S.boss.dead = true;
     S.events.push(...m.ev); if (!m.c) Net.on_.resume();

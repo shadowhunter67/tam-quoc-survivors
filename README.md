@@ -13,7 +13,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 - Ngũ hành: mỗi phe và mỗi trận mang một hành. Khắc hành của trận thì đánh mạnh hơn 20%, bị khắc thì yếu đi 15%.
 - Trang bị: hạ trùm rơi đồ trắng, xanh hoặc báu vật hoàng kim riêng của từng tướng; trùng món thì tự rèn thêm một bậc. Dữ liệu ở `trang-bi.js`.
 - Quân địch học thêm chiêu theo thời gian (chùm tên, ném đá, tử sĩ, mưa tên); đứng yên một chỗ là bị ném đá lửa. Chi tiết trùm và cách né có trong wiki.
-- 5 trùm, mỗi người một bộ chiêu riêng có vệt đỏ báo trước: Trương Giác gọi sét, Lữ Bố lao ba lần, Viên Thiệu dựng tường tên, Tào Tháo mọc hàng kiếm, Tư Mã Ý hiện ra sau lưng. Dưới nửa máu trùm nổi giận, thêm một chiêu. Ở trận vô hạn, cả 36 tướng đều có thể ra làm trùm, mỗi người một bộ chiêu.
+- 5 trùm, mỗi người một bộ chiêu riêng có vệt đỏ báo trước: Trương Giác gọi sét, Lữ Bố lao ba lần, Viên Thiệu dựng tường tên, Tào Tháo mọc hàng kiếm, Tư Mã Ý hiện ra sau lưng. Dưới nửa máu trùm nổi giận, thêm một chiêu và tung chiêu tủ riêng. Cả 36 trùm đều có biểu tượng, màu và hoa văn đòn đánh riêng. Ở trận vô hạn, cả 36 tướng đều có thể ra làm trùm, mỗi người một bộ chiêu.
 
 ## Chơi nhóm (tối đa 10 người)
 
@@ -31,7 +31,7 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 
 ## Các file
 
-- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 36 tướng. `ky-duyen.js`: ngựa chiến và kỳ duyên khi chơi nhóm. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
+- `sim.js`: luật chơi. `tuyet-ky.js`: tuyệt kỹ riêng của 36 tướng. `ky-duyen.js`: ngựa chiến và kỳ duyên khi chơi nhóm. `trum.js`: chiêu tủ của 36 trùm. `trum-ve.js`: hình đòn của trùm. `room.js`: phòng chơi nhóm. `net.js`: kết nối. `view.js`: hình, tiếng, giao diện. `host.js`: máy chủ LAN.
 - `node test-sim.js 1 luat`: kiểm tra luật chơi.
 - `node dong-dau.js`: đóng dấu phiên bản, chạy trước khi đẩy lên để người chơi nhận được bản mới.
 - `canh.js`, `anh/`: cảnh năm chiến trường, quân địch riêng từng trận, tranh nền; ảnh do `cat-canh.py` cắt sẵn.

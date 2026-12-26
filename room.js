@@ -56,15 +56,15 @@ const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]
 const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 function snap(R, c) {
-  const S = R.S, me = S.players[c.pid], far = c.view + 120, near = o => Math.abs(o.x - me.x) < far && Math.abs(o.y - me.y) < far;
+  const S = R.S, me = S.players[c.pid], far = c.view + 120, near = o => o.k === 'hinhno' || Math.abs(o.x - me.x) < far && Math.abs(o.y - me.y) < far;
   const B = S.boss && !S.boss.dead ? S.boss : null;
   send(c, { t: 's', T: z2(S.t), m: S.mode, k: S.kills, g: z(S.gold), L: [S.p.level, S.p.xp, S.p.next], me: gear(me), c: +!!me.choices.length, B: B && [z(B.hp), z(B.maxHp)], bs: S.bosses, lo: S.lord, ev: c.ev.filter(e => e.x === undefined || near(e)),
     P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, z2(Math.max(0, p.inv)), +p.dead, z2(p.rev), +!!p.choices.length, +p.kim]),
     // cờ: 0-3 trạng thái, 4 vừa trúng đòn, 8 choáng, 16 băng, 32 cháy, 64 tử sĩ; hướng lao chỉ gửi khi đang lấy đà
     E: S.enemies.filter(near).map(e => { const a = [e.id, TYPES.indexOf(e.type), z(e.x), z(e.y), e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0) + 64 * !!e.no + 128 * (e.burn > 0 ? e.tang || 1 : 0)]; if (e.st === 1 && e.ax) a.push(z2(e.ax), z2(e.ay)); return a; }),
     S: S.shots.filter(near).map(s => [s.id, NAMES.indexOf(s.k), z(s.x), z(s.y), z(s.r), +!!s.evo + 2 * !!s.small + 4 * (s.evo > 1), s.p.id, z2(s.life), z(s.vx), z(s.vy)]),
-    V: S.vung.filter(h => h.cho <= 0 && near(h)).map(h => [z(h.x), z(h.y), z(h.r), z2(h.t), z2(h.T), h.q | 0]),
-    H: S.eshots.filter(near).map(s => [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.nam ? -200 : m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
+    V: S.vung.filter(h => h.cho <= 0 && (h.kieu || near(h))).map(h => h.kieu ? [z(h.x), z(h.y), z(h.r), z2(h.t), z2(h.T), 0, h.kieu, z2(h.a || 0), z(h.d || 0), z(h.trong || 0), z2(h.goc || 0)] : [z(h.x), z(h.y), z(h.r), z2(h.t), z2(h.T), h.q | 0]),
+    H: S.eshots.filter(near).map(s => s.tr ? [s.id, z(s.x), z(s.y), 1, z2(Math.atan2(s.vy, s.vx))] : [s.id, z(s.x), z(s.y)]), G: S.gems.filter(m => m.box || near(m)).map(m => [m.id, z(m.x), z(m.y), m.nam ? -200 : m.box ? -100 - m.box : m.heal ? -1 : m.coin ? -1 - m.coin : m.v]) });
   c.ev = [];
 }
 
