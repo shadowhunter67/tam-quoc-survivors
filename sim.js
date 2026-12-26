@@ -57,7 +57,7 @@
     moc: { ten: 'Độc', desc: 'mất thêm 50% sát thương của đòn đó trong 5 giây, trong lúc ấy địch đánh yếu đi 20%', t: 5, v: 0.5, yeu: 0.2 },
     thuy: { ten: 'Thấm lạnh', desc: 'địch chậm 40% trong 2 giây, trùm chỉ chậm 16%', t: 2, cham: 0.4, doi: { t: 3, cham: 0.55, desc: 'địch chậm 55% trong 3 giây' } }, // doi: tướng mặc đủ 3 món của chính phe mình; chậm và choáng không cộng dồn nên phải mạnh hơn mới có ích
     hoa: { ten: 'Bỏng', desc: 'mất thêm 70% sát thương của đòn đó trong 3 giây', t: 3, v: 0.7 },
-    tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3, doi: { t: 0.9, nghi: 2, desc: 'choáng 0,9 giây, mỗi tên 2 giây một lần' } },
+    tho: { ten: 'Choáng', desc: 'địch đứng im 0,6 giây, mỗi tên tối đa 3 giây một lần; trùm không choáng mà chậm 12%', t: 0.6, nghi: 3, cham: 0.3, doi: { t: 0.9, nghi: 2, cong: { trum: 0.1 }, desc: 'choáng 0,9 giây, mỗi tên 2 giây một lần, đánh trùm đau thêm 10%' } },
   };
   const boDo = L => { const n = {}; for (const [m] of L) if (m.chu) { const s = CHARS[m.chu].side; n[s] = (n[s] || 0) + 1; } return n; }; // đếm báu vật đang mặc theo phe
   const hanhTran = S => S.D && S.D.hanh === null ? null : (S.D || DIFFS[S.diff]).endless && S.bosses ? hanhCua(S.lord) : (S.D || DIFFS[S.diff]).hanh; // trận vô hạn: từ trùm thứ hai thì theo hành của trùm
@@ -146,7 +146,7 @@
     for (const k in SHOP) if (SHOP[k].b && u(k)) cong(SHOP[k].b, u(k)); for (const j of duyen) if (KD.DUYEN[j].t.includes(char)) cong(KD.DUYEN[j].b, 1); // buff của tướng + cửa hàng + kỳ duyên + ngựa
     if (N) { cong(N.b, N.chu.includes(char) ? 1.5 : 1); B.huc = N.huc; B.thoat = N.thoat; }
     for (const [m, lv] of TB.doc(o.tb)) cong(m.b, TB.heSo(m, lv, char)); // trang bị đang mặc
-    for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); } } // bộ hoàng kim
+    for (const [s, k] of Object.entries(boDo(TB.doc(o.tb)))) { if (k > 1) cong(TB.BO[s][1], 1); if (k > 2) { cong(TB.BO[s][2], 1); B.nh.push(PHE_HANH[s]); const d = HIEU[PHE_HANH[s]].doi; if (s === B.side && d && d.cong) cong(d.cong, 1); } } // bộ hoàng kim
     const qn = locQN(o.qn); if (qn.includes('song')) cong({ song: 1 }, 1); if (qn.includes('doi')) cong({ rerolls: 2 }, 1);
     const boKim = TB.boKim(TB.doc(o.tb)), hp = 100 + 10 * u('mau') + (B.hp || 0);
     return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, boKim, kim: false,
