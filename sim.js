@@ -9,14 +9,14 @@
   // ---- tướng: mỗi người một tuyệt kỹ khởi đầu và một buff riêng. Thêm tướng: thêm một dòng ở đây + một hàng ảnh cùng mã trong cat-sprite.py ----
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
   const CHARS = {
-    luubi: { name: 'Lưu Bị', side: 'thuc', buff: 'Nhân đức', desc: 'Tự hồi 1,2 máu mỗi giây, đồng đội đứng gần cũng được hồi', regen: 1.2, share: 1 },
+    luubi: { name: 'Lưu Bị', side: 'thuc', buff: 'Nhân đức', desc: 'Tự hồi 1,2 máu mỗi giây, đồng đội đứng gần cũng được hồi. Máu tối đa +20', regen: 1.2, share: 1, hp: 20 },
     quanvu: { name: 'Quan Vũ', side: 'thuc', buff: 'Võ thánh', desc: '+15% tỉ lệ chí mạng', crit: 0.15 },
-    truongphi: { name: 'Trương Phi', side: 'thuc', buff: 'Tiếng thét Trường Bản', desc: 'Trúng đòn thì quát choáng mọi quân ở gần 1,2 giây (4 giây một lần)', shout: 1.2 },
+    truongphi: { name: 'Trương Phi', side: 'thuc', buff: 'Tiếng thét Trường Bản', desc: 'Trúng đòn thì quát choáng quân ở gần 1,2 giây (mỗi 4 giây). Máu tối đa +20', shout: 1.2, hp: 20 },
     trieuvan: { name: 'Triệu Vân', side: 'thuc', buff: 'Thất tiến thất xuất', desc: '22% né hoàn toàn đòn đánh', dodge: 0.22 },
-    gialuong: { name: 'Gia Cát Lượng', side: 'thuc', buff: 'Thần cơ diệu toán', desc: 'Luôn được chọn trong 4 thẻ thay vì 3', cards: 1 },
+    gialuong: { name: 'Gia Cát Lượng', side: 'thuc', buff: 'Thần cơ diệu toán', desc: 'Luôn được chọn trong 4 thẻ thay vì 3, máu tối đa +20', cards: 1, hp: 20 },
     macsieu: { name: 'Mã Siêu', side: 'thuc', buff: 'Tây Lương thiết kỵ', desc: 'Tốc độ di chuyển +18%, máu tối đa +20', pace: 0.18, hp: 20 },
     hoangtrung: { name: 'Hoàng Trung', side: 'thuc', buff: 'Bách phát bách trúng', desc: '+30% sát thương lên quân ở xa', far: 0.3 },
-    nguydien: { name: 'Ngụy Diên', side: 'thuc', buff: 'Cuồng cốt', desc: 'Cứ hạ 12 quân thì hồi 2 máu', leech: 2 },
+    nguydien: { name: 'Ngụy Diên', side: 'thuc', buff: 'Cuồng cốt', desc: 'Cứ hạ 12 quân thì hồi 3 máu', leech: 3 },
     nguyetanh: { name: 'Hoàng Nguyệt Anh', side: 'thuc', buff: 'Kỳ tài', desc: 'Kỹ năng tiến hóa được từ cấp 5, không cần chờ cấp 6', early: 1 },
     taothao: { name: 'Tào Tháo', side: 'nguy', buff: 'Gian hùng', desc: 'Vàng nhận được +60%, máu tối đa +20', greed: 0.6, hp: 20 },
     hahaudon: { name: 'Hạ Hầu Đôn', side: 'nguy', buff: 'Cương liệt', desc: 'Trúng đòn thì phản 60 sát thương ra xung quanh', thorn: 60 },
@@ -24,12 +24,12 @@
     dienvi: { name: 'Điển Vi', side: 'nguy', buff: 'Cổ chi Ác Lai', desc: 'Máu càng ít đánh càng đau, tối đa +60%', rage: 0.6 },
     huachu: { name: 'Hứa Chử', side: 'nguy', buff: 'Hổ si', desc: 'Máu tối đa +50', hp: 50 },
     tumay: { name: 'Tư Mã Ý', side: 'nguy', buff: 'Ẩn nhẫn', desc: 'Mỗi phút trôi qua sát thương +10%', patient: 0.1 },
-    quachgia: { name: 'Quách Gia', side: 'nguy', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 55% tăng thêm một bậc', upbox: 0.55 },
+    quachgia: { name: 'Quách Gia', side: 'nguy', buff: 'Quỷ mưu', desc: 'Rương nhặt được có 55% tăng thêm một bậc. Máu tối đa +20', upbox: 0.55, hp: 20 },
     tonsach: { name: 'Tôn Sách', side: 'ngo', buff: 'Tiểu Bá Vương', desc: 'Tầm và cỡ mọi kỹ năng +16%', area: 0.16 },
     tonquyen: { name: 'Tôn Quyền', side: 'ngo', buff: 'Chế hành', desc: 'Thêm 3 lần đổi thẻ mỗi ván', rerolls: 3 },
-    chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Mọi đòn đánh trực tiếp đều đốt cháy quân địch 3 giây (tới 5 tầng) và làm chậm 40%. Máu tối đa +30', burn: 1, hp: 30 },
+    chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Đòn đánh đốt cháy tới 5 tầng, làm chậm 40%. Máu +30', burn: 1, hp: 30 },
     lucton: { name: 'Lục Tốn', side: 'ngo', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 14% phát nổ', boom: 0.14 },
-    camninh: { name: 'Cam Ninh', side: 'ngo', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%', loot: 0.6 },
+    camninh: { name: 'Cam Ninh', side: 'ngo', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%, máu tối đa +20', loot: 0.6, hp: 20 },
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
     lubo: { name: 'Lữ Bố', side: 'quan', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
     dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 40%, máu tối đa +20', charm: 0.4, hp: 20 },
@@ -43,8 +43,8 @@
     duongho: { name: 'Dương Hỗ', side: 'tan', buff: 'Khinh cừu hoãn đới', desc: 'Bình máu rơi nhiều gấp rưỡi và hồi thêm một nửa', kind: 0.5 },
     dangngai: { name: 'Đặng Ngải', side: 'tan', buff: 'Đồn điền', desc: 'Mỗi phút trôi qua được thêm 12 máu tối đa', farm: 12 },
     chunghoi: { name: 'Chung Hội', side: 'tan', buff: 'Dã tâm', desc: 'Mỗi ô kỹ năng, bổ trợ đang có cho +6% sát thương', ambit: 0.06 },
-    vanuong: { name: 'Văn Ương', side: 'tan', buff: 'Đơn kỵ phá vạn quân', desc: 'Mỗi quân địch ở gần cho +2,5% sát thương, tối đa +40%', crowd: 0.025 },
-    nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 12% máu', lvheal: 0.12 },
+    vanuong: { name: 'Văn Ương', side: 'tan', buff: 'Đơn kỵ phá vạn quân', desc: 'Mỗi quân ở gần +2,5% sát thương, tối đa +40%. Máu +20', crowd: 0.025, hp: 20 },
+    nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 16% máu', lvheal: 0.16 },
   };
   for (const c in CHARS) CHARS[c].w = 'k_' + c; // kỹ năng khởi đầu là tuyệt kỹ riêng (tuyet-ky.js)
   // Ngũ hành: mỗi phe một hành, mỗi trận một hành. Mình khắc hành của trận thì đánh mạnh hơn, bị khắc thì yếu đi. khac = hành bị mình khắc
