@@ -534,9 +534,9 @@
     if (screen === 'pause') { closeOv(); screen = 'play'; return; } if (screen !== 'play' || S.mode !== 'play') return;
     screen = 'pause'; overlay('<h2>Đang dừng</h2><p>Trận này đã nhặt được ' + money(vangMinh()) + ', bỏ trận vẫn giữ.</p>' + bangDo() + bangTN() + '<div class="row dung"><button class="go" id="go">Chơi tiếp</button><button class="alt" id="ghep">Bảng ghép</button><button class="alt" id="quit">Bỏ trận</button></div>'); $('ghep').onclick = () => bangGhep(() => { screen = 'play'; pause(); }); $('quit').onclick = () => { bank(false); showMenu(); }; $('go').onclick = pause; $('go').focus({ preventScroll: true });
   }
-  // ---- nhạc nền: nhac/menu.mp3, tran.mp3, trum.mp3; thiếu file nào thì im lặng bài đó ----
+  // ---- nhạc nền: nhac/menu, tran, trum. Máy mở được Opus thì tải .ogg cho nhẹ, không thì dùng .mp3; thiếu file nào thì im lặng bài đó ----
   const tracks = {}; let touched = false;
-  for (const n of ['menu', 'tran', 'trum']) { const a = tracks[n] = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; a.onerror = () => { a.bad = true; }; a.src = 'nhac/' + n + '.mp3'; }
+  for (const n of ['menu', 'tran', 'trum']) { const a = tracks[n] = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; const nhe = !!a.canPlayType('audio/ogg; codecs=opus'); a.onerror = () => { if (a.src.endsWith('.ogg')) { a.src = 'nhac/' + n + '.mp3'; a.wait = false; } else a.bad = true; }; a.src = 'nhac/' + n + (nhe ? '.ogg' : '.mp3'); }
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { touched = true; }); // trình duyệt chỉ cho phát sau khi người dùng bấm
   function music(dt) {
     if (!touched) return; const fight = ['play', 'cards', 'pause', 'netpause', 'wait', 'noi'].includes(screen), want = fight ? (S.boss && !S.boss.dead && !tracks.trum.bad ? 'trum' : 'tran') : 'menu';
