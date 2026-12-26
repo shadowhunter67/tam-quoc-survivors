@@ -70,7 +70,7 @@
   Net.join = (hello, code) => { thu = null; return vao(hello, code); };
   async function vao(hello, code) {
     dong(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return;
-    const P = peer = new Peer(CAU_HINH); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail('Hai máy chưa nối được với nhau, thường do mạng một bên chặn. Thử cho một bên đổi sang 4G hoặc wifi phát từ điện thoại, rồi bấm Vào phòng lại. Chủ phòng nhớ để mở trang trò chơi.'); }, thu ? 10000 : 20000);
+    const P = peer = new Peer(CAU_HINH); let in_ = false; const slow = setTimeout(() => { if (my === turn && !in_) fail((thu ? 'Hai máy chưa nối được với nhau, thường do mạng một bên chặn.' : 'Chưa vào được phòng ' + code + '. Xem lại mã phòng trước. Nếu mã đúng thì thường do mạng một bên chặn.') + ' Thử cho một bên đổi sang 4G hoặc wifi phát từ điện thoại, rồi bấm Vào phòng lại. Chủ phòng nhớ để mở trang trò chơi.'); }, thu ? 10000 : 20000);
     P.on('open', () => {
       if (my !== turn || in_ || Net.ws) return; const c = P.connect(PRE + code, { reliable: true, serialization: 'raw' }), ws = { readyState: 0, send: s => { if (c.open) c.send(s); }, close: () => c.close() };
       c.on('open', () => { if (my !== turn) return; in_ = true; clearTimeout(slow); ws.readyState = 1; Net.ws = ws; Net.code = code; Net.send(hello); clearInterval(watch); watch = setInterval(() => { if (Net.on && !document.hidden && performance.now() - heard > 12000) drop(ws); }, 1000); });
