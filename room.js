@@ -31,7 +31,7 @@ function quit(c, rot) {
 function thaTreo(R) { const pid = R.treo.pid; R.treo = null; R.dung = ''; Sim.leave(R.S, pid, true); baoDung(R); } // hết giờ chờ, hoặc có người bấm chơi tiếp
 function vaoTran(R, c, lai) { // gửi mọi thứ một máy cần để hiện trận
   const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua) });
-  send(c, { t: 'you', id: c.pid, lai: +!!lai, tu: z2(p.vaoLuc || 0), qn: lai ? [] : c.qn, ...chiSo(p) });
+  send(c, { t: 'you', id: c.pid, lai: +!!lai, tu: z2(p.vaoLuc || 0), qn: lai ? [] : c.qn, dq: +!!(p.daQN = p.daQN || (!lai && c.qn.length > 0)), kt: R.S.kimT, kb: R.S.kimB, ...chiSo(p) });
 }
 const chiSo = p => ({ pace: p.pace, st: { B: Object.fromEntries(Object.entries(p.B).filter(([, v]) => typeof v === 'number' && v)), greed: p.greed, loot: p.loot } });
 function noiLai(c) { // máy vừa nối tới mang khóa của một người trong phòng thì cho về đúng chỗ cũ
@@ -61,7 +61,7 @@ function loop(R) {
   const over = S.mode === 'win' || S.mode === 'dead';
   if (over || now - (R.sent || 0) >= (R.members.length > 4 ? 80 : 48)) { R.sent = now; R.members.forEach(c => { if (c.pid != null && c.queued() < maxQueue) snap(R, c); }); } // máy nào nhận không kịp thì bỏ bớt khung
   if (over) {
-    stop(R); R.members.forEach(c => { if (c.pid == null) return; const p = S.players[c.pid]; send(c, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold - (p.goldTru || 0)), bossGold: (S.bossGold || 0) - (p.bossTru || 0), bosses: S.bosses, lord: S.lord, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened }); }); // vào giữa trận thì chỉ tính vàng từ lúc vào
+    stop(R); R.members.forEach(c => { if (c.pid == null) return; const p = S.players[c.pid]; send(c, { t: 'end', win: S.mode === 'win', gold: Math.floor(S.gold - (p.goldTru || 0)), bossGold: (S.bossGold || 0) - (p.bossTru || 0), bosses: S.bosses, kt: S.kimT, kb: S.kimB, lord: S.lord, kills: S.kills, level: S.p.level, time: S.t, diff: S.diff, boss: S.bossSpawned, opened: S.opened }); }); // vào giữa trận thì chỉ tính vàng từ lúc vào
     R.S = null; R.vang.clear(); R.members.forEach(c => { c.pid = null; }); sendRoom(R); sendRooms();
   }
 }

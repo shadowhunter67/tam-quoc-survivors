@@ -1,0 +1,66 @@
+// Bảng xếp hạng trận 5. Ai cũng xem được; muốn có tên thì đăng nhập Google và tự chọn tên hiện ra.
+// Mỗi người một dòng ở bxh/{bảng}/nguoi/{uid}, bảng = kiểu-kỳ: kiểu don, donqn (đơn có quân nhu), nhom; kỳ moi (mọi lúc) hoặc t{tuần}. Luật ở firestore.rules.
+(function () {
+  'use strict';
+  const KHOA = 'tst-xh', TOP = 30, KIEU = { don: 'Đơn', donqn: 'Đơn + quân nhu', nhom: 'Nhóm' };
+  const tuan = (ms = Date.now()) => Math.floor((ms - 320400000) / 604800000); // tuần đổi lúc 0 giờ thứ Hai, giờ Việt Nam; trùng công thức trong firestore.rules
+  const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), so = x => Math.max(0, Math.floor(+x) || 0);
+  const locTen = v => [...String(v).replace(/[\p{C}<>\\"]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim();
+
+  // H = { TK, overlay(html), dong(d): ô tướng, fmt(giây), ten(mã tướng), docTen(), ghiTen(tên) }
+  window.XepHang = H => {
+    const TK = H.TK, $ = i => document.getElementById(i), nhoXH = () => { try { return JSON.parse(localStorage.getItem(KHOA)) || {}; } catch (e) { return {}; } }, ghiXH = o => { try { localStorage.setItem(KHOA, JSON.stringify(o)); } catch (e) { /* trình duyệt chặn lưu */ } };
+    const cache = {}; let kieu = 'don', ky = 'tuan', ve = null, dangGui = null, lanGui = -1e9, loiGui = '', suaTen = false, lan = 0;
+    const bang = (k, y) => k + '-' + (y === 'moi' ? 'moi' : 't' + tuan()), coTen = () => !!nhoXH().bat && TK.co;
+    const cho = () => nhoXH().cho || {};
+    function nop(kq) { // hết một trận 5: giữ thành tích tốt nhất chưa gửi của từng bảng, gửi được thì gửi luôn
+      if (!(kq.t >= 60)) return null; const o = nhoXH(); o.cho = o.cho || {}; const k = kq.nhom ? 'nhom' : kq.qn ? 'donqn' : 'don';
+      for (const y of ['moi', 'tuan']) { const b = bang(k, y); if (!(o.cho[b] && o.cho[b].t >= kq.t)) o.cho[b] = { t: so(kq.t), trum: so(kq.trum), tuong: kq.tuong, cap: so(kq.cap), n: Math.max(1, so(kq.n)), qn: !!kq.qn }; }
+      ghiXH(o); kieu = k; return coTen() ? gui(true) : null;
+    }
+    const chieu = (F, b, u) => F.D.doc(F.db, 'bxh', b, 'nguoi', u);
+    function gui(gap, tenMoi) { // gửi mọi thành tích đang chờ; trả về số bảng vừa lên hạng tốt hơn
+      if (dangGui) return dangGui.then(() => gui(gap, tenMoi)); if (!coTen() || (!gap && performance.now() - lanGui < 30000) || (!tenMoi && !Object.keys(cho()).length)) return Promise.resolve(0);
+      lanGui = performance.now(); loiGui = '';
+      return dangGui = (async () => {
+        let moi = 0; const F = await TK.tai(), u = F.auth.currentUser && F.auth.currentUser.uid; if (!u) return 0; const ten = locTen(H.docTen()) || 'Người chơi';
+        const L = new Set(Object.keys(cho())); if (tenMoi) for (const k in KIEU) for (const y of ['moi', 'tuan']) L.add(bang(k, y));
+        for (const b of L) {
+          const d = cho()[b]; if (!b.endsWith('-moi') && !b.endsWith('-t' + tuan())) { xong(b, d); continue; } // tuần đã qua
+          const s = await F.D.getDoc(chieu(F, b, u)), cu = s.exists() ? s.data() : null, hon = d && (!cu || d.t > cu.t);
+          if (hon || (cu && cu.ten !== ten)) { const x = hon ? d : cu; await F.D.setDoc(chieu(F, b, u), { ten, t: x.t, trum: x.trum, tuong: x.tuong, cap: x.cap, n: x.n, qn: x.qn, luc: F.D.serverTimestamp() }); delete cache[b]; if (hon) moi++; }
+          xong(b, d);
+        }
+        return moi;
+      })().catch(e => { console.warn('Bảng xếp hạng', e); loiGui = 'Chưa ghi được lên bảng. Thành tích được giữ trên máy này, lần sau sẽ tự gửi lại.'; return -1; }).finally(() => { dangGui = null; });
+    }
+    function xong(b, d) { const o = nhoXH(); if (d && o.cho && o.cho[b] && o.cho[b].t === d.t) { delete o.cho[b]; ghiXH(o); } }
+    async function lay(b) { // bảng vừa xem trong một phút thì không tải lại
+      const c = cache[b]; if (c && performance.now() - c.luc < 60000) return c; const F = await TK.tai(), D = F.D, u = F.auth.currentUser && F.auth.currentUser.uid;
+      const q = await D.getDocs(D.query(D.collection(F.db, 'bxh', b, 'nguoi'), D.orderBy('t', 'desc'), D.limit(TOP))), r = q.docs.map(x => Object.assign({}, x.data(), { toi: x.id === u }));
+      let toi = null; if (u && r.length >= TOP && !r.some(x => x.toi)) { const s = await D.getDoc(chieu(F, b, u)); if (s.exists()) toi = s.data(); }
+      return cache[b] = { luc: performance.now(), r, toi };
+    }
+    const hang = (d, i) => `<li class="${d.toi ? 'toi' : ''}"><i class="h${i}">${i || ''}</i>${H.mat(d.tuong)}<span><b>${esc(locTen(d.ten) || 'Người chơi')}</b><small>${esc(H.ten(d.tuong))} · Cấp ${so(d.cap)}${d.n > 1 ? ' · ' + so(d.n) + ' người' : ''}</small></span><span class="kq"><b>${H.fmt(so(d.t))}</b><small>${so(d.trum)} trùm</small></span></li>`;
+    function mo(quay) { if (quay) ve = quay; suaTen = false; veBang(); }
+    function veBang() {
+      const L = ++lan, b = bang(kieu, ky), co = coTen(), nut = (a, k, v, t) => `<button class="opt" data-${a}="${k}" aria-pressed="${k === v}"><b>${t}</b></button>`;
+      H.overlay(`<h2>Bảng xếp hạng trận 5</h2><div class="opts xh2">${nut('y', 'tuan', ky, 'Tuần này')}${nut('y', 'moi', ky, 'Mọi lúc')}</div><div class="opts xh3">${Object.entries(KIEU).map(([k, t]) => nut('k', k, kieu, t)).join('')}</div>
+        <ol class="xh" id="xhL"><li class="tr">Đang tải...</li></ol><p class="got" id="xhT" role="status">${esc(loiGui)}</p>
+        ${co && !suaTen ? `<p class="phu">Tên của bạn trên bảng: <b>${esc(locTen(H.docTen()) || 'Người chơi')}</b> <button class="lk" id="xhS">Đổi tên</button></p>` : `<div class="xhf"><label>Tên hiện trên bảng <input id="xhN" maxlength="16" value="${esc(H.docTen())}" placeholder="Tối đa 16 chữ"></label><button class="go" id="xhG">${co ? 'Lưu tên' : 'Ghi tên lên bảng'}</button></div>${co ? '' : `<p class="phu">${TK.co ? '' : 'Bấm vào sẽ mở đăng nhập Google. '}Mọi người chỉ thấy tên bạn nhập, tướng, cấp và thành tích, không thấy email.</p>`}`}
+        <p class="phu">Xếp theo thời gian trụ được. Luyện thành Bất Diệt Kim Thân thì chỉ tính tới lúc đó${kieu === 'nhom' ? ', kể cả khi đồng đội luyện thành' : ''}. ${ky === 'tuan' ? 'Bảng tuần làm mới lúc 0 giờ thứ Hai.' : ''}</p><div class="row"><button class="alt" id="xhV">Quay lại</button></div>`);
+      const box = $('box'); box.querySelectorAll('[data-y]').forEach(x => x.onclick = () => { ky = x.dataset.y; veBang(); }); box.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { kieu = x.dataset.k; veBang(); });
+      $('xhV').onclick = () => { lan++; loiGui = ''; ve(); }; if ($('xhS')) $('xhS').onclick = () => { suaTen = true; veBang(); $('xhN').focus(); }; if ($('xhG')) $('xhG').onclick = ghiTen;
+      const con = () => L === lan && $('xhL');
+      lay(b).then(({ r, toi }) => { if (con()) { $('xhL').innerHTML = (r.map((d, i) => hang(d, i + 1)).join('') || `<li class="tr">Chưa có ai. Trụ từ 1 phút trong trận 5 là lên được bảng.</li>`) + (toi ? `<li class="tr">Bạn đang ngoài ${TOP} người đầu:</li>` + hang(Object.assign({}, toi, { toi: true }), 0) : ''); } }, e => { console.warn('Bảng xếp hạng', e); if (con()) $('xhL').innerHTML = '<li class="tr">Chưa tải được bảng. Kiểm tra mạng rồi mở lại.</li>'; });
+      if (co && Object.keys(cho()).length) gui().then(n => { if (n > 0 && con()) veBang(); });
+    }
+    async function ghiTen() {
+      const t = locTen($('xhN').value), bao = m => { if ($('xhT')) $('xhT').textContent = m; }, L = lan; if (!t) { bao('Hãy nhập tên trước.'); $('xhN').focus(); return; }
+      H.ghiTen(t); $('xhG').disabled = true;
+      if (!TK.co) { const l = await TK.vao(); if (!TK.co) { if (L === lan && $('xhG')) { $('xhG').disabled = false; bao(l || 'Chưa đăng nhập nên chưa ghi tên được.'); } return; } }
+      const o = nhoXH(); o.bat = 1; ghiXH(o); bao('Đang ghi...'); await gui(true, true); for (const k in cache) delete cache[k]; if (L === lan) { suaTen = false; veBang(); }
+    }
+    return { mo, nop, gui: () => gui(), coTen, tuan };
+  };
+})();

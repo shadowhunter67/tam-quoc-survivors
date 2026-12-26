@@ -43,3 +43,5 @@ Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công c�
 ## Lưu dữ liệu
 
 Tiến độ nằm trong trình duyệt của người chơi. Ai muốn giữ khi đổi máy thì bấm nút hình người và đăng nhập Google, game tự lưu lên Firestore (`tai-khoan.js`, luật truy cập ở `firestore.rules`). Không đăng nhập thì không gửi gì lên mạng.
+
+Bảng xếp hạng trận 5 (`xep-hang.js`) ai cũng xem được. Muốn có tên thì đăng nhập Google và tự chọn tên hiện ra; bảng chỉ ghi tên đó, tướng, cấp và thành tích.

@@ -542,7 +542,7 @@
   }
   // Bất Diệt Kim Thân: dồn hết vào phòng thủ thì không chết nữa. Vàng và trang bị vẫn nhận như thường
   const KIM = 150, xongBT = (p, k) => pas(p, k) >= PASSIVES[k].max || (pas(p, k) > 0 && merged(p, k)); // bổ trợ đã ghép thì hết nâng được nên tính là đủ
-  function xetKim(S) { for (const p of S.live) if (p.boKim && !p.kim && !p.dead && p.tn.sinh >= KIM && xongBT(p, 'giap') && xongBT(p, 'thuoc')) { p.kim = true; p.hp = p.maxHp; S.events.push({ k: 'kim', p: p.id, x: p.x, y: p.y }); } }
+  function xetKim(S) { for (const p of S.live) if (p.boKim && !p.kim && !p.dead && p.tn.sinh >= KIM && xongBT(p, 'giap') && xongBT(p, 'thuoc')) { p.kim = true; p.hp = p.maxHp; if (S.kimT === undefined) { S.kimT = S.t; S.kimB = S.bosses; } S.events.push({ k: 'kim', p: p.id, x: p.x, y: p.y }); } }
   const dangDanh = S => S.mode === 'play' || S.mode === 'levelup';
   // Trận chỉ dừng khi MỌI người còn đứng đều đang chọn thẻ; một người chọn xong là chạy tiếp, ai chưa chọn thì đứng yên và không bị thương (step)
   function xetDung(S) { if (!dangDanh(S)) return; const L = S.players.filter(q => !q.gone && !q.dead); S.mode = L.length && L.every(q => q.choices.length) ? 'levelup' : 'play'; }

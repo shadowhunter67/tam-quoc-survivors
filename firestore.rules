@@ -13,5 +13,22 @@ service cloud.firestore {
       allow create: if chu() && dung() && request.resource.data.rev == 1;
       allow update: if chu() && dung() && request.resource.data.rev == resource.data.rev + 1;
     }
+    // Bảng xếp hạng trận 5: ai cũng xem được 30 dòng đầu; chỉ người đăng nhập Google ghi dòng của chính mình, thành tích không được lùi.
+    match /bxh/{bang}/nguoi/{uid} {
+      function toi() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function tuan() { return string(int((request.time.toMillis() - 320400000) / 604800000)); }
+      function dungBang() { return bang.matches('^(don|donqn|nhom)-moi$') || (bang.matches('^(don|donqn|nhom)-t[0-9]+$') && bang.split('-')[1] == 't' + tuan()); }
+      function hopLe() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
+          && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.t is int && d.t >= 60 && d.t <= 36000 && d.trum is int && d.trum >= 0 && d.trum <= 500
+          && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool && d.luc == request.time;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 30;
+      allow create: if toi() && dungBang() && hopLe();
+      allow update: if toi() && dungBang() && hopLe() && request.resource.data.t >= resource.data.t;
+      allow delete: if toi();
+    }
   }
 }

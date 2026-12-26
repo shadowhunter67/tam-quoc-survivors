@@ -43,10 +43,11 @@
     }
     function doi() { if (!mang()) return; clearTimeout(hen); hen = setTimeout(() => { if (!mang() || chon) return; if (ban) return doi(); if (H.doc() !== mang().goc) chay(); }, 4000); } // bản lưu trên máy vừa đổi
     function veLai() { if (chon && H.ranh() && !xem) xem = true; if (xem) mo(); H.nut(); }
-    async function vao() {
-      loi = tin = ''; if (!F) return; const G = new F.U.GoogleAuthProvider(); G.setCustomParameters({ prompt: 'select_account' });
+    async function vao() { // trả về câu báo lỗi nếu chưa đăng nhập được
+      loi = tin = ''; if (!F) return ''; const G = new F.U.GoogleAuthProvider(); G.setCustomParameters({ prompt: 'select_account' });
       try { const { user } = await F.U.signInWithPopup(F.auth, G), m = mang(); if (!m || m.uid !== user.uid) ghiMang({ uid: user.uid, ten: user.displayName || user.email || '', thu: user.email || '', rev: 0, goc: '', dang: '', luc: 0 }); await chay(); }
       catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(e.code)) loi = thongBao(e); veLai(); }
+      return loi;
     }
     const ra = () => chay(async () => { if (!chon && H.doc() !== mang().goc) await khop(); if (chon) return; ghiMang(null); await F.U.signOut(F.auth); tin = 'Đã đăng xuất. Vàng và đồ vẫn còn trên máy này.'; });
     const chonBan = mangVe => chay(async () => { const d = chon; if (!d) return; chon = null; if (mangVe) return nhan(d); cat(d.v); const m = mang(); m.rev = d.rev; m.goc = d.v; ghiMang(m); await ghi(d.rev + 1); tin = 'Đã dùng bản trên máy này và lưu lên mạng.'; });
@@ -63,6 +64,6 @@
     const kiem = () => { if (mang() && !chon && !ban && H.ranh() && (cho || performance.now() - lanCuoi > 30000)) chay(); }; // mở trang, quay lại tab hoặc về trang chính: xem máy khác có bản mới không
     addEventListener('focus', () => { if (mang() && !H.ranh()) cho = true; kiem(); }); addEventListener('online', () => { lanCuoi = -1e9; kiem(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && F && mang() && !chon && !ban && H.doc() !== mang().goc) { clearTimeout(hen); chay(); } });
-    return { mo: () => { if (!hong) loi = ''; mo(); if (mang() && !chon && !ban && H.doc() !== mang().goc) chay(); }, doi, kiem, vaoTrang: () => { xem = false; if (chon) veLai(); else kiem(); }, get co() { return !!mang(); }, get coDo() { return !trong(H.doc()); }, get dangXem() { return xem; } };
+    return { tai, vao, mo: () => { if (!hong) loi = ''; mo(); if (mang() && !chon && !ban && H.doc() !== mang().goc) chay(); }, doi, kiem, vaoTrang: () => { xem = false; if (chon) veLai(); else kiem(); }, get co() { return !!mang(); }, get coDo() { return !trong(H.doc()); }, get dangXem() { return xem; } };
   };
 })();

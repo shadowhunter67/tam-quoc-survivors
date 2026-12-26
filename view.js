@@ -185,7 +185,7 @@
       case 'boxhint': banner('Có rương báu ở gần, nhặt để lấy thẻ sớm!'); break;
       case 'gem': tone('gem', 0.03, 1100, 1500, 0.06, 0.04, 'sine'); break;
       case 'down': if (S.players.length > 1) { banner(other ? Net.names[e.p] + ' đã ngã, đứng cạnh để cứu!' : 'Bạn đã ngã, chờ đồng đội cứu!'); arp('dn', [330, 247]); } break;
-      case 'kim': banner(other ? Net.names[e.p] + ' luyện thành Bất Diệt Kim Thân!' : 'Bất Diệt Kim Thân! Không gì hạ được bạn nữa'); if (!other) { if (!save.kim) { save.kim = 1; store(); } } ring(e.x, e.y, 110, '#ffd257', 1); toe(e.x, e.y, 24, { c: ['#ffd257', '#fff3b0', '#ffffff'], v: 340, up: 80, g: 200, T: 0.9, s: 7 }); arp('km', [392, 523, 659, 784, 1047, 1319]); break;
+      case 'kim': if (S.kimT === undefined) { S.kimT = S.t; S.kimB = S.bosses; } banner(other ? Net.names[e.p] + ' luyện thành Bất Diệt Kim Thân!' : 'Bất Diệt Kim Thân! Không gì hạ được bạn nữa'); if (!other) { if (!save.kim) { save.kim = 1; store(); } } ring(e.x, e.y, 110, '#ffd257', 1); toe(e.x, e.y, 24, { c: ['#ffd257', '#fff3b0', '#ffffff'], v: 340, up: 80, g: 200, T: 0.9, s: 7 }); arp('km', [392, 523, 659, 784, 1047, 1319]); break;
       case 'revive': banner((other ? Net.names[e.p] : 'Bạn') + ' đã đứng dậy!'); ring(e.x, e.y, 90, '#8df0b4'); arp('rv', [523, 784]); break;
       case 'coin': nums.push({ x: e.x, y: e.y, v: '+' + e.v + ' vàng', crit: true, t: 0 }); tone('coin', 0.03, 1300, 1900, 0.12, 0.07, 'square'); break;
       case 'heal': if (S.players.length > 1) ring(e.x, e.y, 46, '#8df0b4'); if (!other) tone('heal', 0, 500, 1000, 0.25, 0.12, 'sine'); break;
@@ -236,7 +236,7 @@
     const m = SP[k], [x, y] = ANH.mat[k], q = size / 62; return `<span class="mat" style="width:${size}px;height:${size}px"><i style="left:${size / 2 - (x - 3) * q}px;top:${size / 2 - (y - 2) * q}px;width:${m.w * q}px;height:${m.h * q}px;background-size:${atlas.naturalWidth * q}px;background-position:${-(m.x + m.w) * q}px ${-m.y * q}px"></i></span>`;
   }
   function overlay(html) { // trang chính, phòng chờ, cửa hàng có tranh nền kín; lúc đánh thì phủ mờ để còn thấy trận
-    hienTT(null); const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' || screen === 'tk' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
+    hienTT(null); const nen = screen === 'menu' || screen === 'net' ? 'tranh' : screen === 'shop' || screen === 'tk' || screen === 'bxh' ? 'kho' : ''; kin = !!nen; $('box').innerHTML = html; $('ov').className = 'on ' + nen; $('ov').scrollTop = 0; joy = null; }
   // ---- khung thông tin: rê chuột (hoặc chạm, trừ trên thẻ vì chạm thẻ là chọn) vào hình có data-tt = mã kỹ năng/bổ trợ, thêm * là bản tiến hóa ----
   const tt = $('tt'); let ttEl = null;
   function thongTin(m) {
@@ -266,11 +266,13 @@
   // tài khoản Google: giữ bản lưu trên mạng (tai-khoan.js). Mở từ file hoặc máy tự chơi thì không có
   const kyLuc = () => { try { return +localStorage.getItem(BEST) || 0; } catch (e) { return 0; } };
   const TK = !MAY && window.TaiKhoan && /^https?:$/.test(location.protocol) ? window.TaiKhoan({
-    doc: () => JSON.stringify({ s: save, b: kyLuc() }), ranh: () => ['menu', 'shop', 'tk'].includes(screen), ve: () => showMenu(), overlay: h => { screen = 'tk'; overlay(h); },
+    doc: () => JSON.stringify({ s: save, b: kyLuc() }), ranh: () => ['menu', 'shop', 'tk'].includes(screen) && !choPhong, ve: () => showMenu(), overlay: h => { screen = 'tk'; overlay(h); },
     nhan: v => { const r = JSON.parse(v); localStorage.setItem(SKEY, JSON.stringify(r.s || {})); localStorage.setItem(BEST, Math.max(0, Math.floor(+r.b) || 0)); dongBoVe(); },
     tom: v => { let r = {}; try { r = JSON.parse(v); } catch (e) { r = {}; } const s = r.s || {}, n = x => Math.max(0, Math.floor(+x) || 0), bv = Object.keys(TB.locKho(s.kho)).filter(k => TB.MON[k].bac === 'h').length, sh = Object.keys(Sim.SHOP).reduce((a, k) => a + n(s.up && s.up[k]), 0), th = [0, 1, 2, 3].filter(i => n(s.beat) >> i & 1).length; return `<span>${money(n(s.gold))}</span><span>Báu vật hoàng kim: ${bv}/36</span><span>Cửa hàng: ${sh} bậc đã mua</span><span>Đã thắng ${th}/4 trận đầu</span><span>Kỷ lục trận 5: ${n(s.xa) ? fmt(n(s.xa)) : 'chưa có'}</span>`; },
     nut: () => { for (const b of [$('tkn'), $('tkm')]) if (b) { b.classList.toggle('co', TK.co); const t = TK.co ? 'Tài khoản: đang lưu lên mạng' : 'Giữ dữ liệu bằng Google'; b.title = t; b.setAttribute('aria-label', t); } },
   }) : null;
+  const XH = TK && window.XepHang ? window.XepHang({ TK, overlay: h => { screen = 'bxh'; overlay(h); }, mat: c => Sim.isChar(c) ? mat(c, 44) : '', fmt: t => fmt(t), ten: c => ten(c), docTen: () => myName(), ghiTen: t => { try { localStorage.setItem('tst-name', t); } catch (e) { /* trình duyệt chặn lưu */ } } }) : null;
+  let choPhong = false; // đang mở Cửa hàng hoặc Trang bị từ trong phòng chơi nhóm
   let banLuu = null; const thoLuu = () => { try { return localStorage.getItem(SKEY); } catch (e) { return null; } }; // banLuu: bản lưu mà tab này đọc hoặc ghi gần nhất
   const docLuu = () => { // đọc và lọc lại, phòng dữ liệu hỏng
     let r = {}; try { r = JSON.parse(banLuu = thoLuu()) || {}; } catch (e) { r = {}; }
@@ -282,12 +284,12 @@
     for (const k of ['khoiphao', 'khoima']) if (r.up && r.up[k]) s.gold += 150; // món của bản cờ tướng cũ không còn: trả lại vàng
     return s;
   }, save = docLuu();
-  function store() { try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; if (TK) TK.doi(); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
+  function store() { if (choPhong && screen === 'shop') Net.send(hello()); try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; if (TK) TK.doi(); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
   // Mở game ở hai tab: tab kia vừa lưu thì tab này lấy bản mới, không thì lần lưu sau sẽ ghi đè mất đồ và vàng vừa nhận
   function dongBo() { const x = thoLuu(); if (x === null || x === banLuu) return false; Object.assign(save, docLuu()); return true; }
   function dongBoVe() { if (!dongBo()) return; if (screen === 'menu') showMenu(); else if (screen === 'shop') { const y = $('ov').scrollTop; veKho(); $('ov').scrollTop = y; } }
   addEventListener('storage', e => { if (e.key === SKEY) dongBoVe(); }); for (const n of ['focus', 'pageshow']) addEventListener(n, dongBoVe);
-  let veKho = () => showShop();
+  let veKho = () => showShop(); const veTruoc = () => { if (!choPhong) return showMenu(); choPhong = false; screen = 'net'; Net.send(hello()); lobby(); };
   // ---- trang bị rơi từ trùm: ai cũng nhặt được một món riêng, cất ngay vào kho; ô đang trống thì mặc luôn ----
   const doMac = () => O_TB.filter(o => save.mac[o]).map(o => save.mac[o] + '+' + save.kho[save.mac[o]]);
   const vangMinh = () => Math.floor(S.gold);
@@ -295,7 +297,9 @@
   const loiDo = r => (r.bac === 'h' ? 'Báu vật ' : 'Nhặt được ') + r.ten + (r.vang ? ' (đã +5, đổi ' + r.vang + ' vàng)' : r.moi ? '!' : ' +' + r.lv + '!') + (r.hut ? '. Truy nã hụt ' + r.hut + '/' + TB.HUT : '');
   function bank(win) { // cộng vàng đúng một lần mỗi ván
     if (S.banked) return S.banked; dongBo(); if (S.bosses) win = true; const xaMoi = VH(S.diff) && Math.floor(S.t - (S.tu || 0)) > save.xa; if (xaMoi) save.xa = Math.floor(S.t - (S.tu || 0)); const got = vangMinh(); save.gold += got; const d = S.diff, first = win && !(save.beat >> d & 1) && d < 4;
-    if (win && !VH(d)) nhatDo(S.lord); if (win) { save.beat |= 1 << d; if (first) save.diff = d + 1; } store(); return S.banked = { got, first, xaMoi };
+    if (win && !VH(d)) nhatDo(S.lord); if (win) { save.beat |= 1 << d; if (first) save.diff = d + 1; } store();
+    const xh = VH(d) && XH ? XH.nop({ t: Math.floor((S.kimT === undefined ? S.t : Math.min(S.t, S.kimT)) - (S.tu || 0)), trum: S.kimT === undefined ? S.bosses : S.kimB, tuong: S.p.char, cap: S.p.level, n: S.players.length, nhom: !!S.net && S.players.length > 1, qn: !!S.daQN }) : null; // đã có người luyện thành Kim Thân thì chỉ tính tới lúc đó
+    return S.banked = { got, first, xaMoi, xh };
   }
   // ngũ hành: nhãn trên thẻ trận đánh cho biết tướng đang chọn mạnh hay yếu ở trận đó
   const heTag = i => { const h = Sim.DIFFS[i].hanh, v = Sim.heSo(save.char, h); return `<span class="he ${v > 1 ? 'manh' : v < 1 ? 'yeu' : ''}">${ico(h, 26)}${v > 1 ? '+20%' : v < 1 ? '−15%' : '0%'}</span>`; };
@@ -326,15 +330,15 @@
   const thoiNhac = () => { try { localStorage.setItem('tst-nhac', 1); } catch (e) { /* trình duyệt chặn lưu */ } };
   function nhacTK() { let r; try { r = localStorage.getItem('tst-nhac'); } catch (e) { r = 1; } if (!TK || r) return ''; if (TK.co) { thoiNhac(); return ''; } return TK.coDo ? '<div class="nhac"><button id="nhacVao">Đăng nhập để không mất dữ liệu</button><button id="nhacTat" aria-label="Tắt lời nhắc" title="Không nhắc nữa">×</button></div>' : ''; }
   function showMenu() {
-    screen = 'menu';
+    screen = 'menu'; choPhong = false;
     overlay(`<h1 class="home">Tam Quốc Survivors</h1><div id="ban-moi"></div>${nhacTK()}
       <div class="hai"><div class="khung san"><canvas id="duel" width="600" height="380"></canvas><div class="doi" id="doi"></div></div><div class="khung" id="pk">${picker()}</div></div>
       <div class="opts" id="diffs">${Sim.DIFFS.map((d, i) => `<button class="opt" data-i="${i}" aria-pressed="${i === save.diff}" style="${canh(i)}">${heTag(i)}<b>${i + 1}. ${d.name}</b><small>${KHO[i]} · Vàng x${String(d.gold).replace('.', ',')}${VH(i) && save.xa ? '<br>Kỷ lục ' + fmt(save.xa) : ''}</small>${save.beat >> i & 1 && !(VH(i) && save.xa) ? '<span class="an">Đã thắng</span>' : ''}</button>`).join('')}</div>
-      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="ghep">Bảng ghép</button>${TK ? `<button class="alt" id="tkm">${$('tkn').innerHTML}</button>` : ''}<button class="alt" id="amm">${$('am').innerHTML}</button></div>
+      <div class="row stick"><button class="go" id="go">Vào trận</button>${Net.can ? '<button class="alt" id="party">Chơi nhóm</button>' : ''}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="ghep">Bảng ghép</button>${XH ? `<button class="alt" id="bxm" aria-label="Bảng xếp hạng" title="Bảng xếp hạng">${$('bxn').innerHTML}</button>` : ''}${TK ? `<button class="alt" id="tkm">${$('tkn').innerHTML}</button>` : ''}<button class="alt" id="amm">${$('am').innerHTML}</button></div>
       <p class="chi"><a href="wiki.html" target="_blank" rel="noopener" id="wiki">Wiki tuyệt kỹ: số liệu và sân tập của 36 tướng</a></p>
       <p class="chi">Chỉ cần di chuyển, kỹ năng tự ra đòn. Nhặt rương để lấy thẻ sớm, nhặt nam châm để hút hết đồ trên bản đồ, trụ đến phút thứ 4 rồi hạ chủ tướng địch. Trùm ngã thì rơi trang bị, hạ đúng tướng nào mới có báu vật của tướng đó. Phe khắc hành của trận thì đánh mạnh hơn. Trận 5 đánh mãi không dừng. Máy tính: phím mũi tên hoặc WASD. Điện thoại: chạm và kéo.</p>${BAN ? '<p class="ban">Bản ' + BAN + '</p>' : ''}`); doi(); xemBanMoi(); $('ghep').onclick = () => bangGhep(showMenu); $('tbi').onclick = () => showTB(); $('wiki').onclick = () => { $('wiki').href = 'wiki.html#' + save.char; }; // mở đúng tướng đang chọn
     if (Net.can) $('party').onclick = openNet;
-    $('ov').classList.toggle('cotk', !!TK); if (TK) { $('tkm').onclick = $('tkn').onclick = TK.mo; if ($('nhacVao')) { $('nhacVao').onclick = TK.mo; $('nhacTat').onclick = () => { thoiNhac(); $('box').querySelector('.nhac').remove(); }; } TK.vaoTrang(); if (screen !== 'menu') return; }
+    $('ov').classList.toggle('cotk', !!TK); if (TK) { $('tkm').onclick = $('tkn').onclick = TK.mo; if ($('nhacVao')) { $('nhacVao').onclick = TK.mo; $('nhacTat').onclick = () => { thoiNhac(); $('box').querySelector('.nhac').remove(); }; } TK.vaoTrang(); if (screen !== 'menu') return; if (XH) { $('bxm').onclick = $('bxn').onclick = () => XH.mo(showMenu); XH.gui(); } }
     dirty = true; $('go').onclick = start; $('amm').onclick = mute; hienTieng(); $('shop').onclick = showShop; $('go').focus({ preventScroll: true });
     const sel = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { f(b); store(); $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
     sel('diffs', b => { save.diff = +b.dataset.i; doi(); }); bindPicker($('pk'), doi);
@@ -356,7 +360,7 @@
     screen = 'shop'; veKho = () => showTB(); const co = k => Object.hasOwn(save.kho, k), L = Object.values(TB.MON).filter(m => m.o === oTB).sort((a, b) => (co(b.ma) - co(a.ma)) || 'hxt'.indexOf(a.bac) - 'hxt'.indexOf(b.bac)), tran = c => { const i = Sim.DIFFS.findIndex(d => d.lord === c); return i < 0 ? 'chỉ ở trận 5' : 'trận ' + (i + 1) + (i < 4 ? ' và 5' : ''); };
     overlay(`<h2>Trang bị</h2><p>Hạ trùm được một món. Trùng món thì món đó tự rèn thêm một bậc: +${Math.round(TB.REN * 100)}% chỉ số, tối đa +5. Có món rồi thì cũng rèn được bằng vàng. Bạn có ${money(save.gold)}.</p><div class="truyna"><p><b>Truy nã ${save.san.length}/${Sim.MAX_SAN}</b> ${save.san.length ? `Ra lần lượt từ trùm thứ hai của trận 5. Hạ một tướng tới lần thứ ${TB.HUT} chắc chắn rơi báu vật, rơi rồi thì xuống cuối hàng.` : `Bấm Truy nã ở tối đa ${Sim.MAX_SAN} báu vật bên dưới: chủ của chúng sẽ ra lần lượt từ trùm thứ hai của trận 5, hạ tới lần thứ ${TB.HUT} chắc chắn rơi.`}</p>${save.san.map((c, i) => `<div>${mat(c, 40)}<span><b>${i + 1}. ${ten(c)}</b>${(save.hut[c] | 0) >= TB.HUT - 1 ? 'Hạ lần tới chắc chắn rơi' : 'Đã hụt ' + (save.hut[c] | 0) + '/' + TB.HUT}</span><button class="alt" data-s="${c}" aria-label="Bỏ truy nã ${ten(c)}">Bỏ</button></div>`).join('')}</div>${choBau(moi)}${bangBo()}<div class="otb">${O_TB.map(o => { const k = save.mac[o], m = k && TB.MON[k]; return `<button class="opt ${m ? 'b-' + m.bac : ''}" data-o="${o}" aria-pressed="${o === oTB}">${m ? ico(k, 60) : '<span class="ic rong"></span>'}<b>${TB.O[o]}</b><small>${m ? m.ten + (save.kho[k] ? ' +' + save.kho[k] : '') : 'Đang trống'}</small></button>`; }).join('')}</div>
       <div class="shop tb">${L.map(m => { const c = co(m.ma), lv = save.kho[m.ma] || 0, dang = save.mac[m.o] === m.ma, chu = m.chu && m.chu === save.char; return `<div class="item b-${m.bac} ${dang ? 'dang' : ''} ${c ? '' : 'chua'}">${ico(m.ma, 56)}<div><b>${m.ten}${lv ? ' +' + lv : ''}</b><span>${chuDo(m, lv)}</span>${m.chu ? `<span class="chu ${chu ? 'hop' : ''}">${chu ? 'Đúng chủ: đã tính gấp rưỡi' : ten(m.chu) + ' mặc thì gấp rưỡi'}</span><span class="chu">Bộ ${TB.BO[Sim.CHARS[m.chu].side][0]}</span>` : ''}</div><div class="nutb">${c ? `<button class="buy" data-m="${m.ma}">${dang ? 'Cởi ra' : 'Mặc'}</button>${lv < TB.MAX ? `<button class="buy" data-r="${m.ma}" ${save.gold < TB.giaRen(save.kho, m.ma) ? 'disabled' : ''} aria-label="Rèn ${m.ten} lên +${lv + 1}, giá ${TB.giaRen(save.kho, m.ma)} vàng">Rèn ${ico('coin', 20)}${TB.giaRen(save.kho, m.ma).toLocaleString('vi-VN')}</button>` : ''}` : `<small class="noi">${m.chu ? 'Hạ ' + ten(m.chu) + ',<br>' + tran(m.chu) : 'Trùm nào<br>cũng rơi'}</small>`}${m.chu && lv < TB.MAX ? `<button class="alt" data-s="${m.chu}" aria-pressed="${save.san.includes(m.chu)}" ${!save.san.includes(m.chu) && save.san.length >= Sim.MAX_SAN ? `disabled title="Đã đủ ${Sim.MAX_SAN} tướng, bỏ bớt một tướng trước"` : ''}>${save.san.includes(m.chu) ? 'Đang truy nã' : 'Truy nã'}</button>` : ''}</div></div>`; }).join('')}</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>`);
-    if ($('muab')) $('muab').onclick = muaBau; $('go').onclick = showMenu; $('box').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { oTB = b.dataset.o; showTB(); }); $('box').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m, o = TB.MON[k].o; if (save.mac[o] === k) delete save.mac[o]; else save.mac[o] = k; lai(); });
+    if ($('muab')) $('muab').onclick = muaBau; $('go').textContent = choPhong ? 'Về phòng' : 'Quay lại'; $('go').onclick = veTruoc; $('box').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { oTB = b.dataset.o; showTB(); }); $('box').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m, o = TB.MON[k].o; if (save.mac[o] === k) delete save.mac[o]; else save.mac[o] = k; lai(); });
     const lai = () => { store(); const y = $('ov').scrollTop; showTB(); $('ov').scrollTop = y; };
     $('box').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const k = b.dataset.r, c = TB.giaRen(save.kho, k); if (!c || save.gold < c) return; save.gold -= c; save.kho[k]++; tone('buy', 0, 700, 1400, 0.2, 0.12, 'square'); lai(); });
     $('box').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const c = b.dataset.s; save.san = save.san.includes(c) ? save.san.filter(x => x !== c) : Sim.locSan([...save.san, c]); lai(); });
@@ -372,7 +376,7 @@
       const lv = save.up[k], max = d.cost.length, c = d.cost[lv], full = lv >= max;
       return `<div class="item">${ico(k, 56)}<div><b>${d.name}</b><span>${d.desc}</span><span class="pips" aria-label="Cấp ${lv} trên ${max}">${d.cost.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div><button class="buy" data-k="${k}" ${full || save.gold < c ? 'disabled' : ''}>${full ? 'Đã đủ' : ico('coin', 22) + c}</button></div>`;
     }).join('')}</div><div class="row stick"><button class="go" id="go">Quay lại</button></div>`);
-    $('go').onclick = showMenu;
+    $('go').textContent = choPhong ? 'Về phòng' : 'Quay lại'; $('go').onclick = veTruoc;
     $('box').querySelectorAll('.buy').forEach(b => b.onclick = () => b.dataset.q ? muaQN(b.dataset.q) : b.dataset.n ? nguaMoi(b.dataset.n) : buy(b.dataset.k));
     const f = typeof focusKey === 'string' && $('box').querySelector(`.buy[data-k="${focusKey}"]:not(:disabled),.buy[data-n="${focusKey}"],.buy[data-q="${focusKey.slice(3)}"]`); (f || $('go')).focus({ preventScroll: true });
   }
@@ -391,7 +395,7 @@
   }
   function start() {
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
-    dongBo(); const qn = save.qn, tb = doMac(); Net.close(); S = Sim.create(null, { diff: save.diff, up: save.up, char: save.char, ngua: save.cuoi, tb, san: save.san, qn }); S.tb = tb; setSpawnR(); hangBao.length = 0; fx = []; nums = []; shake = 0; acc = 0; gearKey = ''; tnKhoa = ''; screen = 'play'; closeOv(); if (document.activeElement) document.activeElement.blur(); if (!save.beat && matchMedia('(pointer: coarse)').matches) banner('Chạm rồi kéo để đi'); dungQN(qn);
+    dongBo(); const qn = save.qn, tb = doMac(); Net.close(); S = Sim.create(null, { diff: save.diff, up: save.up, char: save.char, ngua: save.cuoi, tb, san: save.san, qn }); S.tb = tb; S.daQN = qn.length > 0; setSpawnR(); hangBao.length = 0; fx = []; nums = []; shake = 0; acc = 0; gearKey = ''; tnKhoa = ''; screen = 'play'; closeOv(); if (document.activeElement) document.activeElement.blur(); if (!save.beat && matchMedia('(pointer: coarse)').matches) banner('Chạm rồi kéo để đi'); dungQN(qn);
   }
   function dungQN(L) { L = Sim.locQN(L).filter(k => save.qn.includes(k)); if (!L.length) return; save.qn = save.qn.filter(k => !L.includes(k)); store(); banner('Dùng quân nhu: ' + L.map(k => Sim.QN[k].name).join(', ')); } // vào trận là trừ
   // ---- chơi nhóm ----
@@ -401,7 +405,7 @@
   function openNet() { note = ''; if (Net.p2p) { Net.S = null; return lobby(); } screen = 'net'; Net.S = null; overlay('<h2>Chơi nhóm</h2><p>Đang nối tới máy chủ...</p>'); Net.connect(hello()); }
   function leaveNet() { if (Net.p2p) { const in_ = Net.room || Net.code || joining; joining = false; Net.close(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return in_ ? lobby() : showMenu(); } if (Net.room) Net.send({ t: 'leave' }); else { Net.close(); showMenu(); } }
   function lobby() {
-    if (Net.on || screen === 'end') return; if (screen === 'noi') { bank(false); note = (Net.room && Net.room.playing ? 'Chỗ cũ của bạn không còn.' : 'Trận đã kết thúc trong lúc bạn mất kết nối.') + ' Vàng nhặt được đã cộng vào kho.'; } screen = 'net'; dirty = true; const R = Net.room, was = document.activeElement && ['nm', 'ma'].includes(document.activeElement.id);
+    if (Net.on || screen === 'end' || screen === 'bxh' || (choPhong && screen === 'shop')) return; if (screen === 'noi') { bank(false); note = (Net.room && Net.room.playing ? 'Chỗ cũ của bạn không còn.' : 'Trận đã kết thúc trong lúc bạn mất kết nối.') + ' Vàng nhặt được đã cộng vào kho.'; } screen = 'net'; dirty = true; const R = Net.room, was = document.activeElement && ['nm', 'ma'].includes(document.activeElement.id);
     if (was) return setTimeout(lobby, 700); // đang gõ tên thì đừng vẽ lại
     const boss = R && R.you === 0; if (Net.p2p && !R) return doors(); joining = false; const cuon = R && $('pk') ? $('ov').scrollTop : 0; // có người đổi tướng thì vẽ lại, giữ chỗ đang cuộn
     overlay('<h2>Chơi nhóm</h2>' + (note ? `<p class="got">${esc(note)}</p>` : '') + (R && Net.code ? `<p class="ma">Mã phòng <b>${esc(Net.code)}</b><button class="alt" id="chep">Chép link mời</button></p>` : '') + (R
@@ -409,12 +413,12 @@
         <div class="lab">Tướng của bạn</div><div id="pk">${picker()}</div>${duyenPhong(R.chars, Sim.isChar(R.chars[R.you]) ? R.chars[R.you] : save.char)}
         <div class="lab">${Sim.DIFFS[R.diff].name}</div><p>${R.playing ? 'Phòng đang đánh. Chọn tướng rồi vào luôn: bạn được nhận bù lượt thẻ và điểm tiềm năng cho kịp cả đội, vàng tính từ lúc vào.' : 'Chơi nhóm luôn đánh trận 5, vô hạn. Đang đánh vẫn có người vào thêm được bằng mã phòng.'}</p>
         ${R.diff === 4 && Sim.locSan(R.san).length ? `<p class="got">Chủ phòng truy nã ${Sim.locSan(R.san).map(ten).join(', ')}: ra lần lượt từ trùm thứ hai.</p>` : ''}${save.qn.length ? `<p class="got">Quân nhu của bạn cho trận này: ${save.qn.map(k => Sim.QN[k].name).join(', ')}</p>` : ''}<p style="margin-top:14px">Kinh nghiệm và vàng chia chung, bình máu hồi cho cả đội. Ai ngã, đồng đội đứng cạnh 3 giây là cứu được.</p>
-        <div class="row stick">${R.playing ? '<button class="go" id="go">Vào trận luôn</button>' : boss ? '<button class="go" id="go">Bắt đầu</button>' : '<b>Chờ chủ phòng bắt đầu...</b>'}<button class="alt" id="out">Rời phòng</button></div>`
+        <div class="row stick">${R.playing ? '<button class="go" id="go">Vào trận luôn</button>' : boss ? '<button class="go" id="go">Bắt đầu</button>' : '<b>Chờ chủ phòng bắt đầu...</b>'}<button class="alt" id="shop">Cửa hàng ${money(save.gold)}</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="out">Rời phòng</button></div>`
       : `<p><label>Tên của bạn <input id="nm" maxlength="16" value="${esc(myName())}" placeholder="Người chơi"></label></p>
         <div class="rooms">${Net.rooms.map(r => `<button class="alt" data-id="${Number(r.id)}" ${r.n >= MAX_P ? 'disabled' : ''}>Phòng của ${esc(r.name)} · ${Number(r.n)}/${MAX_P}${r.playing ? ' · đang đánh, vào luôn được' : ''}</button>`).join('') || '<p>Chưa có phòng nào. Hãy tạo phòng rồi gọi bạn bè vào.</p>'}</div>
         <div class="row"><button class="go" id="go">Tạo phòng</button><button class="alt" id="out">Trang chính</button></div>`));
     $('ov').scrollTop = cuon; note = ''; $('out').onclick = leaveNet; if (R && Net.code) $('chep').onclick = async () => { const u = invite(); try { await navigator.clipboard.writeText(u); $('chep').textContent = 'Đã chép'; } catch (e) { prompt('Chép link này gửi cho bạn bè:', u); } };
-    if (R) bindPicker($('pk'), () => Net.send(hello()));
+    if (R) { bindPicker($('pk'), () => Net.send(hello())); $('shop').onclick = () => { choPhong = true; showShop(); }; $('tbi').onclick = () => { choPhong = true; showTB(); }; }
     if (!R) { $('nm').onchange = () => { try { localStorage.setItem('tst-name', $('nm').value.trim()); } catch (e) { /* không lưu được tên */ } Net.send(hello()); }; $('go').onclick = () => Net.send({ t: 'new' }); $('box').querySelectorAll('[data-id]').forEach(b => b.onclick = () => Net.send({ t: 'join', id: +b.dataset.id })); }
     else if (R.playing || boss) $('go').onclick = () => Net.send({ t: R.playing ? 'vao' : 'start' });
   }
@@ -437,13 +441,13 @@
   if (Net.p2p) addEventListener('hashchange', () => { if (hashCode_() && !Net.ws && (screen === 'menu' || screen === 'net')) openNet(); });
   Object.assign(Net.on_, {
     lobby, err: m => { note = m; joining = false; if (screen === 'net') lobby(); }, bye: (n, rot) => { banner(n + (rot ? ' mất kết nối, đang giữ chỗ' : ' đã rời trận')); }, them: n => banner(n + ' vào trận cùng đội!'), lai: n => { if (n !== Net.names[S.p.id]) banner(n + ' đã trở lại!'); },
-    lost: (was, code, dut) => { if (was && !dut) return choNoi(code); if (screen === 'net' || was || screen === 'wait') matHan(was, dut === 'thay' ? 'Trận này đã được mở ở một tab khác.' : dut ? 'Chủ phòng đã rời.' : (Net.p2p ? 'Chủ phòng đã rời' : 'Máy chủ đã tắt') + ' hoặc mạng bị ngắt.'); },
+    lost: (was, code, dut) => { if (was && !dut) return choNoi(code); if (screen === 'net' || was || screen === 'wait' || choPhong) matHan(was, dut === 'thay' ? 'Trận này đã được mở ở một tab khác.' : dut ? 'Chủ phòng đã rời.' : (Net.p2p ? 'Chủ phòng đã rời' : 'Máy chủ đã tắt') + ' hoặc mạng bị ngắt.'); },
     hetNoi: (m, code, dut) => { if (dut) return matHan(true, m); overlay(`<h2>Chưa nối lại được</h2><p>${esc(m || 'Mạng chưa có lại, hoặc chủ phòng đã đóng trò chơi.')}</p><p>Chỗ của bạn được giữ tới hết trận.</p><div class="row"><button class="go" id="go">Thử lại</button><button class="alt" id="out">Trang chính</button></div>`); $('go').onclick = () => choNoi(code); $('out').onclick = boTran; },
-    go: (s, qn, lai) => { const cu = S && S.net ? S.nhat : null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; } S = s; fx = []; nums = []; shake = 0; gearKey = ''; tnKhoa = ''; screen = 'play'; closeOv(); if (document.activeElement) document.activeElement.blur(); banner(lai ? 'Đã nối lại!' : 'Vào trận!'); if (lai && cu) S.nhat = cu; S.tb = doMac(); dongBo(); dungQN(qn); },
+    go: (s, qn, lai) => { choPhong = false; const cu = S && S.net ? S.nhat : null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; } S = s; fx = []; nums = []; shake = 0; gearKey = ''; tnKhoa = ''; screen = 'play'; closeOv(); if (document.activeElement) document.activeElement.blur(); banner(lai ? 'Đã nối lại!' : 'Vào trận!'); if (lai && cu) S.nhat = cu; S.tb = doMac(); dongBo(); dungQN(qn); },
     cards: m => { const k = JSON.stringify(m.ch) + m.level; S.han = m.left; if (screen === 'netpause' || !S.p.choices.length || (screen === 'cards' && lvKey === k)) return; lvKey = k; if (!m.box) arp('l', [523, 659, 784, 1047]); showCards(); },
     resume: () => { if (screen === 'cards') { closeOv(); screen = 'play'; lvKey = ''; S.p.choices = []; } }, // hết giờ, máy chủ đã chọn giúp
     dung: m => { if (m.ai) { if (screen !== 'netpause') veDung(String(m.ai), m.mat); } else if (screen === 'netpause') { closeOv(); screen = 'play'; banner(m.boi + ' cho trận chạy tiếp'); if (S.p.choices.length) showCards(); } },
-    end: m => { S.gold = m.gold; S.bossGold = m.bossGold; S.bosses = m.bosses | 0; if (Sim.isChar(m.lord)) S.lord = m.lord; S.kills = m.kills; S.p.level = m.level; S.t = m.time; S.bossSpawned = m.boss; S.opened = m.opened; S.mode = m.win ? 'win' : 'dead'; const s = S; setTimeout(() => { if (S === s) showEnd(m.win); }, 900); },
+    end: m => { S.gold = m.gold; S.bossGold = m.bossGold; S.bosses = m.bosses | 0; if (m.kt >= 0) { S.kimT = +m.kt; S.kimB = m.kb | 0; } if (Sim.isChar(m.lord)) S.lord = m.lord; S.kills = m.kills; S.p.level = m.level; S.t = m.time; S.bossSpawned = m.boss; S.opened = m.opened; S.mode = m.win ? 'win' : 'dead'; const s = S; setTimeout(() => { if (S === s) showEnd(m.win); }, 900); },
   });
   // rớt mạng giữa trận: tự nối lại. Vàng chỉ cộng khi thôi hẳn, vì nối lại được thì cuối trận mới cộng
   function choNoi(code) {
@@ -451,7 +455,7 @@
     const dem = () => { const d = $('dem'); if (screen !== 'noi' || !d) return; d.textContent = 'Còn thử trong ' + Net.conThu() + ' giây'; setTimeout(dem, 500); }; dem();
   }
   function boTran() { bank(false); Net.roi(); showMenu(); }
-  function matHan(was, vi) { if (was) bank(false); overlay('<h2>Mất kết nối</h2><p>' + vi + (was ? ' Vàng nhặt được đã cộng vào kho.' : '') + '</p><button class="go" id="go">Trang chính</button>'); screen = 'end'; $('go').onclick = showMenu; }
+  function matHan(was, vi) { choPhong = false; if (was) bank(false); overlay('<h2>Mất kết nối</h2><p>' + vi + (was ? ' Vàng nhặt được đã cộng vào kho.' : '') + '</p><button class="go" id="go">Trang chính</button>'); screen = 'end'; $('go').onclick = showMenu; }
   addEventListener('pagehide', () => { if (screen === 'noi') { bank(false); Net.roi(); } }); // đóng trang trong lúc chờ thì vẫn giữ được vàng
   let lvKey = '';
   let cardsAt = 0;
@@ -516,7 +520,8 @@
     const b = bank(win), lord = ten(S.lord), vh = VH(S.diff) && S.bosses > 0, op = S.opened || []; screen = 'end'; let best = 0; try { best = +localStorage.getItem(BEST) || 0; if (S.kills > best) localStorage.setItem(BEST, S.kills); } catch (e) { /* trình duyệt chặn lưu */ }
     overlay(`<div class="khung ket ${win || vh ? 'thang' : 'thua'}"><span class="vien">${mat(S.p.char, 96)}</span><h1>${win ? 'Đại thắng!' : vh ? 'Trụ được ' + fmt(S.t) : 'Tướng đã ngã'}</h1>${b.xaMoi ? '<p class="got">Kỷ lục mới!</p>' : ''}<p>${vh ? 'Bạn đã hạ ' + S.bosses + ' trùm.' : win ? 'Bạn đã hạ ' + lord + '.' : S.bossSpawned ? lord + ' vẫn còn đứng đó.' : 'Còn ' + fmt(Sim.BOSS_TIME - S.t) + ' nữa là gặp ' + lord + '.'}</p>
       <div class="so"><div><b>${fmt(S.t)}</b><small>Thời gian</small></div><div><b>${S.p.level}</b><small>Cấp</small></div><div><b>${S.kills}</b><small>Quân đã hạ${best && S.kills > best ? '<br>Kỷ lục mới' : best ? '<br>Kỷ lục ' + best : ''}</small></div><div><b>${(op[1] | 0) + (op[2] | 0) + (op[3] | 0)}</b><small>Rương đã mở</small></div></div>
-      <p class="got">Nhận ${money(b.got)}${win || vh ? ' (có ' + Math.min(b.got, S.bossGold) + ' thưởng hạ trùm)' : ''}, tổng ${money(save.gold)}</p>${S.p.kim ? '<p class="got">Đã luyện thành Bất Diệt Kim Thân.</p>' : ''}${oNhat((S.nhat || []).slice(-6))}${b.first ? `<p class="got">Thử sức tiếp: trận ${S.diff + 2}, ${Sim.DIFFS[S.diff + 1].name}</p>` : ''}<div class="row"><button class="go" id="go">${b.first ? 'Đánh trận ' + (S.diff + 2) : 'Chơi ván mới'}</button><button class="alt" id="shop">Cửa hàng</button><button class="alt" id="tbi">Trang bị</button><button class="alt" id="home">Trang chính</button></div></div>`);
+      <p class="got">Nhận ${money(b.got)}${win || vh ? ' (có ' + Math.min(b.got, S.bossGold) + ' thưởng hạ trùm)' : ''}, tổng ${money(save.gold)}</p>${S.p.kim ? '<p class="got">Đã luyện thành Bất Diệt Kim Thân.</p>' : ''}${oNhat((S.nhat || []).slice(-6))}${XH && VH(S.diff) ? `<p class="got" id="xhd">${XH.coTen() ? '' : 'Bấm Bảng xếp hạng để ghi tên bạn.'}</p>` : ''}${b.first ? `<p class="got">Thử sức tiếp: trận ${S.diff + 2}, ${Sim.DIFFS[S.diff + 1].name}</p>` : ''}<div class="row"><button class="go" id="go">${b.first ? 'Đánh trận ' + (S.diff + 2) : 'Chơi ván mới'}</button><button class="alt" id="shop">Cửa hàng</button><button class="alt" id="tbi">Trang bị</button>${XH && VH(S.diff) ? '<button class="alt" id="bxe">Bảng xếp hạng</button>' : ''}<button class="alt" id="home">Trang chính</button></div></div>`);
+    if ($('bxe')) $('bxe').onclick = () => XH.mo(() => showEnd(win)); if (b.xh) b.xh.then(n => { if (n && $('xhd')) $('xhd').textContent = n > 0 ? 'Đã ghi lên bảng xếp hạng.' : 'Chưa ghi được lên bảng xếp hạng, lần sau sẽ tự gửi lại.'; });
     $('go').onclick = start; $('shop').onclick = showShop; $('tbi').onclick = () => showTB(); $('home').onclick = () => { Net.close(); showMenu(); }; $('go').focus();
     if (S.net) { $('go').textContent = 'Về phòng'; $('go').onclick = () => { screen = 'net'; if (Net.ws) { Net.send(hello()); lobby(); } else showMenu(); }; $('shop').hidden = $('tbi').hidden = true; }
   }
