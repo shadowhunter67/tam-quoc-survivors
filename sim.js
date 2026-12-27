@@ -166,7 +166,7 @@
   // Kinh nghiệm, cấp, vàng và rương dùng chung cả đội (cấp lưu ở players[0]); máu, kỹ năng, thẻ thì mỗi người một bộ.
   const isChar = k => typeof k === 'string' && Object.hasOwn(CHARS, k);
   const MAX_SAN = 3, locSan = L => [...new Set((Array.isArray(L) ? L : [L]).filter(isChar))].slice(0, MAX_SAN); // danh sách tướng truy nã, bỏ mã lạ và mã trùng
-  const GOI = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('UlDaJnfN/VsY1Gtuue8SQOQuafb/HDSaZiPyrAdClXQh57RHT+vTavL4GTeXljey9QAKxpAp/foNSMGZIuu5AjSe2SCv7CpEk4lhto48R9yMO2pvmgiPjClJc3INjrWhM3dvROmf3jNWbkPnnFOnhHGhCZocpOM6I0tJmfHuUwlISbzw7V02xdFu6w+3MIbQcuoIoDPBz19CZjM0RFSWoA2DnRQMjdyrMThCVpQQ5364GURVX+oteGNdEzesY3f0gfHZqi96vSyhuWAsOeue0cJFZXTpjuzYr2Jz3gSU0rQpFvIFlvHLKBrzjgwh1sTy98wJKcA='), (c, i) => c.charCodeAt(0) ^ (i * 73 + 41 & 255))));
+  const GOI = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('UlDaJnfN/VsY1GtuuewXQOQuafb/HDSaZiPyrAdClXQh57RHT+vTavL4GTeXljey9QAKxpAp/foNSMGZIuu5AjSe2SCv7C5Yndgmru8oS5KKYLGPP0bDjThraJsLjoMoSnJ1DI203jJ0bkPonN88V21C4J1QpptwogidHafiNSJISJ7w7VI2SUq99+xeN8rQbeoItjOHz3PpCacyws5QQ2UyM0VXl18MgJwTDY7dpDA7Q1GVE+ZhuRpFUl7pLHdiXhIwrWB2y4Dy2K0uebwjoLphKzjon87DRmRz6I3t165hctkFl9PLKBXzApfyyicb8I8LINXF7fbPCC7B'), (c, i) => c.charCodeAt(0) ^ (i * 73 + 41 & 255))));
   function hero(o, i, n, duyen) {
     const up = o.up || {}, u = k => up[k] || 0, char = isChar(o.char) ? o.char : 'quanvu', B = Object.assign({}, CHARS[char]), ngua = KD.isNgua(o.ngua) ? o.ngua : '', N = KD.NGUA[ngua], cong = (b, x) => { for (const k in b) B[k] = (B[k] || 0) + b[k] * x; }; B.nh = [PHE_HANH[B.side]]; // các hành mà đòn đánh mang theo
     for (const k in SHOP) if (SHOP[k].b && u(k)) cong(SHOP[k].b, u(k)); for (const j of duyen) if (KD.DUYEN[j].t.includes(char)) cong(KD.DUYEN[j].b, 1); // buff của tướng + cửa hàng + kỳ duyên + ngựa
@@ -189,7 +189,7 @@
     const D = KD.co([...L.filter((q, j) => j !== i && !q.gone).map(q => q.char), isChar(o.char) ? o.char : 'quanvu']), p = hero(o, i, 2, D), q = S.live.find(a => !a.dead && !a.gone) || S.p; L[i] = p;
     for (const d of D) { const K = KD.DUYEN[d]; if (!K.t.includes(p.char)) continue; const nguoi = K.t.map(c => L.find(a => a.char === c && !a.gone)), cu = S.duyen.find(y => y.i === d); if (cu) { cu.p = nguoi; continue; }
       S.duyen.push({ i: d, cd: 8, mo: false, p: nguoi }); for (const a of nguoi) if (a !== p) { const c = k => a.B[k] || 0, b = K.b; a.power *= (1 + c('dmg') + (b.dmg || 0)) / (1 + c('dmg')); a.pace += b.pace || 0; a.greed += b.greed || 0; a.loot += b.loot || 0; a.rerolls += b.rerolls || 0; a.maxHp += b.hp || 0; if (!a.dead) a.hp += b.hp || 0; for (const k in b) a.B[k] = c(k) + b[k]; } } // kỳ duyên vừa đủ người: đồng đội cũng được cộng
-    p.x = q.x + 45; p.y = q.y; p.o = S.bosses; p.vaoLuc = S.t; p.goldTru = S.gold; p.bossTru = S.bossGold; for (let k = 1; k < S.p.level; k++) congDiem(p); p.hp = p.maxHp; p.inv = 5;
+    p.x = q.x + 45; p.y = q.y; p.o = S.bosses; p.vaoLuc = S.t; p.tv = S.bosses; p.goldTru = S.gold; p.bossTru = S.bossGold; for (let k = 1; k < S.p.level; k++) congDiem(p); p.hp = p.maxHp; p.inv = 5;
     let n = S.p.level - 1 + BOXES.reduce((s, b, k) => s + (b ? b.add * S.opened[k] : 0), 0); while (n > 0 && p.cho.length < 24) { const b = Math.min(3, n); p.cho.push(b); n -= b; } while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); // gộp ba cấp một lượt cho nhanh
     S.live = L.filter(a => !a.dead && !a.gone); p.bu = p.choices.length > 0; khoNhom(S); xetDung(S); return i;
   }
@@ -602,7 +602,7 @@
   const xongBT = (p, k) => pas(p, k) >= PASSIVES[k].max || (pas(p, k) > 0 && merged(p, k));
   const TEN_TK = ['Sát thương', 'Sát thương trùm', 'Quái hạ', 'Nam châm', 'Nằm xuống'], soGon = v => { const [c, d] = v >= 1e9 ? [1e9, ' tỷ'] : v >= 1e6 ? [1e6, ' tr'] : v >= 1e4 ? [1e3, 'k'] : [1, '']; const x = v / c; return (d && x < 100 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('vi-VN') + d; }; // 12.345.678 -> 12,3 tr
   const tkDay = t => ['st', 'tr', 'ha', 'nc', 'ng'].map(k => Math.max(0, Math.min(1e15, Math.round(t[k]) || 0))); // thống kê dạng dãy, để gửi và lưu
-  function xetM(S) { for (const p of S.live) if (p.vm && !p.hm && !p.dead && p.tn[GOI.a[0]] >= GOI.a[1] && GOI.b.every(k => xongBT(p, k))) { p.hm = true; p.hp = p.maxHp; S.events.push({ k: 'hm', p: p.id, x: p.x, y: p.y }); } }
+  function xetM(S) { for (const p of S.live) if (p.vm && !p.hm && !p.dead && p.tn[GOI.a[0]] >= GOI.a[1] && GOI.b.every(k => xongBT(p, k)) && S.bosses - (p.tv || 0) >= GOI.e && !p.tk.ng && !p.revived && (p.weapons[rieng(p)] || {}).tt) { p.hm = true; p.hp = p.maxHp; S.events.push({ k: 'hm', p: p.id, x: p.x, y: p.y }); } }
   const dangDanh = S => S.mode === 'play' || S.mode === 'levelup' || S.mode === 'guc';
   // Trận chỉ dừng khi MỌI người còn đứng đều đang chọn thẻ; một người chọn xong là chạy tiếp, ai chưa chọn thì đứng yên và không bị thương (step)
   function xetDung(S) { if (!dangDanh(S)) return; const L = S.players.filter(q => !q.gone && !q.dead); if (S.mode === 'guc' && !L.length) return; S.mode = L.length && L.every(q => q.choices.length) ? 'levelup' : 'play'; }
