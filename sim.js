@@ -11,11 +11,11 @@
   // Các số trong buff được dùng ở hero(), hurt(), hitPlayer(), step(); tên phải trùng.
   const CHARS = {
     luubi: { name: 'Lưu Bị', side: 'thuc', buff: 'Nhân đức', desc: 'Tự hồi 1,2 máu mỗi giây, đồng đội đứng gần cũng được hồi. Máu tối đa +20', regen: 1.2, share: 1, hp: 20 },
-    quanvu: { name: 'Quan Vũ', side: 'thuc', buff: 'Võ thánh', desc: '+15% tỉ lệ chí mạng', crit: 0.15 },
+    quanvu: { name: 'Quan Vũ', side: 'thuc', buff: 'Võ thánh', desc: '+15% tỉ lệ chí mạng, máu tối đa +25', crit: 0.15, hp: 25 },
     truongphi: { name: 'Trương Phi', side: 'thuc', buff: 'Tiếng thét Trường Bản', desc: 'Trúng đòn thì quát choáng quân ở gần 1,2 giây (mỗi 4 giây). Máu tối đa +20', shout: 1.2, hp: 20 },
     trieuvan: { name: 'Triệu Vân', side: 'thuc', buff: 'Thất tiến thất xuất', desc: '22% né hoàn toàn đòn đánh', dodge: 0.22 },
     gialuong: { name: 'Gia Cát Lượng', side: 'thuc', buff: 'Thần cơ diệu toán', desc: 'Luôn được chọn trong 4 thẻ thay vì 3, máu tối đa +20', cards: 1, hp: 20 },
-    macsieu: { name: 'Mã Siêu', side: 'thuc', buff: 'Tây Lương thiết kỵ', desc: 'Tốc độ di chuyển +18%, máu tối đa +20', pace: 0.18, hp: 20 },
+    macsieu: { name: 'Mã Siêu', side: 'thuc', buff: 'Tây Lương thiết kỵ', desc: 'Tốc độ di chuyển +18%, máu tối đa +40', pace: 0.18, hp: 40 },
     hoangtrung: { name: 'Hoàng Trung', side: 'thuc', buff: 'Bách phát bách trúng', desc: '+30% sát thương lên quân ở xa', far: 0.3 },
     nguydien: { name: 'Ngụy Diên', side: 'thuc', buff: 'Cuồng cốt', desc: 'Cứ hạ 12 quân thì hồi 3 máu', leech: 3 },
     nguyetanh: { name: 'Hoàng Nguyệt Anh', side: 'thuc', buff: 'Kỳ tài', desc: 'Kỹ năng tiến hóa được từ cấp 5, không cần chờ cấp 6', early: 1 },
@@ -34,7 +34,7 @@
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát', more: 1 },
     lubo: { name: 'Lữ Bố', side: 'quan', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
     dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 40%, máu tối đa +20', charm: 0.4, hp: 20 },
-    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người giảm 6% rồi trừ thêm 2 sát thương', armor: 2 },
+    dongtrac: { name: 'Đổng Trác', side: 'quan', buff: 'Bạo ngược', desc: 'Mỗi đòn trúng người giảm 4,5% rồi trừ thêm 1,5 sát thương', armor: 1.5 },
     vienthieu: { name: 'Viên Thiệu', side: 'quan', buff: 'Loạn tiễn', desc: 'Cứ 3,5 giây bắn 8 mũi tên ra xung quanh', volley: 3.5 },
     truonggiac: { name: 'Trương Giác', side: 'quan', buff: 'Thái Bình yếu thuật', desc: 'Cứ 1,3 giây một tia sét tự giáng xuống quân địch', storm: 1.3 },
     hoada: { name: 'Hoa Đà', side: 'quan', buff: 'Thanh nang thư', desc: 'Mỗi ván một lần, gục thì đứng dậy được với nửa máu', revive: 1 },
