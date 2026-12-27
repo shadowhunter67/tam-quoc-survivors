@@ -150,7 +150,7 @@
     else if (m.t === 'thay') drop(Net.ws, 'thay');
     else if (m.t === 'lai') Net.on_.lai(m.name);
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.bo = Array.isArray(m.bo) ? m.bo : []; Net.diff = m.diff; }
-    else if (m.t === 'you') { Net.tre = 0; Net.pings = []; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; if (m.kt >= 0) { Net.S.mT = +m.kt; Net.S.mB = m.kb | 0; } Net.on = true; Net.dung = false; snapLuc = performance.now(); thu = null; ke = mat = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
+    else if (m.t === 'you') { Net.tre = 0; Net.pings = []; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; Net.on = true; Net.dung = false; snapLuc = performance.now(); thu = null; ke = mat = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.lan = m.n | 0; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
     else if (m.t === 'ke') { if (Net.on && Array.isArray(m.L)) ke = { L: m.L.map(String).filter(x => /^[a-z0-9]{4,20}$/.test(x)).slice(0, 2), toi: String(m.toi || ''), ten: String(m.ten || ''), luu: ke && m.toi && ke.toi === m.toi ? ke.luu : null }; luuKe(); if (ke && Net.on && Array.isArray(m.P)) thuTruoc(m.P); }
     else if (m.t === 'dung') { Net.dung = !!m.ai; snapLuc = performance.now(); if (Net.on) Net.on_.dung(m); }
