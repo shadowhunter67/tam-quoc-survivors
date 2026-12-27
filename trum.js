@@ -1,4 +1,4 @@
-// Chiêu tủ của 36 trùm: ra khi nổi giận (dưới nửa máu). Nạp TRƯỚC sim.js; sim.js đưa bộ đồ nghề K vào khi ra chiêu.
+// Chiêu riêng của 36 trùm: bản nhẹ ra ngay từ đầu, bản đầy đủ khi nổi giận (dưới 35% máu). Cuối file là chiêu theo phe. Nạp TRƯỚC sim.js; sim.js đưa bộ đồ nghề K vào khi ra chiêu.
 // NE: mã tướng -> [mô tả, cách né]. Tên chiêu lấy theo bản Tối thượng của chính tướng đó (tuyet-ky.js).
 // Vùng đánh có bốn hình (kieu): 0 tròn; 1 vệt dài (từ x,y theo góc a, dài d, nửa bề ngang r); 2 vành khuyên (trong..r); 3 hình quạt (góc a, nửa góc goc, tầm r).
 (function (root) {
@@ -85,5 +85,18 @@
     vanuong(K) { K.nghi(2.2); const s = K.R() < 0.5 ? 1 : -1; for (let i = 0; i < 12; i++) tuTrum(K, K.th + (i - 2) * PI / 6 * s, 330, 24, 0.8 + i * 0.13); },
     nguyenco(K) { K.nghi(1); vong(9, (i, a) => K.dan(K.e.x, K.e.y, K.th + a, 250, 3.55, { w: 1.75, cho: 0.3 })); },
   });
-  root.TrumTu = { NE, RA };
+  // Chiêu theo phe: mọi trùm cùng phe có chung hai chiêu này, phe khác không có. mã -> [tên, mô tả, cách né, ra chiêu]
+  const PH = {
+    p_thuc1: ['Ngũ Hổ hợp vây', 'Năm mũi thương từ năm hướng lần lượt đâm qua chỗ bạn', 'Bước ngang vào giữa hai vệt', K => { K.nghi(1.9); const { x, y } = K.p, a = K.R() * TAU; vong(5, (i, b) => vet(K, x + Math.cos(a + b) * 330, y + Math.sin(a + b) * 330, a + b + PI, 460, 24, 0.95 + i * 0.3)); }],
+    p_thuc2: ['Hỏa Ngưu trận', 'Trâu lửa xông theo làn: làn chẵn trước, làn lẻ sau', 'Đứng làn nổ sau, làn bên vừa nổ xong thì bước sang', K => { K.nghi(1.8); const a = K.R() * TAU; for (let i = 0; i < 8; i++) giua(K, K.p, a, 760, 34, i % 2 ? 1.95 : 1.05, { le: (i - 3.5) * 70 }); }],
+    p_nguy1: ['Hổ Báo Kỵ', 'Ba đường kỵ binh xông thẳng qua chỗ bạn, gọi thêm bốn kỵ binh', 'Chạy tiếp, đừng dừng sau mỗi vệt', K => { K.nghi(1.8); for (const q of nhom(K)) for (let i = 0; i < 3; i++) giua(K, q, K.R() * TAU, 700, 38, 0.85, { cho: i * 0.6, bam: q, giua: 1 }); K.goi(['ma', 'ma', 'ma', 'ma']); }],
+    p_nguy2: ['Băng phong tam trùng', 'Ba vòng băng khép dần từ ngoài vào, cuối cùng nổ ở tâm', 'Đứng yên giữa tâm, ba vòng nổ xong thì chạy ra', K => { K.nghi(1.8); const { x, y } = K.p; vanh(K, x, y, 250, 350, 1); vanh(K, x, y, 160, 250, 1.55); vanh(K, x, y, 85, 160, 2.1); K.vung(x, y, 85, 2.95); }],
+    p_ngo1: ['Sóng dữ Trường Giang', 'Sáu lớp sóng từ trùm dội thẳng về phía bạn', 'Vượt qua lớp sóng ngay khi nó vừa vỡ, hoặc chạy ngang ra ngoài', K => { K.nghi(1.8); const c = Math.cos(K.th), n = Math.sin(K.th); for (let i = 0; i < 6; i++) { const d = 90 + i * 92; vet(K, K.e.x + c * d + n * 240, K.e.y + n * d - c * 240, K.th + PI / 2, 480, 34, 0.9 + i * 0.24); } }],
+    p_ngo2: ['Mưa lửa Xích Bích', 'Lửa phủ kín quanh bạn, chỉ chừa một chỗ trống, chỗ trống nổ sau cùng', 'Chạy vào chỗ trống, nổ xong thì ra ngay', K => { K.nghi(1.5); const { x, y } = K.p, a = K.R() * TAU, ho = K.R() * 6 | 0; K.vung(x, y, 56, 1.6); for (const [n, r] of [[6, 104], [12, 208]]) vong(n, (i, b) => K.vung(x + Math.cos(a + b) * r, y + Math.sin(a + b) * r, 56, n === 6 && i === ho ? 2.75 : 1.6)); }],
+    p_quan1: ['Loạn đao bốn phương', 'Hai lưỡi đao đối nhau quét hai vòng quanh trùm', 'Bước vào múi vừa nổ, hoặc lùi hẳn ra xa', K => { K.nghi(2.1); const s = K.R() < 0.5 ? 1 : -1; for (let i = 0; i < 8; i++) for (const b of [0, PI]) quat(K, K.th + b + i * PI / 4 * s, 0.38, 310, 0.85 + i * 0.2); }],
+    p_quan2: ['Lồng sấm', 'Tám cột sét vây quanh, bên trong ba lượt chém chữ thập xoay dần', 'Ở trong lồng, đứng giữa hai nhát và nhích theo từng lượt', K => { K.nghi(2); const { x, y } = K.p, a = K.R() * TAU; vong(8, (i, b) => K.vung(x + Math.cos(b) * 205, y + Math.sin(b) * 205, 42, 1, { set: 1 })); for (let j = 0; j < 3; j++) for (const s of [0, PI / 2]) giua(K, { x, y }, a + j * PI / 6 + s, 310, 20, 1.2 + j * 0.65); }],
+    p_tan1: ['Tam phân quy nhất', 'Ba vùng lớn quanh bạn nổ lần lượt, rồi một vùng lớn ở giữa', 'Đi vào vùng vừa nổ, rồi chạy hẳn ra ngoài', K => { K.nghi(1.8); const { x, y } = K.p, a = K.R() * TAU; vong(3, (i, b) => K.vung(x + Math.cos(a + b) * 125, y + Math.sin(a + b) * 125, 112, 1.1 + i * 0.5)); K.vung(x, y, 150, 3); }],
+    p_tan2: ['Thiên la địa võng', 'Năm vệt dọc nổ trước, năm vệt ngang nổ sau', 'Đứng vào ô vuông trống giữa các vệt', K => { K.nghi(1.7); const a = K.R() * TAU; for (let j = 0; j < 2; j++) for (let i = -2; i < 3; i++) giua(K, K.p, a + j * PI / 2, 660, 29, 1.05 + j * 0.9, { le: i * 118 }); }],
+  };
+  root.TrumTu = { NE, RA, PH };
 })(typeof window !== 'undefined' ? window : globalThis);

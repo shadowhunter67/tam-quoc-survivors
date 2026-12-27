@@ -268,7 +268,7 @@
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
     const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : (tinh ? Math.max(220, d.hp * 2.2) : d.hp) * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
     const no = type === 'camtu' && S.gd >= 3; // từ giai đoạn 3, cảm tử quân ngã xuống vẫn nổ
-    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; }
+    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; } if (type === 'boss' && S.D.endless) e.dmg *= 0.82; // trùm nhiều chiêu hơn từ 2026-12-27, bớt đau để trận 5 dài như trước
     if (S.biet && !S.biet.includes(type) && DOI[type] && DOI[type][0] > 45) { S.biet.push(type); S.events.push({ k: 'quanmoi', m: type }); }
     S.enemies.push(e); return e;
   }
@@ -445,7 +445,15 @@
     dieuthuyen: 'xoan an lung vongan', dongtrac: 'dam goixe bay lan', hoada: 'goitot xoan bay an',
     tumaviem: 'dam goitot kiem thapset', doduc: 'quat kiem tuong kiem7', vuongtuan: 'tuong lao1 goixe tuong2', duongho: 'an lan goitot vongan', dangngai: 'lung dam goitot lao3', chunghoi: 'an kiem quet kiem7', vanuong: 'lao3 quet xoan quetlao', nguyenco: 'xoan toa3 mua vongan',
   };
-  for (const c in TRUM) { TRUM[c] = [...TRUM[c].split(' '), 't_' + c]; const f = root.TrumTu.RA[c]; CHIEU['t_' + c] = (S, e, p, o, v) => f({ S, e, p, th: Math.atan2(v[1], v[0]), R: S.rnd, vung: (x, y, r, t, o) => baoNo(S, e, x, y, r, t, o), dan: (x, y, a, v, life, o) => arrow(S, x, y, a, v, life, o), nghi: t => { dungLai(e, t); e.cd = t + 1.6; }, tuong: (q, a, cho) => tuongTen(S, q, a, cho) }); } // chiêu thứ năm là chiêu tủ, viết ở trum.js
+  // bộ 7 chiêu của mỗi trùm: 0 chiêu riêng bản nhẹ, 1-2 chiêu thường, 3-4 chiêu của phe, 5 chiêu nặng, 6 chiêu riêng bản đầy đủ. LUOT: thứ tự ra chiêu ở ba giai đoạn (trên 70% máu, 35-70%, dưới 35%)
+  const LUOT = [[0, 1, 3, 2], [4, 0, 1, 3, 2], [6, 4, 5, 3, 1, 2]], GDT = [0.7, 0.35];
+  const doNghe = (S, e, p, v) => ({ S, e, p, th: Math.atan2(v[1], v[0]), R: S.rnd, vung: (x, y, r, t, o) => baoNo(S, e, x, y, r, t, o), dan: (x, y, a, v, life, o) => arrow(S, x, y, a, v, life, o), nghi: t => { dungLai(e, t); e.cd = t + 1.6; }, tuong: (q, a, cho) => tuongTen(S, q, a, cho), goi: L => goiQuan(S, e, L) });
+  function banNhe(f, K) { // bản nhẹ: chỉ 60% số vùng, số đạn đầu tiên, báo trước lâu hơn, đau bớt
+    const V = [], D = [], T = [], ra = (L, g) => L.slice(0, Math.ceil(L.length * 0.6)).forEach(a => g(...a)), e = K.e;
+    f(Object.assign({}, K, { vung: (...a) => V.push(a), dan: (...a) => D.push(a), tuong: (...a) => T.push(a) })); ra(V, (x, y, r, t, o) => K.vung(x, y, r, t * 1.12, Object.assign({}, o, { dmg: e.dmg * 0.85 }))); ra(D, K.dan); ra(T, K.tuong);
+  }
+  for (const c in TRUM) { const [a, b, , r] = TRUM[c].split(' '), f = root.TrumTu.RA[c], ph = 'p_' + CHARS[c].side; TRUM[c] = ['n_' + c, a, b, ph + 1, ph + 2, r, 't_' + c]; CHIEU['t_' + c] = (S, e, p, o, v) => f(doNghe(S, e, p, v)); CHIEU['n_' + c] = (S, e, p, o, v) => banNhe(f, doNghe(S, e, p, v)); }
+  for (const k in root.TrumTu.PH) CHIEU[k] = (S, e, p, o, v) => root.TrumTu.PH[k][3](doNghe(S, e, p, v)); // chiêu thứ năm là chiêu tủ, viết ở trum.js
   const goc = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   function cachVung(h, x, y) { // cách mép vùng bao xa, âm là đang ở trong; bốn hình xem đầu trum.js
     const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy); if (!h.kieu) return d - h.r;
@@ -457,11 +465,11 @@
     if (!S.bosses) return S.D.lord; if (S.bosses <= S.san.length) return S.san[S.bosses - 1]; if (!S.conLai.length) S.conLai = Object.keys(TRUM).filter(c => c !== S.lord); return S.conLai.splice(S.rnd() * S.conLai.length | 0, 1)[0];
   }
   function trumDi(S, e, p, dx, dy, d, k) {
-    const rage = e.hp < e.maxHp / 2, B = TRUM[e.lord];
-    if (rage && !e.gian) { e.gian = true; e.pat = -1; /* ra chiêu tủ trước */ S.events.push({ k: 'gian', lord: e.lord }); }
+    const B = TRUM[e.lord], g0 = e.gd || 0, ti = e.hp / e.maxHp, g = Math.max(g0, ti < GDT[1] ? 2 : ti < GDT[0] ? 1 : 0), rage = g > 1;
+    if (g > g0) { e.gd = g; e.pat = -1; e.cd = Math.min(e.cd, 0.9); S.events.push({ k: 'gian', lord: e.lord, n: g, bx: e.x, by: e.y }); } // sang giai đoạn mới: gầm lên rồi ra chiêu đầu của giai đoạn đó
     if (e.st === 0) {
-      const sp = Math.max(rage ? e.sp * 1.3 : e.sp, d > 420 ? speed(p) * 1.3 / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, không cho chạy trốn mãi */ e.vx = dx / d * sp; e.vy = dy / d * sp; if (e.cd > 0) return;
-      const L = rage ? [B[4], B[3], B[0], B[1], B[2]] : B.slice(0, 3), n0 = S.eshots.length; e.pat = ((e.pat === undefined ? -1 : e.pat) + 1) % L.length; e.cd = rage ? 2 : 2.7; S.events.push({ k: 'chieu', m: L[e.pat], x: e.x, y: e.y, lord: e.lord }); CHIEU[L[e.pat]](S, e, p, rage, [dx, dy, d]); for (let i = n0; i < S.eshots.length; i++) S.eshots[i].tr = 1; // đạn của trùm vẽ theo biểu tượng của trùm
+      const sp = Math.max(e.sp * [1, 1.15, 1.3][g], d > 420 ? speed(p) * 1.3 / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, không cho chạy trốn mãi */ e.vx = dx / d * sp; e.vy = dy / d * sp; if (e.cd > 0) return;
+      const L = e.ep ? [e.ep] : LUOT[g].map(i => B[i]), n0 = S.eshots.length; e.pat = ((e.pat === undefined ? -1 : e.pat) + 1) % L.length; e.cd = [2.7, 2.35, 2][g]; S.events.push({ k: 'chieu', m: L[e.pat], x: e.x, y: e.y, lord: e.lord }); CHIEU[L[e.pat]](S, e, p, rage, [dx, dy, d]); for (let i = n0; i < S.eshots.length; i++) S.eshots[i].tr = 1; // đạn của trùm vẽ theo biểu tượng của trùm
     } else if (e.tm <= 0) {
       if (e.st === 1) { e.st = 2; e.tm = 0.7; e.vx = e.ax * 460; e.vy = e.ay * 460; }
       else if (e.st === 2 && e.lao > 0) { e.lao--; lao(e, dx, dy, d, 0.42); } else e.st = 0;
@@ -693,5 +701,5 @@
     }
     if (S.hoi && S.mode === 'play') demNga(S); checkLevel(S);
   }
-  root.Sim = { HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, DOI, SOM, PHE_QUAN, TINH, TINH_GAP, TO, CHAN, NHIP, MUON, GOI, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, GDT, LUOT, MOC, DOI, SOM, PHE_QUAN, TINH, TINH_GAP, TO, CHAN, NHIP, MUON, GOI, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
