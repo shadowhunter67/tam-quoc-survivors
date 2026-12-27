@@ -12,6 +12,7 @@
 
   function lai(S, p, tam) { // hướng đi: tránh địch gần, ưu tiên nhặt rương rồi kinh nghiệm
     tam = tam || 95; let best = -1e9, bx = 0, by = 0, g = null, gd = 500; for (const q of S.gems) { const d = Math.hypot(q.x - p.x, q.y - p.y) - (q.box ? 300 : 0); if (d < gd) { gd = d; g = q; } }
+    const bc = S.bc && !(g && g.box) && root.BienCo.diem(S).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (bc) g = Math.hypot(bc.x - p.x, bc.y - p.y) > 40 ? bc : null; // có biến cố thì tới làm, trừ khi rương đang gần
     const near = []; for (const e of S.enemies) { const boss = e.type === 'boss', R = boss ? tam * 2.1 : tam, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < R) { const f = (R - d) * (boss ? 4 : 1) / 20 / d; near.push(dx * f, dy * f); } }
     for (const s of S.eshots) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < tam * 1.16) near.push(dx / d * 3, dy / d * 3); }
     for (const h of S.vung) if (h.cho <= 0) { if (Sim.cachVung(h, p.x, p.y) > tam * 0.35) continue; const c = (x, y) => Sim.cachVung(h, p.x + x, p.y + y), dx = c(-3, 0) - c(3, 0), dy = c(0, -3) - c(0, 3), d = Math.hypot(dx, dy) || 1; near.push(dx / d * 6, dy / d * 6); }

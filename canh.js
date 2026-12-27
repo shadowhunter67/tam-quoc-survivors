@@ -137,7 +137,7 @@
     trong: ['Lính đánh trống', 'Quân trong vòng cam chạy nhanh hơn 30%', 'Hạ trước tiên'], daosi: ['Đạo sĩ', 'Đứng niệm chú rồi hồi máu cho quân trong vòng xanh', 'Hạ trước tiên, hoặc làm choáng'], phao: ['Xe bắn đá', 'Ném đá từ xa vào chỗ bạn đứng', 'Rời vòng đỏ, tới gần mà phá'], voi: ['Voi chiến', 'Rất trâu, giậm đất cả một vùng rộng, ngã xuống rơi nhiều vàng', 'Thấy vòng đỏ thì lùi xa rồi quay lại đánh'] };
   function quai(g, C, e) { // vẽ dưới chân: vòng trống, vòng niệm chú, quầng vàng của quái tinh nhuệ
     const t = C.calm ? 0 : C.t;
-    if (e.type === 'trong') { const u = t * 1.6 % 1; g.strokeStyle = '#ff9a2e'; g.lineWidth = 3; g.globalAlpha = 0.35; g.beginPath(); g.arc(e.x, e.y, 180, 0, TAU); g.stroke(); g.globalAlpha = 0.55 * (1 - u); g.beginPath(); g.arc(e.x, e.y, 30 + 150 * u, 0, TAU); g.stroke(); }
+    if (e.type === 'trong' && !e.bc) { const u = t * 1.6 % 1; g.strokeStyle = '#ff9a2e'; g.lineWidth = 3; g.globalAlpha = 0.35; g.beginPath(); g.arc(e.x, e.y, 180, 0, TAU); g.stroke(); g.globalAlpha = 0.55 * (1 - u); g.beginPath(); g.arc(e.x, e.y, 30 + 150 * u, 0, TAU); g.stroke(); }
     if (e.type === 'daosi' && e.st === 1) { g.fillStyle = '#4be08a'; g.globalAlpha = 0.13; g.beginPath(); g.arc(e.x, e.y, 170, 0, TAU); g.fill(); g.strokeStyle = '#4be08a'; g.lineWidth = 3; g.globalAlpha = 0.7; g.setLineDash([14, 10]); g.lineDashOffset = -t * 60; g.stroke(); g.setLineDash([]); }
     if (e.tinh) { dot(g, '#ffc23a', e.x, e.y + e.r * 0.8, e.r * 2.1, e.r, 0.6); g.globalAlpha = 0.9; g.strokeStyle = '#ffd257'; g.lineWidth = 3; g.beginPath(); g.ellipse(e.x, e.y + e.r * 0.8, e.r * 1.35, e.r * 0.55, 0, 0, TAU); g.stroke(); }
     g.globalAlpha = 1;
