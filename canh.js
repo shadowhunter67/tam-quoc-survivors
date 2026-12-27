@@ -130,6 +130,22 @@
   }
   const quangTuong = (g, x, y, c) => dot(g, c || '#fff2c0', x, y, 105, 78, 0.34); // quầng sáng nhẹ giúp luôn thấy mình đang ở đâu
 
+  // hình tám loại quân thêm sau: [tên ảnh, chiều cao, khung mỗi giây]; TIN: [tên, cách đánh, cách đối phó] dùng cho thông báo và wiki
+  const QUAI = { soi: ['q-soi', 46, 12], thuan: ['q-thuan', 64, 6], camtu: ['q-camtu', 60, 11], lien: ['q-lien', 62, 6], trong: ['q-trong', 68, 6], daosi: ['q-daosi', 70, 5], phao: ['q-phao', 88, 5], voi: ['q-voi', 122, 4] };
+  const TIN = { tot: ['Lính bộ', 'Chạy thẳng tới, đông nhất', 'Để kỹ năng tự dọn'], ma: ['Kỵ binh', 'Phi một đoạn rồi khựng lại quay đầu', 'Bước ngang lúc ngựa đang phi'], cung: ['Cung thủ', 'Giữ khoảng cách rồi bắn', 'Áp sát hoặc chạy ngang'], xe: ['Lực sĩ', 'Dừng ngắm rồi lao thẳng', 'Bước khỏi làn đỏ'],
+    soi: ['Bầy sói', 'Nhanh, ít máu, lao tới theo đàn', 'Đứng yên dọn hết bầy rồi hãy chạy'], thuan: ['Thuẫn binh', 'Khiên chặn một nửa sát thương từ phía trước', 'Vòng ra sau lưng, hoặc làm choáng'], camtu: ['Cảm tử quân', 'Áp sát rồi châm ngòi nổ', 'Hạ từ xa, thấy vòng đỏ thì chạy ra'], lien: ['Nỏ liên châu', 'Bắn ba mũi liền nhau', 'Chạy ngang, đừng dừng giữa loạt'],
+    trong: ['Lính đánh trống', 'Quân trong vòng cam chạy nhanh hơn 30%', 'Hạ trước tiên'], daosi: ['Đạo sĩ', 'Đứng niệm chú rồi hồi máu cho quân trong vòng xanh', 'Hạ trước tiên, hoặc làm choáng'], phao: ['Xe bắn đá', 'Ném đá từ xa vào chỗ bạn đứng', 'Rời vòng đỏ, tới gần mà phá'], voi: ['Voi chiến', 'Rất trâu, giậm đất cả một vùng rộng, ngã xuống rơi nhiều vàng', 'Thấy vòng đỏ thì lùi xa rồi quay lại đánh'] };
+  function quai(g, C, e) { // vẽ dưới chân: vòng trống, vòng niệm chú, quầng vàng của quái tinh nhuệ
+    const t = C.calm ? 0 : C.t;
+    if (e.type === 'trong') { const u = t * 1.6 % 1; g.strokeStyle = '#ff9a2e'; g.lineWidth = 3; g.globalAlpha = 0.35; g.beginPath(); g.arc(e.x, e.y, 180, 0, TAU); g.stroke(); g.globalAlpha = 0.55 * (1 - u); g.beginPath(); g.arc(e.x, e.y, 30 + 150 * u, 0, TAU); g.stroke(); }
+    if (e.type === 'daosi' && e.st === 1) { g.fillStyle = '#4be08a'; g.globalAlpha = 0.13; g.beginPath(); g.arc(e.x, e.y, 170, 0, TAU); g.fill(); g.strokeStyle = '#4be08a'; g.lineWidth = 3; g.globalAlpha = 0.7; g.setLineDash([14, 10]); g.lineDashOffset = -t * 60; g.stroke(); g.setLineDash([]); }
+    if (e.tinh) { dot(g, '#ffc23a', e.x, e.y + e.r * 0.8, e.r * 2.1, e.r, 0.6); g.globalAlpha = 0.9; g.strokeStyle = '#ffd257'; g.lineWidth = 3; g.beginPath(); g.ellipse(e.x, e.y + e.r * 0.8, e.r * 1.35, e.r * 0.55, 0, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  function tenQuai(g, e, y, ten) { // tên và thanh máu trên đầu quái tinh nhuệ
+    const w = 62, k = Math.max(0, Math.min(1, e.hp / e.maxHp)); g.globalAlpha = 1; g.fillStyle = '#1d0806'; g.fillRect(e.x - w / 2 - 2, y - 2, w + 4, 9); g.fillStyle = '#5a2a20'; g.fillRect(e.x - w / 2, y, w, 5); g.fillStyle = '#ffb52e'; g.fillRect(e.x - w / 2, y, w * k, 5);
+    g.font = '700 13px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = '#1d0806'; g.strokeText(ten, e.x, y - 7); g.fillStyle = '#ffe08a'; g.fillText(ten, e.x, y - 7);
+  }
   function baoNo(g, h, M) { // vùng trùm sắp đánh: nền đỏ mờ dưới chân quân, vòng trong nở dần, chạm viền là nổ
     const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = (M ? 0.34 : 0.16) + 0.16 * u; g.fillStyle = '#ff2a14'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.fill(); g.globalAlpha = 0.3; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.fill();
     g.globalAlpha = 0.95; g.strokeStyle = u > 0.75 ? '#ffffff' : '#ff5a3c'; g.lineWidth = 3; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); g.strokeStyle = M ? M[1] : '#ffe0b0'; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, h.r * u, 0, 6.3); g.stroke(); g.globalAlpha = 1;
@@ -138,15 +154,15 @@
     const u = 1 - Math.max(0, h.t / h.T); g.globalAlpha = 1; for (const [c, w] of [['#2a0403', 7], [u > 0.72 ? '#ffffff' : '#ffc83d', 3.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 6.3); g.stroke(); }
     g.strokeStyle = '#ff4a30'; g.lineWidth = 5; g.beginPath(); g.arc(h.x, h.y, h.r - 5, -1.57, -1.57 + TAU * u); g.stroke(); g.globalAlpha = 1; // vạch đỏ chạy hết vòng là nổ
   }
-  function roi(g, C, h, mid) { // vật từ trên trời rơi xuống vùng sắp nổ: 1 đá, 2 tên, 3 tử sĩ (ngòi nổ xì khói tại chỗ), 4 đá lửa
-    const T = 0.45, u = h.t / T; g.globalAlpha = 1;
+  function roi(g, C, h, mid) { // vật từ trên trời rơi xuống vùng sắp nổ: 1 đá, 2 tên, 3 cảm tử quân (ngòi nổ xì khói tại chỗ), 4 đá lửa
+    if (h.q === 5) return; const T = 0.45, u = h.t / T; g.globalAlpha = 1;
     if (h.q === 3) { const n = 4 + 3 * Math.sin((C.calm ? 0 : C.t) * 40); dot(g, '#ffb43c', h.x, h.y - 4, 13 + n, 13 + n, 0.9); g.globalAlpha = 1; g.fillStyle = '#fff3c0'; g.beginPath(); g.arc(h.x, h.y - 4, 4, 0, TAU); g.fill(); return; }
     if (u > 1) return; const cao = 430 * u, x = h.x + cao * 0.28, y = h.y - cao;
     if (h.q === 2) { for (let i = -1; i < 2; i++) ten(g, C, { x: x + i * 13, y: y - Math.abs(i) * 16, vx: -0.28, vy: 1, r: 6 }); return; }
     if (h.q === 4) { dot(g, '#ff6a1a', x, y, 46, 46, 0.95); dot(g, '#ffd257', x + cao * 0.05, y - 22, 26, 34, 0.7); }
     mid('ky3', 4, h.q === 4 ? 62 : 46, '', x, y, C.calm ? 0 : C.t * 7 + h.x);
   }
-  window.Canh = { baoNo, vienNo, roi,
+  window.Canh = { QUAI, TIN, quai, tenQuai, baoNo, vienNo, roi,
     anh, nen, troi, bong, dot, ngoc, ruong, ten, lan, haoKhi, quangTuong, V, bui: b => TRAN[b].bui, quen() { ve = {}; dat_ = null; datKhoa = ''; }, set xong(f) { C_.xong = f; },
     sanDau(x, w, h, b, t, calm) { // sân khấu ở trang chính: bức cảnh của trận đang chọn, thêm hạt bay của trận đó
       const im = anh('tran-' + (b + 1) + '.webp'); x.globalAlpha = 1; if (!im) { x.fillStyle = A.dat[b + 1]; x.fillRect(0, 0, w, h); return; }

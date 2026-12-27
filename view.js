@@ -15,7 +15,7 @@
 
   // ---- sprite: thu nhỏ sẵn đúng cỡ màn hình rồi dán lại, nên đông quân vẫn nhẹ ----
   const SP = window.SPRITES, atlas = new Image(); let cache = {};
-  const ART = { tot: ['d-tot', 56, 7], ma: ['d-ma', 74, 11], xe: ['d-xe', 84, 5], cung: ['d-cung', 56, 6], boss: ['', 150, 5] }; // tên ảnh, chiều cao, khung/giây; trùm lấy ảnh tướng theo trận
+  const ART = { tot: ['d-tot', 56, 7], ma: ['d-ma', 74, 11], xe: ['d-xe', 84, 5], cung: ['d-cung', 56, 6], boss: ['', 150, 5], ...Canh.QUAI }; // tên ảnh, chiều cao, khung/giây; trùm lấy ảnh tướng theo trận
   const QUAN = Sim.DIFFS.map((_, i) => Object.fromEntries(Object.entries(ART).map(([k, [n, h, f]]) => [k, [i ? n.replace('d-', 'd' + (i + 1) + '-') : n, h, f]]))); // mỗi trận một đội quân riêng; ảnh chưa tải xong thì tạm dùng quân Khăn Vàng
   const art = t => t === 'boss' ? [S.lord, 150, 5] : (S.diff && Canh.anh('quan.png') ? QUAN[S.diff] : ART)[t], A = 'bieu-tuong', B2 = 'bieu-tuong-2', IC = 'icon';
   // mã kỹ năng / trợ lực / món cửa hàng -> [bảng biểu tượng, ô]
@@ -83,7 +83,7 @@
       else if (m.heal || m.coin || m.nam) { shadow(m.x, m.y + 11, 11); const y = m.y + (calm ? 0 : Math.sin(S.t * 3 + m.id) * 1.6); if (m.nam) mid('nam-cham', 1, 36, '', m.x, y); else if (m.heal) mid('bieu-tuong', 8, 34, '', m.x, y); else mid('bieu-tuong-2', 0, 23 + m.coin * 2, '', m.x, y); }
       else Canh.ngoc(g, C, m);
     }
-    for (const e of S.enemies) if (e.st === 1 && e.ax != null) { // báo trước cú lao
+    for (const e of S.enemies) if (e.st === 1 && (e.ax || e.ay)) { // báo trước cú lao
       Canh.lan(g, C, e, 330); if (e.type === 'boss') TrumVe.lan(g, C, e, 330, S.lord);
     }
     const visV = h => h.kieu ? Math.abs(h.x - camX) < vx + (h.d || 0) + h.r && Math.abs(h.y - camY) < vy + (h.d || 0) + h.r : vis(h); // vùng của trùm có thể dài hoặc rất to
@@ -94,13 +94,15 @@
     const seen = S.enemies.filter(vis).sort((a, b) => a.y - b.y); // xa vẽ trước, gần vẽ sau
     for (const e of seen) {
       const hop = e.type === 'ma' && e.st ? Math.abs(Math.sin(S.t * 14 + e.id)) * 5 : 0;
-      const [name, h, fps] = art(e.type), stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.st === 1), feet = e.y + e.r * 0.85;
+      if (e.tinh || e.type === 'trong' || e.type === 'daosi') Canh.quai(g, C, e);
+      const [name, h0, fps] = art(e.type), h = e.tinh ? h0 * Sim.TO : h0, stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.st === 1), feet = e.y + e.r * 0.85;
       const tg = S.players.length > 1 ? S.players.reduce((a, q) => !q.dead && !q.gone && (a.dead || a.gone || Math.hypot(q.x - e.x, q.y - e.y) < Math.hypot(a.x - e.x, a.y - e.y)) ? q : a) : p;
       if (Math.abs(tg.x - e.x) > 6) e.face = tg.x > e.x ? 1 : -1;
-      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && (e.type !== 'boss' || S.t * 2.5 % 1 < 0.2) ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.no ? 'do' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 16 + 3 * Math.min(5, e.tang || 1) + 4 * pulse, '', e.x, feet - h * 0.35);
+      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && (e.type !== 'boss' || S.t * 2.5 % 1 < 0.2) ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.type === 'camtu' && e.st === 1 && S.t * 9 % 1 < 0.5 ? 'do' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 16 + 3 * Math.min(5, e.tang || 1) + 4 * pulse, '', e.x, feet - h * 0.35);
       if (e.hh && ICON[e.hh]) mid(ICON[e.hh][0], ICON[e.hh][1], e.type === 'boss' ? 30 : 17, '', e.x + e.r * 0.9, e.y + e.r - h * 0.8); // hành vừa dính
       if (e.stun > 0) { g.fillStyle = '#ffd257'; for (let i = 0; i < 3; i++) { const a = S.t * 7 + i * 2.1; g.fillRect(e.x + Math.cos(a) * e.r * 0.8 - 2.5, e.y + e.r - h - 4 + Math.sin(a) * 4, 4, 4); } }
     }
+    for (const e of seen) if (e.tinh) Canh.tenQuai(g, e, e.y + e.r * 0.85 - art(e.type)[1] * Sim.TO - 8, Sim.TINH[e.type] || '');
     const team = S.players.length > 1;
     function drawHero(q) {
       if (q.gone) return; if (Math.abs(q.fx) > 0.2) q.face = q.fx > 0 ? 1 : -1; const col = TEAM[q.id];
@@ -165,7 +167,7 @@
   function banner(t, k) { hangBao.push([t, k]); if (hangBao.length > 3) hangBao.shift(); if (!henBao) henBao = setTimeout(bao, Math.max(0, 1300 - (performance.now() - lucBao))); }
   function bao() { if ($('ov').classList.contains('on')) { henBao = setTimeout(bao, 300); return; } const b = $('ban'), [t, k] = hangBao.shift(); lucBao = performance.now(); b.textContent = t; if (k && (SP[k] || ICON[k])) b.insertAdjacentHTML('afterbegin', SP[k] ? mat(k, 58) : ico(k, 58)); b.style.opacity = 1; clearTimeout(banner.t); banner.t = setTimeout(() => b.style.opacity = 0, 2200); henBao = hangBao.length ? setTimeout(bao, 1300) : 0; }
   // tin báo địch lên một giai đoạn (sự kiện gd trong sim.js)
-  const GDN = ['', 'Cung thủ địch bắn chùm ba mũi!', 'Lực sĩ địch bắt đầu ném đá!', 'Tử sĩ ôm thuốc nổ, kỵ binh xông theo hàng!', 'Địch bắn mưa tên, chùm năm mũi!'];
+  const GDN = ['', 'Cung thủ địch bắn chùm ba mũi!', 'Lực sĩ địch bắt đầu ném đá!', 'Cảm tử quân ngã vẫn nổ, kỵ binh xông theo hàng!', 'Địch bắn mưa tên, chùm năm mũi!'];
   let dauT = 0; const BOXC = ['', '#d08a4e', '#dfe8ee', '#ffd23f'], NOVA = ['#8fd8ff', '#ff6a4a', '#ffd257', '#fff2cf', '#ffe08a'];
   const ring = (x, y, r, c, trum) => fx.push({ k: 'ring', x, y, r, c, trum, t: 0, T: trum ? 0.5 : 0.35 });
   function drain() {
@@ -206,7 +208,10 @@
       case 'gian': banner(ten(e.lord) + ' nổi giận!', e.lord); shake = 14; arp('b', [147, 165, 196, 220]); break;
       case 'level': if (!S.p.box) arp('l', [523, 659, 784, 1047]); if (S.mode === 'levelup') showCards(); break;
       case 'gd': if (e.n) { banner(GDN[e.n] || 'Quân địch đánh dồn dập hơn!'); arp('gd', [196, 220, 262]); } break;
-      case 'quaino': { const lon = e.q === 4; if (e.q === 3 || lon) { ring(e.x, e.y, e.r, lon ? '#ff9a4a' : '#ff5a47'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r * 0.8, t: 0, T: 0.9 }); toe(e.x, e.y, lon ? 12 : 8, { c: VFX.LUA, v: 300, g: 480, up: 110, T: 0.5, s: 7 }); } if (e.q !== 3) toe(e.x, e.y, e.q === 2 ? 3 : 8, { c: ['#8f7c52', '#c9b083', '#5c4a30'], v: 230, g: 520, up: 110, T: 0.5, s: 6 }); if (e.q !== 2) toe(e.x, e.y, 3, { k: 'khoi', c: VFX.KHOI, v: 40, up: 35, T: 0.7, s: 15, d: e.r * 0.5 }); if (Math.hypot(e.x - S.p.x, e.y - S.p.y) < 260 && e.q !== 2) shake = Math.max(shake, lon ? 7 : 4); tone('qn' + e.q, 0.06, e.q === 2 ? 700 : 130, e.q === 2 ? 200 : 36, e.q === 2 ? 0.1 : 0.3, e.q === 2 ? 0.05 : 0.2); break; }
+      case 'quaino': { const lon = e.q === 4 || e.q === 5; if (e.q === 3 || lon) { ring(e.x, e.y, e.r, lon ? '#ff9a4a' : '#ff5a47'); if (fx.length < 260) fx.push({ k: 'seo', x: e.x, y: e.y, r: e.r * 0.8, t: 0, T: 0.9 }); toe(e.x, e.y, lon ? 12 : 8, { c: VFX.LUA, v: 300, g: 480, up: 110, T: 0.5, s: 7 }); } if (e.q !== 3) toe(e.x, e.y, e.q === 2 ? 3 : 8, { c: ['#8f7c52', '#c9b083', '#5c4a30'], v: 230, g: 520, up: 110, T: 0.5, s: 6 }); if (e.q !== 2) toe(e.x, e.y, 3, { k: 'khoi', c: VFX.KHOI, v: 40, up: 35, T: 0.7, s: 15, d: e.r * 0.5 }); if (Math.hypot(e.x - S.p.x, e.y - S.p.y) < 260 && e.q !== 2) shake = Math.max(shake, lon ? 7 : 4); tone('qn' + e.q, 0.06, e.q === 2 ? 700 : 130, e.q === 2 ? 200 : 36, e.q === 2 ? 0.1 : 0.3, e.q === 2 ? 0.05 : 0.2); break; }
+      case 'quanmoi': banner('Quân mới: ' + Canh.TIN[e.m][0]); tone('qm', 0, 150, 90, 0.35, 0.16, 'sawtooth'); break;
+      case 'tinh': if (e.dau) banner(Sim.TINH[e.m] + ' xuất hiện! Hạ để lấy thưởng'); arp('gd', [262, 220, 262]); break;
+      case 'tinhnga': ring(e.x, e.y, 110, '#ffd257'); toe(e.x, e.y, 20, { c: ['#ffd257', '#fff3b0', '#ff9a2e'], v: 340, up: 80, g: 240, T: 0.8, s: 7 }); shake = Math.max(shake, 7); arp('v', [523, 659, 784]); break;
       case 'themo': banner('Hạ trùm: thêm 1 ô kỹ năng, giờ có ' + e.n + ' ô'); arp('e', [392, 523, 659, 784, 1047]); break;
       case 'evolve': banner(Sim.EVOS[e.w].name + '!'); shake = 14; ring(S.p.x, S.p.y, 260, '#ffd257'); toe(S.p.x, S.p.y, 34, { c: ['#ffd257', '#fff3b0', '#ff9a2e'], v: 460, up: 60, g: 200, T: 0.9, s: 7 }); arp('e', [392, 523, 659, 784, 1047, 1319]); break;
       case 'toithuong': banner('Tối thượng: ' + Sim.TT[e.w].name + '!', S.p.char); shake = 18; for (const [r, c] of [[340, '#ff3b1f'], [240, '#ffd257'], [130, '#ffffff']]) ring(S.p.x, S.p.y, r, c); toe(S.p.x, S.p.y, 46, { c: ['#ff3b1f', '#ffd257', '#ffffff'], v: 560, up: 80, g: 200, T: 1.1, s: 8 }); arp('t', [392, 523, 659, 784, 1047, 1319, 1568, 2093]); break;

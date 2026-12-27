@@ -52,7 +52,7 @@
   const HANH = { kim: { name: 'Kim', khac: 'moc' }, moc: { name: 'Mộc', khac: 'tho' }, tho: { name: 'Thổ', khac: 'thuy' }, thuy: { name: 'Thủy', khac: 'hoa' }, hoa: { name: 'Hỏa', khac: 'kim' } }, PHE_HANH = { thuc: 'hoa', nguy: 'tho', ngo: 'thuy', quan: 'moc', tan: 'kim' }, HE = { manh: 1.2, yeu: 0.85 };
   const hanhCua = c => PHE_HANH[CHARS[c].side], heSo = (c, h) => { const m = hanhCua(c); return !h ? 1 : HANH[m].khac === h ? HE.manh : HANH[h].khac === m ? HE.yeu : 1; };
   // hiệu ứng ngũ hành: mỗi đòn trúng có cơ hội NGAM làm địch dính hiệu ứng của hành mình (p.B.nh). Bỏng và độc rút dần một phần sát thương của chính đòn đó, trúng thêm thì cộng dồn
-  const BU_HANH = [1.12, 1.22], NGAM = 0.2, HIEU = {
+  const BU_HANH = [1.21, 1.22], NGAM = 0.2, HIEU = {
     kim: { ten: 'Chảy máu', desc: 'địch chịu thêm 15% sát thương từ mọi đòn trong 3 giây, cả đội cùng hưởng', t: 3, them: 0.15 },
     moc: { ten: 'Độc', desc: 'mất thêm 50% sát thương của đòn đó trong 5 giây, trong lúc ấy địch đánh yếu đi 20%', t: 5, v: 0.5, yeu: 0.2, ngoai: { yeu: 0.12, desc: 'địch trúng độc đánh yếu đi 12%' }, doi: { yeu: 0.32, desc: 'địch trúng độc đánh yếu đi 32%' } },
     thuy: { ten: 'Thấm lạnh', desc: 'địch chậm 40% trong 2 giây, trùm chỉ chậm 16%', t: 2, cham: 0.4, doi: { t: 3, cham: 0.55, desc: 'địch chậm 55% trong 3 giây' } }, // ngoai: tướng phe khác có hành này nhờ mặc bộ; doi: tướng mặc đủ 3 món của chính phe mình; chậm và choáng không cộng dồn nên phải mạnh hơn mới có ích
@@ -96,12 +96,32 @@
     xe: { hp: 95, sp: 44, dmg: 14, r: 21, xp: 5, coin: 4, box: 0.0175 },
     cung: { hp: 18, sp: 58, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.0024 },
     boss: { hp: 8200, sp: 72, dmg: 20, r: 40, xp: 0 },
+    soi: { hp: 14, sp: 100, dmg: 6, r: 14, xp: 1, coin: 1, box: 0.0009 }, // sói: chạy theo bầy
+    thuan: { hp: 40, sp: 46, dmg: 8, r: 18, xp: 2, coin: 2, box: 0.005 }, // thuẫn binh: đòn từ phía trước chỉ còn CHAN
+    camtu: { hp: 16, sp: 84, dmg: 4, r: 15, xp: 2, coin: 2, box: 0.0024 }, // cảm tử quân: áp sát thì châm ngòi
+    lien: { hp: 22, sp: 52, dmg: 6, r: 15, xp: 2, coin: 2, box: 0.0024 }, // nỏ liên châu: ba mũi liền
+    trong: { hp: 48, sp: 52, dmg: 5, r: 17, xp: 4, coin: 3, box: 0.01 }, // lính đánh trống: quân quanh đó chạy nhanh hơn
+    daosi: { hp: 38, sp: 50, dmg: 5, r: 16, xp: 4, coin: 3, box: 0.01 }, // đạo sĩ: hồi máu cho quân quanh đó
+    phao: { hp: 105, sp: 28, dmg: 10, r: 24, xp: 6, coin: 5, box: 0.0175 }, // xe bắn đá: ném từ xa
+    voi: { hp: 430, sp: 36, dmg: 20, r: 34, xp: 18, coin: 6, box: 0.05 }, // voi chiến: giậm đất
   };
+  // ---- đội quân: loại -> [ra từ giây, phần, nhiều nhất cùng lúc (mỗi 2 người chơi), ra mỗi bầy]. Tổng số quân mỗi giây vẫn do director quyết ----
+  const DOI = { tot: [0, 52], soi: [60, 2.6, 0, 5], ma: [45, 14], cung: [75, 7], xe: [100, 6.5], thuan: [120, 6], camtu: [120, 3.5], lien: [180, 4], trong: [240, 1.1, 2], daosi: [300, 1, 2], phao: [360, 1, 3], voi: [420, 0.6, 2] };
+  const SOM = ['daosi', 'trong', 'phao', 'voi']; // trận 1 đến 4 ngắn nên mỗi trận có một loại hiếm ra sớm, từ giây 150
+  const PHE_QUAN = { nguy: { ma: 1.6, thuan: 2 }, thuc: { cung: 1.6, phao: 2.5, thuan: 1.3 }, ngo: { lien: 2.2, camtu: 2.2 }, quan: { soi: 2, daosi: 2, voi: 2 }, tan: { trong: 2, phao: 1.6, lien: 1.5 } }; // phe của trùm mới nhất quyết định đội quân
+  const CHAN = 0.5, NHIP = 1.3, TINH_GAP = 50; // khiên chặn, trống tăng tốc, giây giữa hai quái tinh nhuệ
+  const TINH = { tot: 'Bách phu trưởng', ma: 'Thiết kỵ tướng', cung: 'Thần tiễn', xe: 'Cự lực sĩ', soi: 'Sói đầu đàn', thuan: 'Thiết vệ', lien: 'Nỏ vương', voi: 'Tượng vương' };
+  function chonQuai(S) {
+    const ph = PHE_QUAN[CHARS[S.lord].side] || {}, som = S.D.endless ? '' : SOM[S.diff], L = []; let T = 0;
+    for (const k in DOI) if (S.t > (k === som ? 150 : DOI[k][0])) { const w = DOI[k][1] * (ph[k] || 1); L.push([k, w]); T += w; }
+    let r = S.rnd() * T; const x = (L.find(a => (r -= a[1]) < 0) || L[0])[0], toi = DOI[x][2]; if (!toi) return x;
+    let n = 0; for (const e of S.enemies) if (e.type === x) n++; return n < toi * Math.ceil(S.live.length / 2) ? x : 'tot';
+  }
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
     { name: 'Loạn Khăn Vàng', lord: 'truonggiac', hanh: 'tho', hp: 1, n: 1, dmg: 1, boss: 1, gold: 1, nhom: [2.5, 2.5] },
     { name: 'Hổ Lao Quan', lord: 'lubo', hanh: 'kim', hp: 1.4, n: 1.25, dmg: 1.32, boss: 1.6, gold: 1.5, nhom: [1.1, 2] },
-    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.65, n: 1.38, dmg: 1.48, boss: 2, gold: 2.2, nhom: [1.3, 0.9] },
+    { name: 'Quan Độ', lord: 'vienthieu', hanh: 'moc', hp: 1.8, n: 1.38, dmg: 1.48, boss: 2, gold: 2.2, nhom: [1.3, 0.9] },
     { name: 'Xích Bích', lord: 'taothao', hanh: 'hoa', hp: 1.9, n: 1.5, dmg: 1.55, boss: 2.4, gold: 3, nhom: [1.1, 0.9] },
     { name: 'Gò Ngũ Trượng', lord: 'tumay', hanh: 'thuy', hp: 2.25, n: 1.6, dmg: 1.72, boss: 3, gold: 4, nhom: [0, -0.2], don: [0.93, 0.88], endless: true }, // vô hạn: hạ trùm xong đánh tiếp, trùm sau mạnh hơn, mỗi trùm hạ được cho thêm 1 ô
   ];
@@ -175,7 +195,7 @@
     const san = locSan(o.san);
     const S = {
       hoi: !!o.hoi, diff: o.diff || 0, D: DIFFS[o.diff || 0], gold: 0,
-      rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], firstBox: 28, ruongAt: 0, gd: 0, later: [], hen: [],
+      rnd: mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed), t: 0, mode: 'play', nextId: 1, sid: 1, spawnAcc: 0, waves: [60, 120, 180], bossSpawned: false, boss: null, bosses: 0, bossGold: 0, bossAt: BOSS_TIME, lord: DIFFS[o.diff || 0].lord, lvAt: -99, kills: 0, spawnR: 640, boxes: [], opened: [0, 0, 0, 0], biet: [], firstBox: 28, ruongAt: 0, gd: 0, later: [], hen: [],
       san, players, live: players, p: players[0], enemies: [], shots: [], eshots: [], vung: [], conLai: Object.keys(TRUM).filter(c => c !== 'tumay' && !san.includes(c)), gems: [], events: [], grid: new Map(), duyenCho: 0, duyen: duyen.map((i, j) => ({ i, cd: 8 + j * 3, mo: false, p: KD.DUYEN[i].t.map(c => players.find(p => p.char === c)) })),
     };
     loiTat(S);
@@ -243,11 +263,13 @@
   const grow = (S, v) => S.D.endless ? Math.pow(v, Math.max(0, S.t - BOSS_TIME) / 60) : 1;
   const cung = S => { const t = S.D.endless ? Math.min(S.t, BOSS_TIME) : S.t; return 1 + t / 60 * 0.62 + (S.diff ? Math.max(0, t / 60 - 2) : 0) * 0.95; };
   const ramp = (S, v) => 1 + (v - 1) * Math.min(1, 0.3 + 0.7 * S.t / 100);
-  function spawn(S, type, x, y) {
+  const TO = 1.4;
+  function spawn(S, type, x, y, tinh) { // tinh: quái tinh nhuệ, to hơn, có tên và thanh máu
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
-    const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : d.hp * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
-    const no = type === 'tot' && S.gd >= 3 && S.rnd() < 0.04 + 0.01 * Math.min(6, S.gd - 3); // tử sĩ ôm thuốc nổ
-    const e = { id: S.nextId++, no, type, x, y, r: d.r, hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false };
+    const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : (tinh ? Math.max(220, d.hp * 2.2) : d.hp) * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
+    const no = type === 'camtu' && S.gd >= 3; // từ giai đoạn 3, cảm tử quân ngã xuống vẫn nổ
+    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; }
+    if (S.biet && !S.biet.includes(type) && DOI[type] && DOI[type][0] > 45) { S.biet.push(type); S.events.push({ k: 'quanmoi', m: type }); }
     S.enemies.push(e); return e;
   }
 
@@ -267,8 +289,9 @@
     m = satThuong(p) * heSo(p.char, hanhTran(S)) * (0.9 + S.rnd() * 0.2); if (H && H.kim > 0) m *= 1 + HIEU.kim.them;
     if (boss && B.trum) m *= 1 + B.trum; if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * Math.min(S.t / 60, B.tranNhan || Infinity); /* tranNhan: Tư Mã Ý ngừng tăng sau phút thứ 8, tính cả phần cộng từ đồ */ if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     crit = !o.quiet && S.rnd() < chiMang(p) * (o.crit || 1); if (crit) m *= 2; }
+    if (e.type === 'thuan' && !o.dot && e.hx !== undefined && !(e.stun > 0) && (sx - e.x) * e.hx + (sy - e.y) * e.hy > 10) dmg *= CHAN; // khiên chặn đòn từ phía trước
     dmg *= m; { const v = Math.min(dmg, e.hp); p.tk.st += v; if (boss) p.tk.tr += v; } e.hp -= dmg; // chỉ tính phần máu thật sự mất, đòn dư không tính if (!o.quiet) e.flash = 0.1;
-    if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'xe' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
+    if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'voi' || e.tinh ? 35 : e.type === 'xe' || e.type === 'phao' || e.type === 'thuan' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
     if (o.stun && !boss) e.stun = Math.max(e.stun, o.stun);
     if (o.slow) { e.slowBy = Math.max(o.by, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, o.slow); }
     if (B.burn && (!o.quiet || o.lua)) { e.tang = e.burn > 0 ? Math.min(TANG, (e.tang || 1) + 1) : 1; e.burn = 3; e.burnP = p; }
@@ -298,7 +321,8 @@
   const sucDich = e => e && e.hieu && e.hieu.moc && e.hieu.moc.t > 0 ? 1 - e.hieu.moc.y : 1; // trúng độc thì đánh yếu đi
   function loot(S, p, e) {
     const d = ENEMIES[e.type];
-    if (S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
+    if (e.tinh) { drop(S, { x: e.x, y: e.y + 16, v: 0, coin: 3 }); drop(S, { x: e.x - 16, y: e.y, v: 0, heal: 20 }); drop(S, { x: e.x + 18, y: e.y - 8, v: 5 }); S.events.push({ k: 'tinhnga', m: e.type, x: e.x, y: e.y }); }
+    if (e.type === 'voi' || S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
     if (S.t >= S.ruongAt && S.rnd() < d.box * p.loot * (1 + 0.2 * pas(p, 'vanmay')) / S.crowd) { S.ruongAt = S.t + RUONG_GAP; dropBox(S, p, e.x, e.y); }
     if (S.rnd() < 0.015) drop(S, { x: e.x - 12, y: e.y + 4, v: 0, nam: 1 }); // nam châm: tỉ lệ bằng nửa bình máu
     if (S.rnd() < 0.03 / (1 + 0.35 * (S.players.length - 1)) * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 20 });
@@ -354,9 +378,9 @@
   }
 
   // ---- giai đoạn (S.gd): địch học thêm cách đánh ở các mốc giây trong MOC, trận vô hạn thì mỗi trùm ngã lên thêm một bậc. Không có đòn nào phạt riêng người đứng yên: người dùng cho phép treo máy. Trận đầu học chậm hơn một mốc ----
-  // 1: cung thủ bắn chùm 3 mũi. 2: lực sĩ ném đá vào chỗ người chơi đứng, kỵ binh phi xa hơn. 3: tử sĩ nổ khi ngã, kỵ binh xông theo hàng. 4: mưa tên, chùm 5 mũi. Sau đó: dồn dập hơn
+  // 1: cung thủ bắn chùm 3 mũi. 2: lực sĩ ném đá vào chỗ người chơi đứng, kỵ binh phi xa hơn. 3: cảm tử quân ngã xuống vẫn nổ, kỵ binh xông theo hàng. 4: mưa tên, chùm 5 mũi. Sau đó: dồn dập hơn
   const MOC = [70, 135, 200], bacDich = S => Math.max(0, MOC.filter(t => S.t >= t).length - (S.diff ? 0 : 1)) + (S.D.endless ? S.bosses : 0);
-  // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 tử sĩ nổ
+  // Vùng sắp nổ do quân thường gây ra: q = 1 đá, 2 mưa tên, 3 cảm tử quân nổ, 5 voi giậm
   const quaiNo = (S, q, x, y, r, t, k) => { if (S.vung.length < 60) S.vung.push({ id: S.sid++, q, x, y, r, t, T: t, cho: 0, dmg: 12 * k * ramp(S, S.D.dmg) * (1 + lateQ(S) * 0.3) * S.pain * grow(S, 1.25) }); }; // trận 5: từ lúc trùm đầu ra chỉ còn tăng theo grow, không tính tăng hai lần
   function hangKy(S, p) { // một hàng kỵ binh phi thẳng qua chỗ người chơi, có làn đỏ báo trước
     const a = S.rnd() * TAU, c = Math.cos(a), n = Math.sin(a), N = 4 + Math.min(4, S.gd - 2), v = 330; if (S.enemies.length > MAX_ENEMIES - 20) return;
@@ -456,13 +480,34 @@
     }
     const con = S.boss && !S.boss.dead; S.vung = S.vung.filter(h => h.t > 0 && (h.q || con)); // trùm ngã thì vùng của trùm tắt theo
   }
+  // tám loại quân thêm sau; ux, uy: hướng tới người chơi gần nhất. Trả về true nếu quân vừa tự nổ
+  function quaiMoi(S, e, p, ux, uy, d) {
+    const di = v => { e.vx = ux * e.sp * v; e.vy = uy * e.sp * v; }, giu = (gan, xa) => di(d > xa ? 1 : d < gan ? -0.8 : 0), t = e.type;
+    if (t === 'soi') { const a = d > 90 ? Math.sin(S.t * 2.4 + e.id) * 0.7 : 0, c = Math.cos(a), n = Math.sin(a); e.vx = (ux * c - uy * n) * e.sp; e.vy = (uy * c + ux * n) * e.sp; } // chạy lượn, tới gần thì vồ thẳng
+    else if (t === 'thuan') { e.hx = ux; e.hy = uy; di(1); }
+    else if (t === 'camtu') {
+      if (e.st === 0) { di(1); if (d < 78) { e.st = 1; e.tm = 0.85; e.vx = e.vy = 0; quaiNo(S, 3, e.x, e.y, 66, 0.85, 0.75); } }
+      else if (e.tm <= 0) { e.dead = true; S.events.push({ k: 'die', x: e.x, y: e.y, type: t }); return true; }
+    } else if (t === 'lien') {
+      giu(200, 300); if (e.cd <= 0 && d < 380) { e.cd = 4.2 + S.rnd(); e.ban = 3; e.tm = 0; }
+      if (e.ban > 0) { e.vx = e.vy = 0; if (e.tm <= 0) { e.ban--; e.tm = 0.17; arrow(S, e.x, e.y, Math.atan2(uy, ux), 235, 2.3); } }
+    } else if (t === 'trong') { giu(170, 240); if (e.tm <= 0) { e.tm = 0.5; query(S, e.x, e.y, 180, o => { if (o.type !== 'boss' && o.type !== 'trong') o.hang = 0.7; }); } }
+    else if (t === 'daosi') {
+      if (e.st === 0) { giu(190, 270); if (e.cd <= 0 && d < 520) { e.st = 1; e.tm = 0.8; e.vx = e.vy = 0; } }
+      else if (e.tm <= 0) { e.st = 0; e.cd = 4; query(S, e.x, e.y, 170, o => { if (o.type !== 'boss' && o !== e) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (o.tinh || o.type === 'voi' ? 0.06 : 0.25)); }); }
+    } else if (t === 'phao') { giu(230, 370); if (e.cd <= 0 && d < 460) { e.cd = 5 + S.rnd(); quaiNo(S, 1, p.x, p.y, 64, 1.25, 0.8); } }
+    else if (t === 'voi') {
+      if (e.st === 0) { di(1); if (e.cd <= 0 && d < 125) { e.st = 1; e.tm = 1; e.vx = e.vy = 0; quaiNo(S, 5, e.x, e.y, 135, 1, 1); } }
+      else if (e.tm <= 0) { e.st = 0; e.cd = 3.5; }
+    }
+  }
   function stepEnemy(S, e) {
     const p = nearest(S, e.x, e.y), dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, boss = e.type === 'boss';
     e.flash -= DT; e.x += e.kx * DT; e.y += e.ky * DT; e.kx *= 0.86; e.ky *= 0.86;
     if (e.burn > 0) { e.burn -= DT; if ((e.nhip = (e.nhip || 0) + DT) >= 0.5) { e.nhip = 0; hurt(S, e.burnP, e, 5 * (e.tang || 1), e.x, e.y, { quiet: true }); if (e.dead) return; } if (e.burn <= 0) e.tang = 0; }
     if (e.hieu) { ngamDan(S, e); if (e.dead) return; }
     if (e.stun > 0) { e.stun -= DT; return; } // choáng: đứng im, không gây sát thương
-    let k = 1; if (e.slow > 0) { e.slow -= DT; k = 1 - e.slowBy * (boss ? 0.4 : 1); }
+    let k = 1; if (e.hang > 0) { e.hang -= DT; k = NHIP; } if (e.slow > 0) { e.slow -= DT; k *= 1 - e.slowBy * (boss ? 0.4 : 1); }
     if (e.burn > 0 && e.burnP && e.burnP.B.burn) k *= boss ? 0.84 : 0.6; // lửa Chu Du làm chậm
     if (p.B.charm && d < 210) k *= 1 - p.B.charm * (boss ? 0.4 : 1);
     e.tm -= DT; e.cd -= DT;
@@ -475,19 +520,19 @@
     } else if (e.type === 'xe') { // lực sĩ: dừng ngắm rồi lao
       if (e.st === 0) { e.vx = dx / d * e.sp; e.vy = dy / d * e.sp; if (e.cd <= 0 && d < 260) { e.st = 1; e.tm = 0.65; e.vx = e.vy = 0; e.ax = dx / d; e.ay = dy / d; } }
       else if (e.tm <= 0) { if (e.st === 1) { e.st = 2; e.tm = 0.7; e.vx = e.ax * 400; e.vy = e.ay * 400; } else { e.st = 0; e.cd = 3; } }
-    } else trumDi(S, e, p, dx, dy, d, k);
+    } else if (boss) trumDi(S, e, p, dx, dy, d, k); else { if (quaiMoi(S, e, p, dx / d, dy / d, d)) return; }
     e.x += e.vx * k * DT; e.y += e.vy * k * DT;
     if (d > S.spawnR * 1.7 && !boss) { const a = S.rnd() * TAU; e.x = p.x + Math.cos(a) * S.spawnR; e.y = p.y + Math.sin(a) * S.spawnR; }
     if (d < e.r + p.r - 3) hitPlayer(S, p, e.dmg * sucDich(e));
   }
   function separate(S) {
     for (const e of S.enemies) {
-      if (e.dead || e.type === 'boss' || (e.type === 'xe' && e.st === 2)) continue;
+      if (e.dead || e.type === 'boss' || e.type === 'voi' || (e.type === 'xe' && e.st === 2)) continue;
       const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
         const a = S.grid.get(key(cx + i, cy + j)); if (!a) continue;
         for (const o of a) {
-          if (o.id <= e.id || o.dead || o.type === 'boss') continue;
+          if (o.id <= e.id || o.dead || o.type === 'boss' || o.type === 'voi') continue;
           const dx = o.x - e.x, dy = o.y - e.y, m = e.r + o.r, d2 = dx * dx + dy * dy;
           if (d2 < m * m && d2 > 0.01) { const d = Math.sqrt(d2), f = (m - d) * 0.2 / d; e.x -= dx * f; e.y -= dy * f; o.x += dx * f; o.y += dy * f; }
         }
@@ -499,13 +544,18 @@
     S.spawnAcc += DT * (S.boss && !S.boss.dead ? 2.5 : 1.3 + m * 2.4) * ramp(S, S.D.n) * S.crowd;
     while (S.spawnAcc >= 1) {
       S.spawnAcc--; if (S.enemies.length >= MAX_ENEMIES) continue;
-      const r = S.rnd(); spawn(S, S.t > 100 && r < 0.09 ? 'xe' : S.t > 45 && r < 0.26 ? 'ma' : S.t > 75 && r < 0.35 ? 'cung' : 'tot');
+      const k = chonQuai(S), bay = DOI[k][3]; if (!bay) { spawn(S, k); continue; }
+      S.spawnAcc -= bay * 0.6 - 1; const c = spawn(S, k); for (let i = 1; i < bay; i++) spawn(S, k, c.x + (S.rnd() - 0.5) * 90, c.y + (S.rnd() - 0.5) * 90); // cả bầy ra một chỗ
+    }
+    if (S.t >= (S.tinhAt || 100) && (S.D.endless || S.t < BOSS_TIME - 15)) { // quái tinh nhuệ
+      const dau = !S.tinhAt; S.tinhAt = S.t + TINH_GAP; let k = chonQuai(S); if (!TINH[k]) k = 'tot'; spawn(S, k, null, null, true); S.events.push({ k: 'tinh', m: k, dau });
     }
     if (S.t >= S.firstBox) { S.firstBox = 1e9; const q = S.live[0] || S.p, a = S.rnd() * TAU; drop(S, { x: q.x + Math.cos(a) * 240, y: q.y + Math.sin(a) * 240, v: 0, box: 1 }); S.events.push({ k: 'boxhint' }); } // rương đầu tiên luôn có, để ai cũng biết
     if (S.waves.length && S.t >= S.waves[0]) { // vòng vây
       S.waves.shift(); if (S.D.endless && !S.waves.length) S.waves.push(S.t + 60); const n = Math.round((26 + m * 8) * Math.sqrt(ramp(S, S.D.n))); // vòng vây tăng chậm hơn, không thì trận 5 chết ngay phút đầu
       const k = S.live.length > 1 ? 0.7 : 1; // nhiều người: mỗi người một vòng vây nhỏ hơn
-      for (const q of S.live) for (let i = 0; i < n * k && S.enemies.length < MAX_ENEMIES + 60; i++) { const a = i / (n * k) * TAU; spawn(S, 'tot', q.x + Math.cos(a) * 430, q.y + Math.sin(a) * 430); }
+      const v = S.t > 170 ? S.rnd() : 1, loai = v < 0.25 ? 'soi' : v < 0.45 ? 'thuan' : 'tot', it = loai === 'soi' ? 0.8 : loai === 'thuan' ? 0.5 : 1; // vòng vây về sau có khi là bầy sói hoặc tường khiên
+      for (const q of S.live) for (let i = 0; i < n * k * it && S.enemies.length < MAX_ENEMIES + 60; i++) { const a = i / (n * k * it) * TAU; spawn(S, loai, q.x + Math.cos(a) * 430, q.y + Math.sin(a) * 430); }
       S.events.push({ k: 'wave' });
     }
     if ((!S.boss || S.boss.dead) && S.t >= S.bossAt) { S.bossSpawned = true; if (S.D.endless) S.lord = trumKe(S); S.boss = spawn(S, 'boss'); S.boss.cd = 2.5; S.boss.lord = S.lord; S.events.push({ k: 'boss', lord: S.lord }); }
@@ -643,5 +693,5 @@
     }
     if (S.hoi && S.mode === 'play') demNga(S); checkLevel(S);
   }
-  root.Sim = { HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, MUON, GOI, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
+  root.Sim = { HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, MOC, DOI, SOM, PHE_QUAN, TINH, TINH_GAP, TO, CHAN, NHIP, MUON, GOI, GIAM, giamPt, MAX_SAN, locSan, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co };
 })(typeof window !== 'undefined' ? window : globalThis);
