@@ -434,7 +434,7 @@
     const B = TRUM[e.lord], g0 = e.gd || 0, ti = e.hp / e.maxHp, g = Math.max(g0, ti < GDT[1] ? 2 : ti < GDT[0] ? 1 : 0);
     if (g > g0) { e.gd = g; e.pat = -1; e.cd = Math.min(e.cd, 0.9); S.events.push({ k: 'gian', lord: e.lord, n: g, bx: e.x, by: e.y }); } // sang giai đoạn mới: gầm lên rồi ra chiêu đầu của giai đoạn đó
     if (e.st === 0) {
-      const sp = Math.max(e.sp * [1, 1.15, 1.3][g], d > 420 ? speed(p) * 1.3 / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, không cho chạy trốn mãi */ e.vx = dx / d * sp; e.vy = dy / d * sp; if (e.cd > 0) return;
+      const sp = Math.max(e.sp * [1, 1.15, 1.3][g], d > 420 ? speed(p) * Math.min(2.5, 1.3 + (d - 420) / 400) / k : 0); /* bị bỏ xa thì phi nước đại đuổi kịp, càng xa càng nhanh; quá 700 thì đuổi đã, chưa ra chiêu */ e.vx = dx / d * sp; e.vy = dy / d * sp; if (e.cd > 0 || d > 700 && !e.ep) return;
       const L = e.ep ? [e.ep] : LUOT[g].map(i => B[i]), n0 = S.eshots.length; e.pat = ((e.pat === undefined ? -1 : e.pat) + 1) % L.length; e.cd = [2.7, 2.35, 2][g]; S.events.push({ k: 'chieu', m: L[e.pat], x: e.x, y: e.y, lord: e.lord }); CHIEU[L[e.pat]](S, e, p, [dx, dy, d]); for (let i = n0; i < S.eshots.length; i++) S.eshots[i].tr = 1; // đạn của trùm vẽ theo biểu tượng của trùm
     } else if (e.tm <= 0) {
       if (e.st === 1) { e.st = 2; e.tm = 0.7; e.vx = e.ax * 460; e.vy = e.ay * 460; }
