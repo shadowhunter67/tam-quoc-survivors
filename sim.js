@@ -272,7 +272,7 @@
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
     const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : (tinh ? Math.max(220, d.hp * 2.2) : d.hp) * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
     const no = type === 'camtu' && S.gd >= 3; // từ giai đoạn 3, cảm tử quân ngã xuống vẫn nổ
-    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: 0, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; } if (type === 'boss' && S.D.endless) e.dmg *= 0.82; // trùm nhiều chiêu hơn từ 2026-12-27, bớt đau để trận 5 dài như trước
+    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + (type === 'boss' ? late(S) : lateQ(S)) * 0.25) * S.pain * grow(S, 1.25), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: -1, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; } if (type === 'boss' && S.D.endless) e.dmg *= 0.82; // trùm nhiều chiêu hơn từ 2026-12-27, bớt đau để trận 5 dài như trước
     if (S.biet && !S.biet.includes(type) && DOI[type] && DOI[type][0] > 45) { S.biet.push(type); S.events.push({ k: 'quanmoi', m: type }); }
     S.enemies.push(e); return e;
   }
@@ -294,7 +294,7 @@
     if (boss && B.trum) m *= 1 + B.trum; if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * Math.min(S.t / 60, B.tranNhan || Infinity); /* tranNhan: Tư Mã Ý ngừng tăng sau phút thứ 8, tính cả phần cộng từ đồ */ if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     crit = !o.quiet && S.rnd() < chiMang(p) * (o.crit || 1); if (crit) m *= 2; }
     if (e.type === 'thuan' && !o.dot && e.hx !== undefined && !(e.stun > 0) && (sx - e.x) * e.hx + (sy - e.y) * e.hy > 10) dmg *= CHAN; // khiên chặn đòn từ phía trước
-    dmg *= m; { const v = Math.min(dmg, e.hp); p.tk.st += v; if (boss) p.tk.tr += v; } e.hp -= dmg; // chỉ tính phần máu thật sự mất, đòn dư không tính if (!o.quiet) e.flash = 0.1;
+    dmg *= m; { const v = Math.min(dmg, e.hp); p.tk.st += v; if (boss) p.tk.tr += v; } e.hp -= dmg; /* chỉ tính phần máu thật sự mất, đòn dư không tính */ if (!o.quiet && e.flash < -0.25) e.flash = 0.1; // lóe trắng khi trúng đòn, mỗi quân dưới 3 lần một giây cho khỏi chớp liên tục
     if (!boss && !o.quiet) { const d = Math.hypot(e.x - sx, e.y - sy) || 1, f = (e.type === 'voi' || e.tinh ? 35 : e.type === 'xe' || e.type === 'phao' || e.type === 'thuan' ? 90 : 200) * (o.push === undefined ? 1 : o.push); e.kx += (e.x - sx) / d * f; e.ky += (e.y - sy) / d * f; }
     if (o.stun && !boss) e.stun = Math.max(e.stun, o.stun);
     if (o.slow) { e.slowBy = Math.max(o.by, e.slow > 0 ? e.slowBy : 0); e.slow = Math.max(e.slow, o.slow); }

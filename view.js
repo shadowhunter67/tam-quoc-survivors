@@ -99,7 +99,7 @@
       const [name, h0, fps] = art(e.type), h = e.tinh ? h0 * Sim.TO : h0, stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.st === 1), feet = e.y + e.r * 0.85;
       const tg = S.players.length > 1 ? S.players.reduce((a, q) => !q.dead && !q.gone && (a.dead || a.gone || Math.hypot(q.x - e.x, q.y - e.y) < Math.hypot(a.x - e.x, a.y - e.y)) ? q : a) : p;
       if (Math.abs(tg.x - e.x) > 6) e.face = tg.x > e.x ? 1 : -1;
-      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && (e.type !== 'boss' || S.t * 2.5 % 1 < 0.2) ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.type === 'camtu' && e.st === 1 && S.t * 9 % 1 < 0.5 ? 'do' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 16 + 3 * Math.min(5, e.tang || 1) + 4 * pulse, '', e.x, feet - h * 0.35);
+      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && !calm && (e.type !== 'boss' || S.t * 2.5 % 1 < 0.2) ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.type === 'camtu' && e.st === 1 && S.t * 9 % 1 < 0.5 ? 'do' : '', e.x, feet - hop, e.face || 1); if (e.burn > 0) mid('icon', 5, 16 + 3 * Math.min(5, e.tang || 1) + 4 * pulse, '', e.x, feet - h * 0.35);
       if (e.hh && ICON[e.hh]) mid(ICON[e.hh][0], ICON[e.hh][1], e.type === 'boss' ? 30 : 17, '', e.x + e.r * 0.9, e.y + e.r - h * 0.8); // hành vừa dính
       if (e.stun > 0) { g.fillStyle = '#ffd257'; for (let i = 0; i < 3; i++) { const a = S.t * 7 + i * 2.1; g.fillRect(e.x + Math.cos(a) * e.r * 0.8 - 2.5, e.y + e.r - h - 4 + Math.sin(a) * 4, 4, 4); } }
     }
