@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Bản lưu của mỗi người: chỉ chính chủ đọc, ghi, xóa. rev tăng đúng 1 mỗi lần ghi để hai máy không ghi đè nhau.
+    match /luu/{uid} {
+      function chu() { return request.auth != null && request.auth.uid == uid; }
+      function dung() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 'rev', 'luc']) && d.keys().hasAll(['v', 'rev', 'luc'])
+          && d.v is string && d.v.size() < 20000 && d.rev is int && d.luc == request.time;
+      }
+      allow get, delete: if chu();
+      allow create: if chu() && dung() && request.resource.data.rev == 1;
+      allow update: if chu() && dung() && request.resource.data.rev == resource.data.rev + 1;
+    }
+    // Mã nhận quà: chỉ chủ trò chơi tạo mã trên trang Firebase. Biết đúng mã mới đọc được, không ai liệt kê được. Mỗi tài khoản Google nhận một lần:
+    // hai việc phải đi cùng nhau trong một lần ghi, thêm tên mình vào nguoi và tăng da đúng 1.
+    match /ma/{ma} {
+      function gg() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function cho(uid) { return /databases/$(database)/documents/ma/$(ma)/nguoi/$(uid); }
+      function con(d) { return d.get('da', 0) < d.get('toida', 1000000) && (!('han' in d) || request.time < d.han); }
+      allow get: if gg();
+      allow update: if gg() && con(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['da'])
+        && request.resource.data.da == resource.data.get('da', 0) + 1 && !exists(cho(request.auth.uid)) && existsAfter(cho(request.auth.uid));
+      match /nguoi/{uid} {
+        function goc() { return /databases/$(database)/documents/ma/$(ma); }
+        allow get: if gg() && request.auth.uid == uid;
+        allow create: if gg() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['luc']) && request.resource.data.luc == request.time
+          && getAfter(goc()).data.da == get(goc()).data.get('da', 0) + 1;
+      }
+    }
+    // Bảng xếp hạng trận 5: ai cũng xem được 30 dòng đầu; chỉ người đăng nhập Google ghi dòng của chính mình, thành tích không được lùi.
+    match /bxh/{bang}/nguoi/{uid} {
+      function toi() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function tuan() { return string(int((request.time.toMillis() - 320400000) / 604800000)); }
+      function dungBang() { return bang.matches('^(don|donqn|nhom)-moi$') || (bang.matches('^(don|donqn|nhom)-t[0-9]+$') && bang.split('-')[1] == 't' + tuan()); }
+      function dem(x) { return x is int && x >= 0 && x <= 1000000000000000; }
+      function hopLe() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc', 'ct']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
+          && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.t is int && d.t >= 60 && d.t <= 36000 && d.trum is int && d.trum >= 0 && d.trum <= 500
+          && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool
+          && (!('ct' in d) || (d.ct is list && d.ct.size() == 5 && dem(d.ct[0]) && dem(d.ct[1]) && dem(d.ct[2]) && dem(d.ct[3]) && dem(d.ct[4]))) // thống kê: sát thương, lên trùm, quái hạ, nam châm, nằm xuống
+          && (d.luc == request.time || (resource != null && d.luc == resource.data.luc && d.t == resource.data.t)); // chỉ đổi tên thì được giữ ngày lập thành tích
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 30;
+      allow create: if toi() && dungBang() && hopLe();
+      allow update: if toi() && dungBang() && hopLe() && request.resource.data.t >= resource.data.t;
+      allow delete: if toi();
+    }
+  }
+}
