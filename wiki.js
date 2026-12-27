@@ -24,7 +24,7 @@
     huachu: ['đợt sóng', 'Tầm sóng', 'Tự ra đòn khi có quân trong tầm', 'Sóng lan hết tầm trong 0,45 giây, hất rất mạnh và choáng 0,5 giây', 'Ba đợt cách nhau 0,3 giây, đợt sau nổ ở chỗ bạn đang đứng'],
     tumay: ['dấu ấn', 'Bán kính nổ', 'Dấu đầu nhắm quân gần nhất, các dấu sau ngẫu nhiên trong 420', 'Dấu bám theo quân rồi nổ sau 0,8 giây, trúng cả quân xung quanh', 'Chỉ khác số liệu'],
     quachgia: ['bẫy', 'Bán kính nổ', 'Một bẫy về phía quân gần nhất, còn lại rải ngẫu nhiên quanh người', 'Bẫy nằm 8 giây, nổ khi địch tới gần, làm chậm 50% trong 2,5 giây. Đang có 15 bẫy thì ngừng đặt', 'Nổ thêm choáng 1 giây'],
-    tonsach: ['mũi thương', 'Cỡ mũi thương', 'Quân gần nhất trong 260', 'Chỉ bay 235 nhưng xuyên mọi quân và đẩy lùi mạnh. Đứng càng sát càng dính nhiều mũi', 'Xòe rộng hơn, khoảng 150 độ'],
+    tonsach: ['mũi thương', 'Cỡ mũi thương', 'Quân gần nhất trong 330', 'Bay khoảng 320, xuyên mọi quân và đẩy lùi mạnh. Đứng càng sát càng dính nhiều mũi', 'Xòe rộng hơn, khoảng 150 độ'],
     tonquyen: ['con hổ', 'Cỡ hổ', 'Quân gần nhất trong 480, sau đó hổ tự tìm mồi', 'Hổ rượt 3 giây, cắn lại cùng một quân sau 0,35 giây', 'Chỉ khác số liệu'],
     chudu: ['đốm lửa', 'Bán kính đốm lửa', 'Tỏa đều mọi hướng khi có quân trong 320', 'Trôi ra xa 190 trong 2,3 giây, đốt mỗi 0,35 giây. Mỗi đòn trúng thêm một tầng cháy và đặt lại 3 giây, tối đa 5 tầng; mỗi tầng gây 5 sát thương gốc mỗi nửa giây, không chí mạng', 'Chỉ khác số liệu'],
     lucton: ['con rồng', 'Cỡ rồng', 'Quân gần nhất trong 480, sau đó rồng tự đuổi', 'Rồng bay 2,3 giây, để lại vệt lửa gây 30% sát thương mỗi 0,4 giây', 'Chỉ khác số liệu'],

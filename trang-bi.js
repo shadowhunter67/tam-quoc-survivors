@@ -27,11 +27,11 @@
   // bộ riêng của một tướng: báu vật ở trên cộng ba món dưới đây (mã 'h:tonsach.vk'), chỉ nhận bằng mã quà. Chỉ có tác dụng khi chính tướng đó mặc; ba món này không tính vào bộ của phe.
   // BR[tướng] = [tên bộ, mốc 2, mốc 3 (kèm hành của mình mạnh gấp đôi), mốc 4, câu tả tk]; tk: tuyệt kỹ của chính mình thêm bấy nhiêu đòn mỗi lượt (stat trong sim.js)
   const RIENG = {
-    tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.05, area: 0.04 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 12, armor: 0.5 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
+    tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.07, area: 0.04 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 16, armor: 0.7 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
     tumay: [['vk', 'Hắc Vũ Phiến', { dmg: 0.05, haste: 0.04 }], ['giap', 'Lang Cừu Bào', { hp: 12, dodge: 0.03 }], ['bao', 'Ưng Nhãn Hổ Phù', { patient: 0.02, armor: 0.4 }]],
     dongtrac: [['giap', 'Thao Thiết Hùng Giáp', { hp: 14, armor: 0.5 }], ['mu', 'Thao Thiết Ma Khôi', { dmg: 0.05, regen: 0.2 }], ['bao', 'Tửu Trì Kim Đỉnh', { area: 0.05, greed: 0.12 }]],
   }, BR = {
-    tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08 }, { dmg: 0.08 }, { haste: 0.08, giam: 0.08, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
+    tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 15 }, { dmg: 0.12 }, { haste: 0.08, giam: 0.1, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
     tumay: ['Trủng Hổ Lang Cố', { crit: 0.03 }, { patient: 0.02 }, { haste: 0.05, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
     dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.5 }, { dmg: 0.06 }, { haste: 0.05, giam: 0.06, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
   };
