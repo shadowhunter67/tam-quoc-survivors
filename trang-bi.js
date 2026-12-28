@@ -30,10 +30,14 @@
     tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.07, area: 0.04 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 16, armor: 0.7 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
     tumay: [['vk', 'Hắc Vũ Phiến', { dmg: 0.05, haste: 0.04 }], ['giap', 'Lang Cừu Bào', { hp: 12, dodge: 0.03 }], ['bao', 'Ưng Nhãn Hổ Phù', { patient: 0.02, armor: 0.4 }]],
     dongtrac: [['giap', 'Thao Thiết Hùng Giáp', { hp: 14, armor: 0.5 }], ['mu', 'Thao Thiết Ma Khôi', { dmg: 0.05, regen: 0.2 }], ['bao', 'Tửu Trì Kim Đỉnh', { area: 0.05, greed: 0.12 }]],
+    chudu: [['vk', 'Phượng Hoàng Cổ Kiếm', { dmg: 0.05, haste: 0.04 }], ['giap', 'Bạch Long Chiến Bào', { hp: 15, armor: 0.6 }], ['mu', 'Vũ Linh Kim Quan', { area: 0.05, regen: 0.2 }]],
+    quachgia: [['vk', 'Huyền Băng Ngọc Phiến', { dmg: 0.05, crit: 0.03 }], ['giap', 'Tuyết Hồ Cừu', { hp: 14, dodge: 0.03 }], ['mu', 'Thanh Vân Luân Cân', { haste: 0.04, regen: 0.2 }]],
   }, BR = {
     tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 15 }, { dmg: 0.12 }, { haste: 0.08, giam: 0.1, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
     tumay: ['Trủng Hổ Lang Cố', { crit: 0.03 }, { patient: 0.02 }, { haste: 0.05, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
     dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.5 }, { dmg: 0.06 }, { haste: 0.05, giam: 0.06, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
+    chudu: ['Xích Bích Đô Đốc', { area: 0.06, hp: 15 }, { dmg: 0.08 }, { haste: 0.06, giam: 0.08, tk: 3 }, 'Liệt Hỏa Cầm Khúc thêm 3 đốm lửa'],
+    quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 15 }, { dmg: 0.1 }, { area: 0.05, giam: 0.1, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
   };
   for (const c in RIENG) for (const [o, ten, b] of RIENG[c]) { const ma = 'h:' + c + '.' + o; MON[ma] = { ma, ten, o, bac: 'h', b, chu: c, rieng: true }; }
   // bộ riêng là bí mật: chỉ hiện (trang Trang bị, số đếm, wiki) khi trong kho đã có ít nhất một trong ba món thêm của bộ đó

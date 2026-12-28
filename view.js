@@ -326,7 +326,7 @@
     const loc = (L, f) => Array.isArray(L) ? [...new Set(L.filter(f))] : []; s.ngua = loc(r.ngua, Sim.isNgua); s.cuoi = s.ngua.includes(r.cuoi) ? r.cuoi : ''; s.duyen = loc(r.duyen, k => [...Sim.DUYEN, ...KyDuyen.TAT].some(d => d.k === k)); /* giữ cả kỳ duyên đang tắt để bật lại không mất dấu đã gặp */ // ngựa đã mua, ngựa đang cưỡi, kỳ duyên đã gặp
     if (typeof r.san === 'string') { if (s.san[0] && int(r.hut, TB.HUT - 1)) s.hut[r.san] = int(r.hut, TB.HUT - 1); } else for (const c of Object.keys(Sim.CHARS)) { const n = int(r.hut && r.hut[c], TB.HUT - 1); if (n) s.hut[c] = n; } // bản đầu chỉ truy nã một tướng: san là chữ, hut là số
     s.thiet = Math.max(0, Math.min(1e6, Math.floor(Number(r.thiet)) || 0)); s.kho = TB.locKho(r.kho); s.mac = {}; for (const o of O_TB) { const k = r.mac && r.mac[o]; if (TB.la(k) && TB.MON[k].o === o && Object.hasOwn(s.kho, k)) s.mac[o] = k; } // kho trang bị { mã: bậc rèn }, đang mặc { ô: mã }
-    Object.assign(s, window.MaQua.locLuu(r)); // tên khắc trên đồ, danh hiệu, các mã quà đã nhận
+    Object.assign(s, window.MaQua.locLuu(r)); window.MaQua.giuDoi(s); // tên khắc trên đồ, danh hiệu, các mã quà đã nhận
     for (const k of ['khoiphao', 'khoima']) if (r.up && r.up[k]) s.gold += 150; // món của bản cờ tướng cũ không còn: trả lại vàng
     return s;
   }, save = docLuu();
@@ -463,8 +463,8 @@
     maDang = true; o.disabled = true; $('maT').textContent = 'Đang kiểm tra...';
     try {
       if (!TK.co) { await TK.tai(); const l = await TK.vao(); if (!TK.co) return xong(l || 'Chưa đăng nhập nên chưa nhận quà được.'); if (!TK.xong) return xong('Đã đăng nhập, nhưng máy này và trên mạng có hai bản lưu khác nhau. Về trang chính chọn bản lưu, rồi nhập lại mã.'); }
-      dongBo(); const r = await window.MaQua.xin(TK, c, x => save.ma.includes(x)); if (r.loi) return xong(r.loi);
-      dongBo(); if (save.ma.includes(c)) return xong('Bạn đã nhận mã này rồi.'); const L = window.MaQua.trao(save, r.L); save.ma.push(c); store(); arp('v', [523, 659, 784, 1047, 1319]); xong('Đã nhận quà!', L);
+      dongBo(); const r = await window.MaQua.xin(TK, c, x => save.ma.includes(x), L => window.MaQua.thieuDoi(save, L)); if (r.loi) return xong(r.loi);
+      dongBo(); if (save.ma.includes(c)) return xong('Bạn đã nhận mã này rồi.'); if (r.L.some(q => q.doi)) { const t = window.MaQua.thieuDoi(save, r.L); if (t) return xong(t); try { localStorage.setItem(SKEY + '-truoc-doi', JSON.stringify(save)); } catch (e) { /* hết chỗ lưu: vẫn đổi, chỉ không có bản dự phòng */ } } const L = window.MaQua.trao(save, r.L); save.ma.push(c); store(); arp('v', [523, 659, 784, 1047, 1319]); xong('Đã nhận quà!', L);
     } catch (e) { console.warn('Mã quà', e); xong(e.code === 'permission-denied' ? 'Máy chủ chưa mở phần mã quà. Báo cho người tặng.' : 'Chưa kiểm tra được mã, có thể do mạng. Thử lại sau, bạn chưa mất lượt.'); }
   }
   const IQN = { ruong: 'box2', doi: 'doi', song: 'thuoc' };

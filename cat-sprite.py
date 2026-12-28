@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(D, 'nguon-anh-goc'); N = 128  # điểm ảnh thật mỗi ô
 SHEETS = {'shu1': ['luubi', 'quanvu', 'truongphi', 'trieuvan'], 'shu2': ['gialuong', 'macsieu', 'hoangtrung', 'nguydien'], 'wei1': ['taothao', 'hahaudon', 'truonglieu', 'dienvi'], 'wei2': ['huachu', 'tumay', 'quachgia', 'vienthieu'],
-          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'tan1': ['tumaviem', 'doduc', 'vuongtuan', 'duongho'], 'tan2': ['dangngai', 'chunghoi', 'vanuong', 'nguyenco'], 'ngua1': ['n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan'], 'ngua2': ['n-traohoang', 'n-chieuda'], 'thu1': ['', '', 't-ngua', 't-nguavang'], 'thu2': ['t-hac', 't-hacvang', 't-trau', 't-traulua'], 'ho': ['t-ho', 't-bachho'], 'bo1': ['b-tonsach', 'b-tumay', 'b-dongtrac', ''], 'ngua3': ['n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung'],
+          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'tan1': ['tumaviem', 'doduc', 'vuongtuan', 'duongho'], 'tan2': ['dangngai', 'chunghoi', 'vanuong', 'nguyenco'], 'ngua1': ['n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan'], 'ngua2': ['n-traohoang', 'n-chieuda'], 'thu1': ['', '', 't-ngua', 't-nguavang'], 'thu2': ['t-hac', 't-hacvang', 't-trau', 't-traulua'], 'ho': ['t-ho', 't-bachho'], 'bo1': ['b-tonsach', 'b-tumay', 'b-dongtrac', ''], 'bo2': ['b-chudu', 'b-quachgia'], 'ngua3': ['n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung'],
           'quai1': ['q-soi', 'q-thuan', 'q-camtu', 'q-lien'], 'quai2': ['q-trong', 'q-daosi', 'q-phao', 'q-voi']}
 RIDE = ['q-soi', 'q-phao', 'q-voi', 'ma-do', 'd-ma', 'n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan', 'n-traohoang', 'n-chieuda', 'n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet']; BALL = ['dan-phao']
 GIU = ['t-ho', 't-bachho', 't-ngua', 't-nguavang', 't-hac', 't-hacvang', 't-trau', 't-traulua']  # thú của tuyệt kỹ: ảnh gốc đã vẽ đúng chỗ trong ô, canh lại chỉ làm giật
@@ -41,7 +41,7 @@ def clean(f):  # bỏ mảnh lẻ lọt từ ô bên cạnh: chỉ giữ các m�
 frames = {}
 for sh, names in SHEETS.items():
     if not os.path.exists(f'{SRC}/{sh}.png'): print('thiếu', sh); continue
-    s = shrink(Image.open(f'{SRC}/{sh}.png'), N * 4, N * (2 if sh in ('ho', 'ngua2') else 4))
+    s = shrink(Image.open(f'{SRC}/{sh}.png'), N * 4, N * (2 if sh in ('ho', 'ngua2', 'bo2') else 4))
     for r, name in enumerate(names):
         if name: frames[name] = [s[r * N:r * N + N, c * N:c * N + N] for c in range(4)]
 for name in ('ma-do', 'dan-phao'):  # hai ảnh cũ, lưới 2x2
