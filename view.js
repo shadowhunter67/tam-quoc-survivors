@@ -687,6 +687,7 @@
   }
   function khungHinh(now) {
     if (screen === 'cards' && !S.net && chiTN() && now - cardsAt > HAN_TN * 1000) pick(0); // không ai chọn: tự cộng theo gợi ý
+    if (screen === 'cards' && now - cardsAt > 1500 && !$('ov').classList.contains('on')) pick(0); // bảng thẻ hỏng không hiện được: chọn giúp thẻ đầu, đừng để trận đứng im
     if (!joy && ngon.size && screen === 'play') joy = [...ngon.values()].pop();
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
     nhe += ((dt > 0.024 ? 0.35 : 1) - nhe) * 0.03; const live = screen === 'play' || (S.net && Net.on && screen === 'cards');

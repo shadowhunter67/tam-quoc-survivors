@@ -91,7 +91,7 @@
   };
   for (const k in PASSIVES) PASSIVES[k].max = 5;
   // tổng của bổ trợ khi đang ở cấp n, ghi trên thẻ để thấy nó tăng theo cấp
-  const phay = v => String(Math.round(v * 10) / 10).replace('.', ','), tongBT = (k, n) => k === 'mau' ? '+' + 20 * n + ' máu' : k === 'giap' ? 'giảm ' + phay(giamPt({ passives: { giap: n } }) * 100) + '%, trừ ' + phay(1.2 * n) : k === 'trong' ? 'nhanh hơn ' + phay((1 - Math.pow(0.92, n)) * 100) + '%' : k === 'tam' ? '+' + phay((area({ passives: { tam: n }, B: {} }) - 1) * 100) + '%' : '+' + phay({ chienma: 8, binhphap: 12, luong: 35, baokich: 6, thuoc: 0.4, vanmay: 20, yencuong: 10 }[k] * n) + '%';
+  const phay = v => String(Math.round(v * 10) / 10).replace('.', ','), tongBT = (k, n) => k === 'mau' ? '+' + 20 * n + ' máu' : k === 'giap' ? 'giảm ' + phay(giamPt({ passives: { giap: n }, B: {} }) * 100) + '%, trừ ' + phay(1.2 * n) : k === 'trong' ? 'nhanh hơn ' + phay((1 - Math.pow(0.92, n)) * 100) + '%' : k === 'tam' ? '+' + phay((area({ passives: { tam: n }, B: {} }) - 1) * 100) + '%' : '+' + phay({ chienma: 8, binhphap: 12, luong: 35, baokich: 6, thuoc: 0.4, vanmay: 20, yencuong: 10 }[k] * n) + '%';
   const BOXES = [null, { name: 'Rương đồng', add: 1 }, { name: 'Rương bạc', add: 2 }, { name: 'Rương vàng', add: 3 }];
 
   const ENEMIES = {
