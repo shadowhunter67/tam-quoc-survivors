@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2, DT = 1 / 60;
   // mã: [tên, mô tả, [màu chính, màu sáng], bổ trợ để tiến hóa, sát thương, hồi chiêu, số lượng, số lượng tăng mỗi 2 cấp, cỡ/tầm, chữ khi tăng số lượng, tên tiến hóa, mô tả tiến hóa, số lượng tiến hóa]
   const D = {
-    luubi: ['Song Cổ Kiếm', 'Hai nhát kiếm bắt chéo trước mặt, chém trúng từ 3 quân thì hồi 1 máu', ['#4fbf6a', '#ffe9a0'], 'binhphap', 20, 1.15, 2, 0, 125, 'Kiếm dài hơn', 'Nhân Đức Vô Địch', 'Chém kín bốn phía, hồi 3 máu mỗi lượt trúng', 4],
+    luubi: ['Song Cổ Kiếm', 'Hai nhát kiếm bắt chéo trước mặt, chém trúng từ 3 quân thì hồi 1% máu tối đa', ['#4fbf6a', '#ffe9a0'], 'binhphap', 20, 1.15, 2, 0, 125, 'Kiếm dài hơn', 'Nhân Đức Vô Địch', 'Chém kín bốn phía, hồi 2% máu tối đa mỗi lượt trúng', 4],
     quanvu: ['Thanh Long Yển Nguyệt', 'Vung ra luồng đao khí hình trăng khuyết, xuyên mọi quân', ['#2fae5e', '#d8ffe0'], 'baokich', 30, 1.5, 1, 1, 40, 'Thêm một luồng đao khí', 'Quá Ngũ Quan', 'Năm luồng đao khí lớn tỏa rộng', 5],
     truongphi: ['Xà Mâu Liên Thứ', 'Đâm liên tiếp ba nhát xà mâu cực dài', ['#c83a2e', '#ffd0a0'], 'mau', 17, 1.2, 3, 1, 190, 'Thêm một nhát đâm', 'Vạn Nhân Địch', 'Chín nhát đâm, làm choáng 0,4 giây', 9],
     trieuvan: ['Thất Tiến Thất Xuất', 'Ngọn thương lao qua lại từ quân này sang quân khác', ['#4f9dff', '#ffffff'], 'chienma', 25, 1.5, 4, 2, 24, 'Lao thêm hai quân', 'Trường Bản Đơn Kỵ', 'Hai ngọn thương cùng lao qua 14 quân', 14],
@@ -47,7 +47,7 @@
   // mã: [tên, mô tả, số lượng, nhân cỡ/tầm, chỉ số phụ]. Chỉ số chính theo loại chiêu: ngoại công = suc, nội công (danh sách NOI) = noi.
   const CAN = [40, 20], NOI = 'gialuong nguyetanh taothao tumay quachgia tonquyen chudu lucton dieuthuyen dongtrac truonggiac hoada tumaviem vuongtuan duongho chunghoi nguyenco'.split(' ');
   const T = {
-    luubi: ['Hán Thất Trung Hưng', 'Bốn nhát kiếm kín vòng, rồi kiếm khí lan rộng gấp rưỡi, hồi 4 máu cho cả đội đứng gần', 4, 1, 'sinh'],
+    luubi: ['Hán Thất Trung Hưng', 'Bốn nhát kiếm kín vòng, rồi kiếm khí lan rộng gấp rưỡi, hồi 2% máu tối đa cho cả đội đứng gần', 4, 1, 'sinh'],
     quanvu: ['Uy Chấn Hoa Hạ', 'Bảy luồng đao khí, bay hết tầm thì quay lại chém lần nữa', 7, 1, 'sinh'],
     truongphi: ['Nhất Hống Đoạn Kiều', 'Mười hai nhát đâm kín vòng, tiếng thét làm choáng 1 giây', 12, 1, 'sinh'],
     trieuvan: ['Nhất Thân Thị Đảm', 'Ba ngọn thương lao khắp trận, để lại vệt sáng cứa quân địch', 14, 1, 'than'],
@@ -94,6 +94,8 @@
     const loai = W[k].loai = NOI.includes(c) ? 'noi' : 'suc', [tn, tm, nt, to, phu] = T[c]; TT[k] = { name: tn, desc: tm, dmg: r2(E[k].dmg * Math.max(1, HT[c] || 1)), cd: r2(E[k].cd / Math.min(1, HT[c] || 1)), n: nt, r: Math.round(E[k].r * to), can: { [loai]: CAN[0], [phu]: CAN[1] } };
   }
 
+  // Chiêu hồi máu theo % máu tối đa. Mỗi người nhận nhiều nhất CHIEU_MAX % mỗi giây, dồn tối đa 2 giây: chiêu ra dày hay nhiều vòng thuốc chồng nhau cũng không thành bất tử
+  const CHIEU_MAX = 2, hoiChieu = (S, q, v) => { const co = Math.min(2 * CHIEU_MAX, (q.chCon === undefined ? 2 * CHIEU_MAX : q.chCon) + (S.t - (q.chLuc || 0)) * CHIEU_MAX), h = Math.min(v, co); q.chCon = co - h; q.chLuc = S.t; q.hp = Math.min(q.maxHp, q.hp + q.maxHp * h / 100); };
   // api: các hàm của sim.js. Mỗi hàm ra đòn nhận (S, p, s = {dmg, n, r}, evo), trả về true nếu đã ra đòn. evo: 0 thường, 1 tiến hóa, 2 Tối thượng.
   function ra(api) {
     const { shoot, closest, within, blast, hurt, nova, dist, pickOne, reach, turn, query } = api;
@@ -105,7 +107,7 @@
     const hen = (S, p, t, f) => S.hen.push({ t, p, f }); // làm việc f sau t giây (sim.js bỏ qua nếu người đó đã ngã)
     const noRa = (S, p, k, x, y, r, dmg, o) => { bao(S, { k: 'kyno', x, y, r, m: k, evo: 2 }); blast(S, p, x, y, r, dmg, o); };
     const F = {
-      luubi(S, p, s, evo) { const e = closest(S, p.x, p.y, s.r); if (!e) return false; const a = huong(e, p); let n = 0; for (let i = 0; i < s.n; i++) n += quet(S, p, s, 'luubi', evo, evo ? a + i / s.n * TAU : a + (i % 2 ? 0.55 : -0.55), 0.85); if (n >= 3) p.hp = Math.min(p.maxHp, p.hp + (evo ? 3 : 1)); if (evo > 1) hen(S, p, 0.15, () => { noRa(S, p, 'k_luubi', p.x, p.y, s.r * 1.5, s.dmg, { push: 1.2 }); for (const q of S.live) if (dist(q, p) < s.r * 1.5) q.hp = Math.min(q.maxHp, q.hp + 4); }); return true; },
+      luubi(S, p, s, evo) { const e = closest(S, p.x, p.y, s.r); if (!e) return false; const a = huong(e, p); let n = 0; for (let i = 0; i < s.n; i++) n += quet(S, p, s, 'luubi', evo, evo ? a + i / s.n * TAU : a + (i % 2 ? 0.55 : -0.55), 0.85); if (n >= 3) hoiChieu(S, p, evo ? 2 : 1); if (evo > 1) hen(S, p, 0.15, () => { noRa(S, p, 'k_luubi', p.x, p.y, s.r * 1.5, s.dmg, { push: 1.2 }); for (const q of S.live) if (dist(q, p) < s.r * 1.5) hoiChieu(S, q, 2); }); return true; },
       quanvu(S, p, s, evo) { const e = closest(S, p.x, p.y, 460); if (!e) return false; const a = huong(e, p); for (let i = 0; i < s.n; i++) dan(S, p, s, 'quanvu', evo, a + (i - (s.n - 1) / 2) * 0.42, 430, { life: 0.85, ve: evo > 1 ? 0.85 : 0 }); return true; },
       truongphi(S, p, s, evo) { const e = closest(S, p.x, p.y, s.r); if (!e) return false; const a = huong(e, p); for (let i = 0; i < s.n; i++) tia(S, p, 'truongphi', evo, evo > 1 ? a + i / s.n * TAU : a + (i - (s.n - 1) / 2) * (evo ? 0.3 : 0.2), s.r, 9, s.dmg, { stun: evo ? 0.4 : 0, push: 0.8 }); if (evo > 1) { nova(S, p, s.r * 0.8, 3); blast(S, p, p.x, p.y, s.r * 0.8, s.dmg * 0.4, { stun: 1, push: 1.6 }); } return true; },
       trieuvan(S, p, s, evo) { const L = within(S, p, 420); if (!L.length) return false; for (let i = 0; i < 1 + evo; i++) { const e = i ? pickOne(S, L) : closest(S, p.x, p.y, 1e9); dan(S, p, s, 'trieuvan', evo, huong(e, p), 820, { nay: s.n, life: 2.2, vet: evo > 1 ? 0.14 : 0 }); } return true; },
@@ -132,7 +134,7 @@
       dongtrac(S, p, s, evo) { const L = within(S, p, 400); if (!L.length) return false; for (let i = 0; i < s.n; i++) { const e = i ? pickOne(S, L) : closest(S, p.x, p.y, 1e9); vung(S, p, s, 'dongtrac', evo, e.x, e.y, { no: 1, vung2: evo > 1 ? 5 : 3, rv: evo > 1 ? 1.3 : 1, life: 0.45 + i * 0.08 }); } return true; },
       vienthieu(S, p, s, evo) { const e = closest(S, p.x, p.y, 420); if (!e) return false; const a0 = huong(e, p); for (let j = 0; j < [1, 2, 4][evo]; j++) { const a = a0 + j * (evo > 1 ? Math.PI / 2 : Math.PI); for (let i = 0; i < s.n; i++) { const o = (i - (s.n - 1) / 2) * 32; dan(S, p, s, 'vienthieu', evo, a, 520, { x: p.x - Math.sin(a) * o - Math.cos(a) * 200, y: p.y + Math.cos(a) * o - Math.sin(a) * 200, life: 1.15 }); } } return true; },
       truonggiac(S, p, s, evo) { const L = within(S, p, 420); if (!L.length) return false; for (let i = 0; i < 1 + evo; i++) { const e = i ? pickOne(S, L) : closest(S, p.x, p.y, 1e9); vung(S, p, s, 'truonggiac', evo, e.x, e.y, { may: s.n, life: 4, giat: evo > 1 ? 130 : 0 }); } return true; },
-      hoada(S, p, s, evo) { if (!closest(S, p.x, p.y, 420)) return false; vung(S, p, s, 'hoada', evo, p.x, p.y, { chay: 0.5, hoi: [0.5, 1, 1.5][evo], theo: evo > 1 ? 1 : 0, life: 4 }); return true; },
+      hoada(S, p, s, evo) { if (!closest(S, p.x, p.y, 420)) return false; vung(S, p, s, 'hoada', evo, p.x, p.y, { chay: 0.5, hoi: [0.3, 0.6, 0.9][evo], theo: evo > 1 ? 1 : 0, life: 4 }); return true; },
       tumaviem(S, p, s, evo) { const L = within(S, p, 420); if (!L.length) return false; const da = []; for (let i = 0; i < s.n; i++) { let b = null, bn = -1; for (let j = 0; j < 9; j++) { const e = pickOne(S, L); if (da.some(q => dist(q, e) < s.r)) continue; let n = 0; query(S, e.x, e.y, s.r * 0.8, () => n++); if (n > bn) { bn = n; b = e; } } if (!b) break; da.push(b); vung(S, p, s, 'tumaviem', evo, b.x, b.y, { no: 1, choang: evo ? 1.2 : 0.6, life: 0.55 + i * 0.13, vung2: evo > 1 ? 2 : 0, lanh: 0.6, dv: 0.12 }); } return da.length > 0; }, // xem 9 chỗ ngẫu nhiên, lấy chỗ đông nhất chưa có ấn
       doduc(S, p, s, evo) { const e = closest(S, p.x, p.y, 460); if (!e) return false; const a = huong(e, p); for (let i = 0; i < s.n; i++) dan(S, p, s, 'doduc', evo, a + (i - (s.n - 1) / 2) * 0.26, 640, { life: 0.8, left: 1, che: evo ? 2 : 1, phat: evo > 1 ? 62 : 0 }); return true; },
       vuongtuan(S, p, s, evo) { const e = closest(S, p.x, p.y, 440); if (!e) return false; const a = huong(e, p); for (let i = 0; i < s.n; i++) { const o = (i - (s.n - 1) / 2) * s.r * 2.3; dan(S, p, s, 'vuongtuan', evo, a, 230, { x: p.x - Math.sin(a) * o - Math.cos(a) * 110, y: p.y + Math.cos(a) * o - Math.sin(a) * 110, life: 2.3, lai: 0.5, day: 1.6, vet: 0.3, phao: evo > 1 ? 0.4 : 0 }); } return true; },
@@ -174,7 +176,7 @@
       if (s.lan) { const R = s.r * (1 - Math.max(0, s.life) / 0.45); query(S, s.x, s.y, R, e => { if (s.seen.has(e.id)) return; s.seen.add(e.id); hurt(S, p, e, s.dmg, s.x, s.y, { push: 2.4, stun: 0.5 }); }); if (s.life <= 0) s.done = true; return; }
       s.tick -= DT;
       if (s.tick <= 0) {
-        if (s.chay) { s.tick = s.chay; blast(S, p, s.x, s.y, s.r, s.dmg, { quiet: !s.dau, lua: s.k === 'k_chudu', push: 0.1, slow: s.cham ? 0.6 : 0, by: s.cham }); if (s.hoi) for (const q of S.live) if (dist(q, s) < s.r) q.hp = Math.min(q.maxHp, q.hp + s.hoi); if (s.hut) query(S, s.x, s.y, s.r, (e, d) => { if (e.type !== 'boss' && d > 55) { e.kx = (s.x - e.x) / d * s.hut; e.ky = (s.y - e.y) / d * s.hut; } }); }
+        if (s.chay) { s.tick = s.chay; blast(S, p, s.x, s.y, s.r, s.dmg, { quiet: !s.dau, lua: s.k === 'k_chudu', push: 0.1, slow: s.cham ? 0.6 : 0, by: s.cham }); if (s.hoi) for (const q of S.live) if (dist(q, s) < s.r) hoiChieu(S, q, s.hoi); if (s.hut) query(S, s.x, s.y, s.r, (e, d) => { if (e.type !== 'boss' && d > 55) { e.kx = (s.x - e.x) / d * s.hut; e.ky = (s.y - e.y) / d * s.hut; } }); }
         else if (s.ban) { s.tick = 0.45; const L = within(S, s, 420).sort((a, b) => dist(a, s) - dist(b, s)); for (let i = 0; i < s.ban && L.length; i++) { const a = huong(L[i % L.length], s) + (i >= L.length ? (S.rnd() - 0.5) * 0.4 : 0); shoot(S, p, { k: 'ten', evo: s.evo, x: s.x, y: s.y - 12, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700, life: 0.7, r: 9, dmg: s.dmg, left: s.evo ? 3 : 1, seen: new Set() }); } }
         else if (s.bia) { s.tick = 0.7; query(S, s.x, s.y, s.r, (e, d) => { hurt(S, p, e, s.dmg, s.x, s.y, { push: 0 }); if (!e.dead && e.type !== 'boss' && d > 34) { e.kx = (s.x - e.x) / d * s.bia; e.ky = (s.y - e.y) / d * s.bia; } }); }
         else if (s.may) { s.tick = 0.5; const L = within(S, s, s.r); for (let i = 0; i < s.may && L.length; i++) { const e = L.splice((S.rnd() * L.length) | 0, 1)[0]; bao(S, { k: 'bolt', x: e.x, y: e.y, x2: s.x + (i - 1) * 14, y2: s.y - 70, o: p.id }); hurt(S, p, e, s.dmg, s.x, s.y, { stun: 0.15, push: 0.2 }); const q = s.giat && closest(S, e.x, e.y, s.giat, new Set([e.id])); if (q) { bao(S, { k: 'bolt', x: q.x, y: q.y, x2: e.x, y2: e.y, o: p.id }); hurt(S, p, q, s.dmg * 0.6, e.x, e.y, { stun: 0.15, push: 0.2 }); } } const e = closest(S, s.x, s.y, 500), d = e && (dist(e, s) || 1); s.vx = e ? (e.x - s.x) / d * 75 : 0; s.vy = e ? (e.y - s.y) / d * 75 : 0; }
@@ -183,5 +185,5 @@
     }
     return { fire: Object.fromEntries(Object.entries(F).map(([c, f]) => ['k_' + c, f])), buoc: (S, s) => (s.vung ? buocVung : buocDan)(S, s) };
   }
-  root.TuyetKy = { W, E, TT, MAU, ra };
+  root.TuyetKy = { W, E, TT, MAU, CHIEU_MAX, ra };
 })(typeof window !== 'undefined' ? window : globalThis);
