@@ -595,11 +595,12 @@
       let r = S.rnd() * pool.reduce((a, c) => a + c.w, 0), i = 0; while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++;
       out.push(pool.splice(i, 1)[0]);
     }
-    if (!out.length && S.D.endless) { p.choices = []; if (!box) congDiem(p); p.power += 0.03; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * DU); S.events.push({ k: 'up', p: p.id }); return; } // vô hạn, mọi thứ đã tối đa: tự mạnh thêm, khỏi dừng trận
+    if (!out.length && S.D.endless && !box) out.push({ kind: 'tn', k: 'tn', from: 0, lv: 0 }); // vô hạn, mọi thứ đã tối đa: vẫn cho tự chọn chỉ số để cộng điểm
+    if (!out.length && S.D.endless) { p.choices = []; p.power += 0.03; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * DU); S.events.push({ k: 'up', p: p.id }); return; } // rương thì không có điểm để cộng: tự mạnh thêm, khỏi dừng trận
     if (!out.length) out.push({ kind: 'heal', k: 'heal', from: 0, lv: 0 });
     p.choices = out; p.box = box || 0; S.events.push({ k: 'level', p: p.id });
   }
-  function reroll(S, pid) { const p = S.players[pid || 0]; if (!dangDanh(S) || !p.choices.length || p.rerolls <= 0) return false; p.rerolls--; offer(S, p, p.box); return true; }
+  function reroll(S, pid) { const p = S.players[pid || 0]; if (!dangDanh(S) || !p.choices.length || p.choices[0].kind === 'tn' || p.rerolls <= 0) return false; p.rerolls--; offer(S, p, p.box); return true; }
   // Cấp dư của rương: thẻ đã chọn dùng không hết thì từng cấp chuyển sang món đang có (không mở món mới), ưu tiên tuyệt kỹ của mình, bổ trợ để ghép, rồi món gần đầy nhất. Mọi món đều đầy thì mỗi cấp hồi DU máu tối đa.
   function capDu(p, c) { // trả về { nang: [{ kind, k, from, lv }], hoi: phần máu tối đa được hồi }; view.js dùng chung để ghi sẵn trên thẻ
     let n = p.box ? BOXES[p.box].add - (c.kind === 'w' || c.kind === 'p' ? c.lv - c.from : 1) : 0; const nang = [], L = []; if (n <= 0) return { nang, hoi: 0 };
@@ -619,6 +620,7 @@
     else if (c.kind === 'evo') { const w = p.weapons[c.k]; w.evo = true; w.lv = WEAPONS[c.k].max; w.cd = 0.3; S.events.push({ k: 'evolve', p: p.id, w: c.k }); }
     else if (c.kind === 'tt') { const w = p.weapons[c.k]; w.tt = true; w.cd = 0.3; S.events.push({ k: 'toithuong', p: p.id, w: c.k }); }
     else if (c.kind === 'p') nangBT(p, c.k, c.lv);
+    else if (c.kind === 'tn') { p.power += 0.03; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * DU); S.events.push({ k: 'up', p: p.id }); }
     else if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * NGHI);
     for (const m of du.nang) if (m.kind === 'w') p.weapons[m.k].lv = m.lv; else nangBT(p, m.k, m.lv);
     if (du.hoi && !p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * du.hoi);

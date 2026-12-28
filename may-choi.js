@@ -50,7 +50,7 @@
       for (const k of [...giu]) phim(k, false);
       if (nut !== man) { nut = man; cho = Date.now() + (man === 'end' ? 4000 : 900); if (man === 'end') { root.__may.van++; if (S.mode === 'win') root.__may.thang++; } return; }
       if (Date.now() < cho) return; nut = null; n++;
-      const the = document.querySelectorAll('.card'); if (the.length) { if (S.p.choices.length) (the[ai.the(S, S.p)] || the[0]).click(); } else if (man === 'menu' || man === 'end') { const go = document.getElementById('go'); if (go) go.click(); }
+      const the = document.querySelectorAll('.card, .tn.mot button'); if (the.length) { if (S.p.choices.length) (the[ai.the(S, S.p)] || the[0]).click(); } else if (man === 'menu' || man === 'end') { const go = document.getElementById('go'); if (go) go.click(); }
     }, 60);
   }
   root.May = { TRINH_DO, rng, lai, chon, nguoi };

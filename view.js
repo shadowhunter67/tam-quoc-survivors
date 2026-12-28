@@ -592,8 +592,14 @@
     const k = Sim.rieng(S.p), C = Sim.TT[k].can; return `<div class="tnb">${Object.entries(Sim.CHISO).map(([a, d]) => `<div>${ico(a, 40)}<span><b>${d.name} ${S.p.tn[a]}${C[a] ? ` <small>★ ${S.p.tn[a] >= C[a] ? 'đủ' : 'cần'} ${C[a]}</small>` : ''}</b>${dangTN[a](S.p.tn[a])}</span></div>`).join('')}</div>${congTT(k)}<p class="tnm">${S.weapons[k] && S.weapons[k].tt ? 'Đã lên Tối thượng: ' + Sim.TT[k].desc : loiTN()}</p>`;
   }
   const loiDu = c => { const d = Sim.capDu(S.p, c), n = d.nang.reduce((t, m) => t + m.lv - m.from, 0) + Math.round(d.hoi / Sim.DU); if (!n) return ''; const L = d.nang.map(m => (m.kind === 'w' ? Sim.WEAPONS : Sim.PASSIVES)[m.k].name + ' +' + (m.lv - m.from)); if (d.hoi) L.push('hồi ' + pt(d.hoi) + ' máu'); return `<span class="capdu">Dư ${n} cấp: ${L.join(', ')}</span>`; }; // rương: cấp thẻ này dùng không hết sẽ đi đâu
+  const chiTN = () => S.p.choices.length > 0 && S.p.choices[0].kind === 'tn', HAN_TN = 10; // mọi kỹ năng đã tối đa: lên cấp chỉ còn chọn chỉ số, chạm một lần là xong. HAN_TN: chơi đơn chờ bấy nhiêu giây rồi tự cộng, để treo máy được
+  function showTN() {
+    overlay(`<h2>Lên cấp ${S.p.level}: cộng ${Sim.DIEM} điểm vào đâu?</h2><p class="tnh">Mọi kỹ năng đã tối đa. Chạm một chỉ số để cộng rồi đánh tiếp.</p>` + hangTN() + `<p class="cho">Mỗi lần như vậy còn được thêm 3% sát thương và hồi ${pt(Sim.DU)} máu. Quá ${S.net ? S.han | 0 : HAN_TN} giây không chọn thì tự cộng vào ${Sim.CHISO[Sim.goiY(S.p)].name}.</p><p class="phim">Bấm phím 1 đến 4 để chọn</p>`);
+    $('tn').classList.add('mot'); $('tn').querySelectorAll('button').forEach(b => b.onclick = () => chonTN(b.dataset.a));
+  }
+  function chonTN(a) { if (performance.now() - cardsAt < 250) return; doiTN(a); pick(0); }
   function showCards() {
-    screen = 'cards'; cardsAt = performance.now();
+    screen = 'cards'; cardsAt = performance.now(); if (chiTN()) return showTN();
     const bx = S.p.box | 0; overlay((bx ? `<div class="chest b${bx}">${ico('box' + bx, 92)}</div><h2>${Sim.BOXES[bx].name}! Mỗi thẻ cộng ${bx > 1 ? 'tới ' : ''}${Sim.BOXES[bx].add} cấp</h2>` : '<h2>Lên cấp ' + S.p.level + '<span class="dai">: bấm +' + Sim.DIEM + ' để cộng điểm, rồi chọn 1 thẻ</span><span class="gon">. Bấm +' + Sim.DIEM + ', rồi chọn thẻ</span></h2>' + hangTN()) + `<div class="cards ${S.choices.length > 3 ? 'c4' : ''}">` + S.choices.map((c, i) => {
       const evo = c.kind === 'tt' ? 2 : c.kind === 'evo' ? 1 : 0, d = evo > 1 ? Sim.TT[c.k] : evo ? Sim.EVOS[c.k] : c.kind === 'w' ? Sim.WEAPONS[c.k] : c.kind === 'p' ? Sim.PASSIVES[c.k] : { name: 'Nghỉ chân', desc: 'Hồi ' + pt(Sim.NGHI) + ' máu tối đa' };
       return `<button class="card ${evo ? (evo > 1 ? 'cevo ctth' : 'cevo') : 'k' + c.kind}${c.from ? ' dang' : ''}" data-i="${i}" style="--i:${i}"><span class="dia" ${c.kind === 'heal' ? '' : `data-tt="${c.k}${['', '*', '!'][evo]}"`}>${ico(c.k, 96, evo)}</span><b>${d.name}</b><small>${evo ? (evo > 1 ? 'TỐI THƯỢNG' : 'TIẾN HÓA') : !c.lv ? 'Dùng ngay' : c.from ? 'Cấp ' + c.from + ' lên ' + c.lv : (c.lv > 1 ? 'Mới, cấp ' + c.lv : 'Mới') + (c.kind === 'w' && d.own !== S.p.char ? ' · ' + ten(d.own) : '')}</small><span>${c.kind === 'w' ? d.desc[c.from ? c.lv - 1 : 0] : d.desc + (c.kind === 'p' ? (d.desc.endsWith('mỗi cấp') ? '' : ' mỗi cấp') + `. <em class="tong">${c.from ? 'Đang ' + Sim.tongBT(c.k, c.from) + ', lên ' : 'Cấp ' + c.lv + ': '}${Sim.tongBT(c.k, c.lv)}</em>` : '')}${c.kind === 'evo' ? (Sim.merged(S.p, Sim.EVOS[c.k].need) ? '' : '. Hai thẻ nhập làm một, trống thêm 1 ô. ' + Sim.PASSIVES[Sim.EVOS[c.k].need].name + ' giữ nguyên cấp ' + S.passives[Sim.EVOS[c.k].need]) : ''}${loiDu(c)}</span>${hint(c)}</button>`;
@@ -601,7 +607,7 @@
     if (S.rerolls > 0) $('re').onclick = reroll;
     $('box').querySelectorAll('.card').forEach(b => b.onclick = () => pick(+b.dataset.i)); $('box').querySelectorAll('.tn button').forEach(b => b.onclick = () => doiTN(b.dataset.a));
   }
-  function reroll() { if (screen !== 'cards' || performance.now() - cardsAt < 250 || S.rerolls <= 0) return; if (S.net) Net.send({ t: 're' }); else if (Sim.reroll(S)) drain(); }
+  function reroll() { if (screen !== 'cards' || chiTN() || performance.now() - cardsAt < 250 || S.rerolls <= 0) return; if (S.net) Net.send({ t: 're' }); else if (Sim.reroll(S)) drain(); }
   function pick(i) { if (performance.now() - cardsAt < 250 || !S.choices[i]) return;
     const a = S.p.box ? undefined : tnChon; if (S.net) { Net.send({ t: 'pick', i, a }); S.p.choices = []; closeOv(); screen = 'play'; lvKey = ''; return; }
     closeOv(); screen = 'play'; Sim.choose(S, i, 0, a); drain(); }
@@ -659,7 +665,7 @@
     if (e.target.tagName === 'INPUT') return;
     if (/^(Arrow|Space)/.test(e.code) && screen === 'play') e.preventDefault(); keys.add(e.code);
     if (e.repeat) return;
-    if (screen === 'cards' && /^(Digit|Numpad)[1-4]$/.test(e.code)) pick(+e.code.slice(-1) - 1); if (screen === 'cards' && /^(Digit|Numpad)[5-8]$/.test(e.code)) doiTN(Object.keys(Sim.CHISO)[+e.code.slice(-1) - 5]);
+    if (screen === 'cards' && chiTN()) { if (/^(Digit|Numpad)[1-8]$/.test(e.code)) chonTN(Object.keys(Sim.CHISO)[(+e.code.slice(-1) - 1) % 4]); } else if (screen === 'cards' && /^(Digit|Numpad)[1-4]$/.test(e.code)) pick(+e.code.slice(-1) - 1); if (screen === 'cards' && !chiTN() && /^(Digit|Numpad)[5-8]$/.test(e.code)) doiTN(Object.keys(Sim.CHISO)[+e.code.slice(-1) - 5]);
     if (screen === 'cards' && e.code === 'KeyR') reroll();
     if (e.code === 'Escape' && screen === 'shop') return showMenu();
     if (e.code === 'Escape' && screen === 'net') return leaveNet();
@@ -680,6 +686,7 @@
     requestAnimationFrame(frame); try { khungHinh(now); } catch (e) { if (loiKhung++ < 5) console.error('Khung hình lỗi', e); for (let i = 0; i < 12; i++) g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; dirty = true; }
   }
   function khungHinh(now) {
+    if (screen === 'cards' && !S.net && chiTN() && now - cardsAt > HAN_TN * 1000) pick(0); // không ai chọn: tự cộng theo gợi ý
     if (!joy && ngon.size && screen === 'play') joy = [...ngon.values()].pop();
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
     nhe += ((dt > 0.024 ? 0.35 : 1) - nhe) * 0.03; const live = screen === 'play' || (S.net && Net.on && screen === 'cards');

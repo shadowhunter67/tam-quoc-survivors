@@ -42,7 +42,7 @@ function noiLai(c) { // máy vừa nối tới mang khóa của một người t
     if (cu) { R.members[i] = c; c.room = R; c.pid = cu.pid; c.ev = cu.ev || []; cu.room = null; cu.pid = null; send(cu, { t: 'thay' }); setTimeout(cu.kill, 300); if (R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = p.iy = 0; } } // đường truyền cũ chưa kịp báo đứt
     else if (v && R.S) { const treo = R.treo && R.treo.pid === v.pid, kip = R.cho && R.cho.delete(v.pid); if (treo) { R.treo = null; R.dung = ''; } else if (!kip && !Sim.back(R.S, v.pid)) continue; R.vang.delete(c.khoa); R.members.push(c); c.room = R; c.pid = v.pid; c.ev = v.ev; if (treo) baoDung(R); }
     else continue;
-    sendRoom(R); if (R.S && c.pid != null) { vaoTran(R, c, true); flush(R); if (R.S.players[c.pid].choices.length) { R.han[c.pid] = performance.now() + pickS(R) * 1000; deal(R, c.pid); } if (R.dung) baoDung(R); if (!cu) all(R, { t: 'lai', name: c.name }); } sendRooms(); return true;
+    sendRoom(R); if (R.S && c.pid != null) { vaoTran(R, c, true); flush(R); if (R.S.players[c.pid].choices.length) { R.han[c.pid] = performance.now() + pickS(R, c.pid) * 1000; deal(R, c.pid); } if (R.dung) baoDung(R); if (!cu) all(R, { t: 'lai', name: c.name }); } sendRooms(); return true;
   }
   return false;
 }
@@ -90,14 +90,14 @@ function baoDung(R) { R.bao = performance.now(); all(R, { t: 'dung', ai: R.dung,
 function flush(R) { // chuyển sự kiện vào hàng chờ từng người; thẻ lên cấp gửi ngay
   const S = R.S; if (!S.events.length) return; const chon = new Set();
   for (const e of S.events) { if (e.k === 'level') { chon.add(e.p); continue; } for (const k in e) if (typeof e[k] === 'number') e[k] = z2(e[k]); for (const c of R.members) if (c.pid != null && (c.ev.length < 90 || !NHO[e.k])) c.ev.push(e); if (e.k === 'bossdie') for (const v of R.vang.values()) v.ev.push(e); }
-  S.events.length = 0; for (const i of chon) { R.han[i] = performance.now() + pickS(R) * 1000; deal(R, i); }
+  S.events.length = 0; for (const i of chon) { R.han[i] = performance.now() + pickS(R, i) * 1000; deal(R, i); }
 }
 function deal(R, pid) { // phát thẻ cho một người
   const S = R.S, p = S.players[pid];
-  R.members.forEach(c => { if (c.pid === pid) send(c, { t: 'lv', n: c.lan = c.lan + 1 & 255, level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), left: pickS(R) }); });
+  R.members.forEach(c => { if (c.pid === pid) send(c, { t: 'lv', n: c.lan = c.lan + 1 & 255, level: S.p.level, ch: p.choices.map(({ kind, k, from, lv }) => ({ kind, k, from, lv })), box: p.box, rr: p.rerolls, w: gear(p), left: pickS(R, pid) }); });
 }
 const gear = p => ({ w: Object.fromEntries(Object.entries(p.weapons).map(([k, w]) => [k, { lv: w.lv, evo: !!w.evo, tt: !!w.tt }])), ps: p.passives, o: p.o, tn: p.tn, tc: p.tuChon, pw: z2(p.power), rv: p.revived });
-const pickS = R => R.members.length > 4 ? 12 : 20; // giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
+const pickS = (R, i) => R.S.players[i].choices.some(c => c.kind === 'tn') ? 6 : R.members.length > 4 ? 12 : 20; // chỉ còn cộng điểm thì chờ ngắn, để người treo máy không đứng yên lâu; còn lại là giây chờ chọn thẻ; nhóm đông chờ ngắn hơn vì dễ có người chậm
 const z = Math.round, z2 = v => Math.round(v * 100) / 100;
 const NHO = { hit: 1, die: 1, gem: 1, volley: 1 }, CHU = Object.keys(Sim.CHARS); // sự kiện chỉ để nhìn và nghe: đi cùng gói vị trí, rớt cũng không sao
 function snap(R, c) { // vị trí đi đường nhanh, không chờ gói rớt; sự kiện quan trọng và đồ của mình đi đường chắc chắn, chỉ gửi khi có đổi
@@ -129,7 +129,7 @@ const ACT = {
     const R = c.room; if (!R || !R.S || c.pid != null) return; const id = Sim.them(R.S, { up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn }); if (id < 0) return send(c, { t: 'err', m: 'Trận này hết chỗ rồi, chờ trận sau nhé.' });
     for (const [k, v] of R.vang) if (v.pid === id) R.vang.delete(k); const p = R.S.players[id]; c.pid = id; c.ev = []; R.names[id] = c.name; R.S.spawnR = Math.max(R.S.spawnR, c.view); sendRoom(R); vaoTran(R, c); c.qn = [];
     for (const m of R.members) if (m !== c && m.pid != null) { send(m, { t: 'them', id, name: c.name, char: p.char, ngua: p.ngua, bo: 2 * p.m10 }); send(m, { t: 'st', ...chiSo(R.S.players[m.pid]) }); }
-    flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
+    flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R, id) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
   },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
   in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { if (Number.isInteger(m.s)) { if (c.soIn !== undefined && (m.s - c.soIn & 65535) > 32767) return; c.soIn = m.s; } /* lệnh cũ tới trễ */ const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
