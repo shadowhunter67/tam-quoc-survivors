@@ -45,7 +45,7 @@
   const cua = c => Object.keys(MON).filter(k => MON[k].chu === c), CHUNG = Object.keys(MON).filter(k => MON[k].bac === 'h' && !MON[k].rieng); // CHUNG: báu vật ai cũng gom được; món của bộ riêng không rơi, không mua được, chỉ nhận bằng mã quà
   // bộ hoàng kim theo phe của chủ báu vật: đủ 2 món được b2, đủ 3 món được thêm b3 và đòn đánh mang thêm hành của phe đó (sim.js, hero), đủ 4 món được thêm b4. Phe nào cũng phải có báu vật ở đủ bốn ô
   const BO = {
-    thuc: ['Đào Viên Kết Nghĩa', { dmg: 0.05, hp: 10 }, { dmg: 0.05, armor: 0.4 }, { dmg: 0.05, boom: 0.08 }], nguy: ['Hổ Báo Kỵ', { hp: 12 }, { armor: 0.5 }, { giam: 0.08, trum: 0.08 }], ngo: ['Giang Đông Thủy Sư', { haste: 0.05, hp: 25 }, { haste: 0.05, regen: 0.4 }, { dmg: 0.12, haste: 0.05, charm: 0.2 }],
+    thuc: ['Đào Viên Kết Nghĩa', { dmg: 0.05, hp: 10 }, { dmg: 0.05, armor: 0.4 }, { dmg: 0.05, boom: 0.08 }], nguy: ['Hổ Báo Kỵ', { hp: 12 }, { armor: 0.5 }, { giam: 0.08, trum: 0.08 }], ngo: ['Giang Đông Thủy Sư', { haste: 0.05, hp: 25 }, { giam: 0.08, haste: 0.05, regen: 0.4 }, { dmg: 0.12, haste: 0.05, charm: 0.2 }],
     quan: ['Quần Hùng Cát Cứ', { area: 0.05 }, { regen: 0.25 }, { dmg: 0.08, leech: 2 }], tan: ['Tam Quốc Quy Tấn', { crit: 0.03, hp: 10 }, { crit: 0.03 }, { crit: 0.05, patient: 0.03 }],
   }, viet = (b, tk) => Object.entries(b).map(([k, v]) => k === 'tk' ? tk : DONG[k][0] + (['armor', 'giam', 'leech'].includes(k) ? ' ' : ' +') + DONG[k][1](v)).join(', ');
   const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), tran = m => m.bac === 'h' ? TRAN : MAX, heSo = (m, lv, c) => (1 + REN * Math.min(lv, MAX) + REN2 * Math.max(0, lv - MAX)) * (m.chu && m.chu === c ? CHU : 1);
