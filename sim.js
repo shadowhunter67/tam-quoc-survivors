@@ -586,7 +586,7 @@
     const last = free === 1 && raw.length && !raw.some(w => pas(p, EVOS[w].need)), fits = k => WEAPONS[k] ? pas(p, EVOS[k].need) > 0 : raw.some(w => EVOS[w].need === k), room = k => free > 0 && (!last || fits(k));
     const cua = rieng(p), helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
     for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || room(k))) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? (k === cua ? 5.5 : 3.2) : pas(p, EVOS[k].need) ? 0.6 : 0.24 }); } // tuyệt kỹ của chính mình dễ gặp nhất, để kịp lên Tối thượng
-    for (const k in PASSIVES) { const lv = pas(p, k); if (!merged(p, k) && lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (lv || !helps(k) ? 1 : EVOS[cua].need === k ? 8 : 5) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5, cho tuyệt kỹ của mình thì gấp 8
+    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? (merged(p, k) ? 0.5 : 0.9) : 0.45) * (lv || !helps(k) ? 1 : EVOS[cua].need === k ? 8 : 5) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5, cho tuyệt kỹ của mình thì gấp 8. Đã nhập vào bản tiến hóa thì vẫn nâng tiếp được, chỉ ít gặp hơn
     const out = []; if (canTT(p, cua)) out.push({ kind: 'tt', k: cua, from: 0, lv: 0 });
     for (const k in EVOS) if (canEvolve(p, k) && out.length < want) out.push({ kind: 'evo', k, from: 0, lv: 0 });
     // kỹ năng đã cấp 4 trở lên mà thiếu bổ trợ để ghép: chắc chắn mời một thẻ bổ trợ đó
@@ -607,7 +607,7 @@
     const evo = k => !!(p.weapons[k] && p.weapons[k].evo) || (c.kind === 'evo' && c.k === k), W = Object.keys(p.weapons); if (c.kind === 'w' && !p.weapons[c.k]) W.push(c.k);
     for (const k of W) if (!evo(k)) L.push({ kind: 'w', k, from: c.kind === 'w' && c.k === k ? c.lv : p.weapons[k].lv, max: WEAPONS[k].max, uu: k === rieng(p) ? 0 : 2 });
     const P = Object.keys(p.passives); if (c.kind === 'p' && !p.passives[c.k]) P.push(c.k);
-    for (const k of P) if (!W.some(w => evo(w) && EVOS[w].need === k)) L.push({ kind: 'p', k, from: c.kind === 'p' && c.k === k ? c.lv : p.passives[k], max: PASSIVES[k].max, uu: W.some(w => EVOS[w].need === k) ? 1 : 2 });
+    for (const k of P) L.push({ kind: 'p', k, from: c.kind === 'p' && c.k === k ? c.lv : p.passives[k], max: PASSIVES[k].max, uu: W.some(w => !evo(w) && EVOS[w].need === k) ? 1 : W.some(w => EVOS[w].need === k) ? 3 : 2 });
     for (const m of L) m.lv = m.from;
     for (; n > 0; n--) { const m = L.filter(o => o.lv < o.max).sort((x, y) => x.uu - y.uu || (x.max - x.lv) - (y.max - y.lv))[0]; if (!m) break; m.lv++; if (!nang.includes(m)) nang.push(m); }
     return { nang, hoi: n * DU };
