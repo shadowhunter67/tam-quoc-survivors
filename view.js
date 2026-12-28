@@ -256,7 +256,12 @@
   }
   // giữ màn hình sáng khi đang trong trận: điện thoại tắt màn hình lúc làm chủ phòng thì cả đội đứng theo
   let khoaSang = null, xinSang = 0; function giuSang() { const can = S.t > 0 && !['menu', 'net', 'shop', 'tk', 'bxh', 'end'].includes(screen); if (!can) { if (khoaSang) { khoaSang.release().catch(() => 0); khoaSang = null; } return; } if (khoaSang || document.hidden || !navigator.wakeLock || performance.now() - xinSang < 5000) return; xinSang = performance.now(); navigator.wakeLock.request('screen').then(k => { khoaSang = k; k.addEventListener('release', () => { if (khoaSang === k) khoaSang = null; }); }, () => 0); }
+  // bảng chỉ số xem lúc đang đánh: không dừng trận (chơi nhóm thì nút Dừng dừng cả đội), không chắn ngón tay lái
+  let moCS = false, csLuc = 0; const NGAN = { 'Tỉ lệ chí mạng': 'Chí mạng', 'Tốc độ ra đòn': 'Ra đòn', 'Tầm và cỡ chiêu': 'Tầm chiêu', 'Giảm sát thương': 'Giảm đòn', 'Hồi máu mỗi giây': 'Hồi máu/giây', 'Sát thương lên trùm': 'Đánh trùm', 'Sát thương lên quân ở xa': 'Đánh xa', 'Sát thương khi cạn máu, tối đa': 'Lúc cạn máu', 'Sát thương thêm mỗi phút': 'Mạnh thêm/phút', 'Phản đòn theo máu tối đa': 'Phản đòn', 'Máu tối đa hồi khi hạ đủ 12 quân': 'Hồi khi hạ 12', 'Sát thương lên quân bị chậm, choáng (trùm: một nửa)': 'Quân bị chậm', 'Cơ hội quân ngã phát nổ': 'Quân ngã nổ', 'Làm chậm quân ở gần': 'Làm chậm' }; // tên gọn để bảng không che nhân vật
+  function xemCS(x) { moCS = x; csLuc = 0; $('cso').setAttribute('aria-pressed', x); veCS(); }
+  function veCS() { const h = moCS && screen === 'play'; if ($('csb').hidden === h) $('csb').hidden = !h; if (!h || performance.now() - csLuc < 500) return; csLuc = performance.now(); const p = S.p; $('csb').innerHTML = `<p><b>${ten(p.char)}</b> · Cấp ${p.level} · Máu ${Math.min(Math.ceil(Math.max(0, p.hp)), Math.round(p.maxHp))}/${Math.round(p.maxHp)}</p><div class="cs">${Sim.chiSo(p).filter(([, v]) => Math.abs(v) > 1e-9).map(([t, v, k]) => `<span>${NGAN[t] || t}<b>${soCS(v, k)}</b></span>`).join('')}</div>`; }
   function hud() {
+    veCS();
     banDo(); giuSang();
     set('vis', screen === 'menu' ? 'hidden' : 'visible', x => $('hud').style.visibility = x);
     set('xp', Math.min(100, Math.round(S.p.xp / S.p.next * 100)), x => xpBar.style.width = x + '%');
@@ -600,7 +605,7 @@
     return `<div class="tn ${save.biet ? '' : 'moi'}" id="tn" role="group" aria-label="Cộng ${Sim.DIEM} điểm tiềm năng vào">` + Object.entries(Sim.CHISO).map(([a, d]) => { const v = S.p.tn[a], c = C[a]; return `<button data-a="${a}" aria-pressed="${a === tnChon}" class="${c ? v >= c ? 'can du' : 'can' : ''}" style="--p:${c ? Math.min(100, v / c * 100) : 0}%">${ico(a, 34)}<span>${d.name}</span><em>+${Sim.DIEM}</em><b>${v}<i> → ${v + Sim.DIEM}</i></b>${c ? `<small>★ ${v >= c ? 'đủ' : 'cần'} ${c}</small>` : ''}<u>${TNN[a]}</u></button>`; }).join('') + `</div><p class="tnm" id="tnm">${loiTN()}</p>`;
   }
   function doiTN(a) { if (!$('tn') || !Sim.CHISO[a]) return; tnChon = a; if (!save.biet) { save.biet = 1; store(); $('tn').classList.remove('moi'); } $('tn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === a)); }
-  const pt = v => String(Math.round(v * 1000) / 10).replace('.', ',') + '%', dangTN = { suc: v => 'Chiêu ngoại công +' + pt(v * Sim.CHISO.suc.v), noi: v => 'Chiêu nội công +' + pt(v * Sim.CHISO.noi.v), than: v => `Tốc độ +${pt(v * Sim.CHISO.than.chay)}, né +${pt(v * Sim.CHISO.than.ne)}, chí mạng +${pt(v * Sim.CHISO.than.chi)}`, sinh: v => `Máu +${v * Sim.CHISO.sinh.mau}, hồi +${String(Math.round(v * Sim.CHISO.sinh.hoi * 100) / 100).replace('.', ',')}% mỗi giây` };
+  const pt = v => String(Math.round(v * 1000) / 10).replace('.', ',') + '%', dangTN = { suc: v => 'Chiêu ngoại công +' + pt(v * Sim.CHISO.suc.v), noi: v => 'Chiêu nội công +' + pt(v * Sim.CHISO.noi.v), than: v => `Tốc độ +${pt(v * Sim.CHISO.than.chay)}, né +${pt(v * Sim.CHISO.than.ne)}, chí mạng +${pt(v * Sim.CHISO.than.chi)}`, sinh: v => `Máu gốc +${String(Math.round(v * Sim.CHISO.sinh.mau * 10) / 10).replace('.', ',')}%, hồi +${String(Math.round(v * Sim.CHISO.sinh.hoi * 100) / 100).replace('.', ',')}% mỗi giây` };
   function bangTN() { // màn dừng: đang có bao nhiêu điểm, được gì, còn thiếu gì
     const k = Sim.rieng(S.p), C = Sim.TT[k].can; return `<div class="tnb">${Object.entries(Sim.CHISO).map(([a, d]) => `<div>${ico(a, 40)}<span><b>${d.name} ${S.p.tn[a]}${C[a] ? ` <small>★ ${S.p.tn[a] >= C[a] ? 'đủ' : 'cần'} ${C[a]}</small>` : ''}</b>${dangTN[a](S.p.tn[a])}</span></div>`).join('')}</div>${congTT(k)}<p class="tnm">${S.weapons[k] && S.weapons[k].tt ? 'Đã lên Tối thượng: ' + Sim.TT[k].desc : loiTN()}</p>`;
   }
@@ -683,7 +688,7 @@
     if (screen === 'cards' && e.code === 'KeyR') reroll();
     if (e.code === 'Escape' && screen === 'shop') return showMenu();
     if (e.code === 'Escape' && screen === 'net') return leaveNet();
-    if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute();
+    if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute(); if (e.code === 'KeyC' && screen === 'play') xemCS(!moCS);
   });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); boNgon(); if (screen === 'play' && !S.net) pause(); });
@@ -692,7 +697,7 @@
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ngon.delete(e.pointerId); if (joy && joy.id === e.pointerId) joy = null; });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) boNgon(); }, { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) boNgon(); });
   cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault()); // giữ lâu, chụm hai ngón: đừng để trình duyệt cướp ngón đang lái
-  $('pause').onclick = pause; $('mute').onclick = $('am').onclick = mute; hienTieng();
+  $('pause').onclick = pause; $('cso').onclick = () => { xemCS(!moCS); $('cso').blur(); }; $('mute').onclick = $('am').onclick = mute; hienTieng();
   const K = (...c) => c.some(x => keys.has(x)) ? 1 : 0;
 
   let loiKhung = 0;
