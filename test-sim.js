@@ -267,7 +267,7 @@ else if (kind === 'luat') {
     assert(Math.abs(d('tumay', 1200) / d('tumay', 480) - 1) < 0.02 && d('tumay', 480) > d('tumay', 240) * 1.2, 'trần Ẩn nhẫn'); assert(d('doduc', 1200, ['h:tumay+5']) > d('doduc', 480, ['h:tumay+5']) * 1.1, 'trần chỉ áp cho Tư Mã Ý');
   }
   { // ngựa và cửa hàng
-    const N = Object.values(Sim.NGUA); assert(N.length === 10 && new Set(N.map(n => n.bui)).size === 10 && N.every(n => n.chu.every(Sim.isChar)), 'ngựa');
+    const N = Object.values(Sim.NGUA); assert(N.length === 18 && new Set(N.map(n => n.bui)).size === 18 && N.every(n => n.chu.every(Sim.isChar)) && Object.keys(Sim.CHARS).every(c => N.some(n => n.chu.includes(c))), 'ngựa: tướng nào cũng phải có con hợp');
     const a = Sim.create(1, { char: 'lubo', ngua: 'xichtho' }), b = Sim.create(1, { char: 'luubi', ngua: 'xichtho' }), c = Sim.create(1, { char: 'luubi', ngua: 'bay' }); assert(Sim.speed(a.p) > Sim.speed(b.p) && Sim.speed(b.p) > Sim.speed(c.p) && c.p.ngua === '', 'ngựa: đúng chủ nhanh hơn, mã lạ thì bỏ');
     const S = Sim.create(1, { char: 'luubi', ngua: 'dichlu', up: { dongtuoc: 1 } }); let song = 0; for (let i = 0; i < 60 * 25 && S.mode === 'play'; i++) { if (S.p.inv <= 0 && S.p.hp > 0) { S.p.hp = 0.01; S.p.weapons = {}; S.p.next = 1e9; const e = Sim.spawn(S, 'tot', S.p.x, S.p.y); e.sp = 0; } Sim.step(S, 0, 0); for (const e of S.events) song += e.k === 'thoat' || e.k === 'revive'; S.events.length = 0; } assert(song === 2 && S.mode === 'dead', 'Đích Lư cứu một lần, Đồng Tước cứu một lần rồi mới thua ' + [song, S.mode]);
     for (const k in Sim.SHOP) if (Sim.SHOP[k].b) { const p = Sim.create(1, { char: 'quanvu', up: { [k]: 1 } }).p; for (const x in Sim.SHOP[k].b) assert(p.B[x] >= Sim.SHOP[k].b[x], 'món ' + k + ' không có tác dụng'); }

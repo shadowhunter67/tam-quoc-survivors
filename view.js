@@ -120,7 +120,7 @@
         if (T) { // thần thú: chân người khuất sau yên, từ yên trở lên vẽ đè lên thần thú để cánh, đầu, bờm không che mặt
           const n = T.bay ? Math.sin(S.t * 5 + q.id) * 1.5 : chay ? [0, 2, 3, 1][b] : 0, m = q.face || 1, k = Math.floor(S.t * (chay ? 9 : T.bay ? 5 : 0) + q.id) % 4, yY = q.y + 16 - T.yen - T.bay - n, nguoi = () => put(hinh, 1, 62 * to, '', q.x, yY + 13, m);
           nguoi(); put('n-' + q.than, chay || T.bay ? k : 1, T.cao, '', q.x, q.y + 16 - T.bay - n, m); g.save(); g.beginPath(); g.rect(q.x - 90, yY - 130, 180, 131); g.clip(); nguoi(); g.restore(); }
-        else if (q.ngua) { const nay = chay ? [0, 2, 3, 1][b] : 0, m = q.face || 1; put(hinh, 1, 62 * to, '', q.x - 3 * m, q.y - 15 - nay, m); put('n-' + q.ngua, chay ? b : 1, 70, '', q.x, q.y + 16 - nay, m); } // người vẽ trước, ngựa đè lên chân nên trông như ngồi trên yên
+        else if (q.ngua) { const nay = chay ? [0, 2, 3, 1][b] : 0, m = q.face || 1, N = Sim.NGUA[q.ngua]; put(hinh, 1, 62 * to, '', q.x + (N.lech === undefined ? -3 : N.lech) * m, q.y + 28 - (N.yen || 43) - nay, m); put('n-' + q.ngua, chay ? b : 1, N.cao || 70, '', q.x, q.y + 16 - nay, m); } // người vẽ trước, ngựa đè lên chân nên trông như ngồi trên yên
         else put(hinh, chay ? b : 1, 66 * to, '', q.x, q.y + 13, q.face || 1); g.globalAlpha = 1;
         VFX.quanh(g, q, S);
         { const k = Math.max(0, Math.min(1, q.hp / q.maxHp)), it = k < 0.3; g.fillStyle = '#1d0806'; g.fillRect(q.x - 26, q.y + 20, 52, 9); g.fillStyle = '#5a2a20'; g.fillRect(q.x - 24, q.y + 22, 48, 5); g.fillStyle = q.hm ? '#e8a818' : it ? '#e8301e' : '#35b877'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 5); g.fillStyle = it ? '#ff9a80' : '#a8f5c8'; g.fillRect(q.x - 24, q.y + 22, 48 * k, 1.8); }
@@ -238,7 +238,7 @@
   // ---- giao diện ----
   const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   let gearKey = ''; const last_ = {}; const set = (k, val, fn) => { if (last_[k] !== val) { last_[k] = val; fn(val); } };
-  const mauBar = document.querySelector('#mau i'), mauSo = document.querySelector('#mau b'), xpBar = document.querySelector('#xp i'), bossBar = document.querySelector('#bossbar i');
+  const mauBar = document.querySelector('#mau i'), mauSo = document.querySelector('#mau b'), xpBar = document.querySelector('#xp i'), bossBar = document.querySelector('#bossbar i'), bossSo = document.querySelector('#bossbar u');
   let vangCu = 0, vangGop = 0, vangLuc = 0; // số vàng đang hiện, và phần vừa nhặt gộp trong chưa tới 1 giây
   // ---- bản đồ nhỏ: mình ở giữa, thứ quan trọng ở xa thì ghim vào mép để chỉ hướng ----
   let bdLuc = 0; const bd = $('bd'), bc = bd.getContext('2d'), TAM_BD = 1000;
@@ -264,7 +264,7 @@
     set('lv', S.p.level, x => $('lv').innerHTML = '<span>Cấp </span>' + x); set('t', fmt(S.t), x => $('time').textContent = x); set('k', S.kills, x => $('hq').innerHTML = ico('luc', 26) + x);
     set('g', vangMinh(), x => { const e = $('vg'), n = x - vangCu, bay = performance.now(); vangCu = x; if (!e.firstChild) e.innerHTML = ico('coin', 30) + '<b></b><small>vàng</small><em></em>'; e.children[1].textContent = x.toLocaleString('vi-VN'); if (n > 0) { vangGop = bay - vangLuc < 900 ? vangGop + n : n; vangLuc = bay; e.lastChild.textContent = '+' + vangGop; e.className = ''; void e.offsetWidth; e.className = 'cong'; } });
     const h = Sim.hanhTran(S); if (S.he !== h && screen === 'play') { S.he = h; const v = Sim.heSo(S.p.char, h), e = $('he'); e.className = v > 1 ? 'he manh' : 'he yeu'; e.innerHTML = v === 1 ? '' : ico(h, 26) + (v > 1 ? '+20%' : '−15%'); e.title = loiHe(h); if (v !== 1) banner(loiHe(h)); }
-    const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bn', ten(S.lord), x => document.querySelector('#bossbar b').textContent = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%');
+    const b = S.boss; set('bb', b && !b.dead ? 'block' : 'none', x => $('bossbar').style.display = x); if (b) set('bn', ten(S.lord), x => document.querySelector('#bossbar b').textContent = x); if (b) set('bh', Math.max(0, Math.round(b.hp / b.maxHp * 200) / 2), x => bossBar.style.width = x + '%'); if (b) set('bs', Sim.soGon(Math.max(0, Math.ceil(b.hp))) + ' / ' + Sim.soGon(Math.ceil(b.maxHp)), x => bossSo.textContent = x);
     const k = JSON.stringify([Object.entries(S.weapons).map(([a, w]) => a + w.lv + !!w.evo + !!w.tt), S.passives, S.p.o]);
     if (k !== gearKey) { gearKey = k; $('gear').innerHTML = cacO(); $('gear').dataset.o = demO(); $('gear').classList.toggle('con', Sim.slots(S.p) < Sim.oMax(S.p)); $('gear').classList.toggle('nhieu', $('gear').childElementCount > 12); xepO(); }
   }

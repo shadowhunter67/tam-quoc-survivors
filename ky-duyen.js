@@ -1,7 +1,7 @@
 // Ngựa chiến (mua ở cửa hàng) và kỳ duyên (buff ẩn khi chơi nhóm). Nạp TRƯỚC sim.js. Mọi chỉ số ở đây được CỘNG vào buff của tướng (p.B) lúc vào trận, tên phải trùng với tên dùng trong sim.js.
 (function (root) {
   'use strict';
-  // chu: cưỡi đúng chủ thì các số trong b tăng gấp rưỡi. thoat, huc không nhân.
+  // chu: cưỡi đúng chủ thì các số trong b tăng gấp rưỡi. thoat, huc không nhân. Tướng nào cũng phải có ít nhất một con hợp. cao: cỡ vẽ, yen: mặt yên cao hơn đất bao nhiêu, lech: yên lệch về phía đầu bao nhiêu (bỏ trống: 70, 43, -3)
   const NGUA = {
     xichtho: { name: 'Xích Thố', gia: 900, desc: 'Chạy nhanh hơn 14%, né 8% đòn đánh. Đang chạy thì cứ 4 giây húc văng quân chắn đường', b: { pace: 0.14, dodge: 0.08 }, huc: 4, chu: ['lubo', 'quanvu'], bui: '#ff7a3c' },
     dichlu: { name: 'Đích Lư', gia: 800, desc: 'Dưới 35% máu thì chịu đòn nhẹ hơn 35%. Mỗi ván một lần, đòn kết liễu chỉ để lại 1 máu rồi ngựa phóng thoát', b: { nguy: 0.35, pace: 0.04 }, thoat: 1, chu: ['luubi'], bui: '#9fe8c0' },
@@ -13,6 +13,14 @@
     khoaihang: { name: 'Khoái Hàng', gia: 700, desc: 'Bền bỉ như sóng: mỗi giây hồi 0,35% máu tối đa, máu tối đa +14, chạy nhanh hơn 5%', b: { regen: 0.35, hp: 14, pace: 0.05 }, chu: ['tonquyen', 'camninh'], bui: '#5fd8d0' },
     kinhpham: { name: 'Kinh Phàm', gia: 750, desc: 'Nhẹ như buồm gió: né 7% đòn đánh, kỹ năng ra đòn nhanh hơn 4%, chạy nhanh hơn 6%', b: { dodge: 0.07, haste: 0.04, pace: 0.06 }, chu: ['hahaudon', 'thuonghuong'], bui: '#ff9ad0' },
     hanhuyet: { name: 'Hãn Huyết Đại Uyển', gia: 900, desc: 'Khát máu: sát thương +7%, chí mạng +4%, cứ hạ đủ 12 quân thì hồi 1% máu, chạy nhanh hơn 4%', b: { dmg: 0.07, crit: 0.04, leech: 1, pace: 0.04 }, chu: ['dongtrac', 'vienthieu'], bui: '#c8283a' },
+    bontieu: { name: 'Bôn Tiêu', gia: 700, desc: 'Sừng bạc đạp sao mà chạy: sát thương lên quân ở xa +14%, chí mạng +4%, chạy nhanh hơn 6%', b: { far: 0.14, crit: 0.04, pace: 0.06 }, chu: ['hoangtrung', 'truonggiac'], bui: '#8a8cff', cao: 66, yen: 35, lech: 8 },
+    otruy: { name: 'Ô Truy', gia: 800, desc: 'Giáp sắt phủ kín: máu tối đa +22, mỗi đòn trúng người giảm 1,2 sát thương, chạy nhanh hơn 3%', b: { hp: 22, armor: 1.2, pace: 0.03 }, chu: ['huachu', 'dangngai'], bui: '#8d8f98', cao: 70, yen: 47, lech: 0 },
+    phienvu: { name: 'Phiên Vũ', gia: 700, desc: 'Nhẹ tựa lông vũ: né 5% đòn đánh, mỗi giây hồi 0,3% máu tối đa, chạy nhanh hơn 6%', b: { dodge: 0.05, regen: 0.3, pace: 0.06 }, chu: ['dieuthuyen', 'hoada', 'duongho', 'nguyenco'], bui: '#b8f0cf', cao: 60, yen: 40, lech: 6 },
+    truydien: { name: 'Truy Điện', gia: 750, desc: 'Càng chạy càng hăng: mỗi phút trôi qua sát thương +1,2%, kỹ năng ra đòn nhanh hơn 3%, chạy nhanh hơn 9%', b: { patient: 0.012, haste: 0.03, pace: 0.09 }, chu: ['tumay', 'chunghoi'], bui: '#ffe93a', cao: 54, yen: 36, lech: 5 },
+    duhuy: { name: 'Du Huy', gia: 650, desc: 'Kỳ lân mang điềm lành: kinh nghiệm +10%, rương rơi nhiều hơn 12%, sát thương +4%, máu tối đa +10, chạy nhanh hơn 4%', b: { wise: 0.1, loot: 0.12, dmg: 0.04, hp: 10, pace: 0.04 }, chu: ['gialuong', 'quachgia', 'tumaviem'], bui: '#ffc83d', cao: 73, yen: 37, lech: 5 },
+    mocma: { name: 'Thần Cơ Mộc Mã', gia: 750, desc: 'Ngựa gỗ chạy bằng bánh răng: kỹ năng ra đòn nhanh hơn 6%, tầm và cỡ chiêu +4%, máu tối đa +16, chạy nhanh hơn 4%', b: { haste: 0.06, area: 0.04, hp: 16, pace: 0.04 }, chu: ['nguyetanh', 'vuongtuan'], bui: '#8fcf4a', cao: 74, yen: 43, lech: 1 },
+    hoanham: { name: 'Hỏa Nham Câu', gia: 800, desc: 'Mình đá ruột lửa: tầm và cỡ chiêu +7%, sát thương +5%, máu tối đa +16, chạy nhanh hơn 4%', b: { area: 0.07, dmg: 0.05, hp: 16, pace: 0.04 }, chu: ['tonsach', 'chudu', 'lucton'], bui: '#ff5a1c', cao: 67, yen: 38, lech: 5 },
+    bacmac: { name: 'Bắc Mạc Cuồng Câu', gia: 700, desc: 'Mãnh thú phương bắc: máu càng ít đánh càng đau, tối đa +18%, sát thương +4%, máu tối đa +12, chạy nhanh hơn 4%', b: { rage: 0.18, dmg: 0.04, hp: 12, pace: 0.04 }, chu: ['nguydien', 'dienvi', 'doduc', 'vanuong'], bui: '#b98a5c', cao: 70, yen: 41, lech: 1 },
   };
   const isNgua = k => typeof k === 'string' && Object.hasOwn(NGUA, k);
   // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5, đơn hay nhóm. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu

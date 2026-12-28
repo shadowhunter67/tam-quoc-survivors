@@ -6,9 +6,10 @@ import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(D, 'nguon-anh-goc'); N = 128  # điểm ảnh thật mỗi ô
 SHEETS = {'shu1': ['luubi', 'quanvu', 'truongphi', 'trieuvan'], 'shu2': ['gialuong', 'macsieu', 'hoangtrung', 'nguydien'], 'wei1': ['taothao', 'hahaudon', 'truonglieu', 'dienvi'], 'wei2': ['huachu', 'tumay', 'quachgia', 'vienthieu'],
-          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'tan1': ['tumaviem', 'doduc', 'vuongtuan', 'duongho'], 'tan2': ['dangngai', 'chunghoi', 'vanuong', 'nguyenco'], 'ngua1': ['n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan'], 'ngua2': ['n-traohoang', 'n-chieuda'], 'thu1': ['', '', 't-ngua', 't-nguavang'], 'thu2': ['t-hac', 't-hacvang', 't-trau', 't-traulua'], 'ho': ['t-ho', 't-bachho'], 'bo1': ['b-tonsach', 'b-tumay', 'b-dongtrac', ''], 'bo2': ['b-chudu', 'b-quachgia'], 'ngua3': ['n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung'],
+          'wu1': ['tonsach', 'tonquyen', 'chudu', 'lucton'], 'wu2': ['camninh', 'thuonghuong', 'dieuthuyen', 'hoada'], 'qun1': ['lubo', 'dongtrac', 'truonggiac', 'nguyetanh'], 'tan1': ['tumaviem', 'doduc', 'vuongtuan', 'duongho'], 'tan2': ['dangngai', 'chunghoi', 'vanuong', 'nguyenco'], 'ngua1': ['n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan'], 'ngua2': ['n-traohoang', 'n-chieuda'], 'thu1': ['', '', 't-ngua', 't-nguavang'], 'thu2': ['t-hac', 't-hacvang', 't-trau', 't-traulua'], 'ho': ['t-ho', 't-bachho'], 'bo1': ['b-tonsach', 'b-tumay', 'b-dongtrac', ''], 'bo2': ['b-chudu', 'b-quachgia'], 'ngua3': ['n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet'], 'ngua4': ['n-bontieu', 'n-otruy'], 'ngua5': ['n-phienvu', 'n-truydien'], 'ngua6': ['n-duhuy', 'n-mocma'], 'ngua7': ['n-hoanham', 'n-bacmac'], 'dich': ['d-tot', 'd-ma', 'd-xe', 'd-cung'],
           'quai1': ['q-soi', 'q-thuan', 'q-camtu', 'q-lien'], 'quai2': ['q-trong', 'q-daosi', 'q-phao', 'q-voi']}
-RIDE = ['q-soi', 'q-phao', 'q-voi', 'ma-do', 'd-ma', 'n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan', 'n-traohoang', 'n-chieuda', 'n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet']; BALL = ['dan-phao']
+RIDE = ['q-soi', 'q-phao', 'q-voi', 'ma-do', 'd-ma', 'n-xichtho', 'n-dichlu', 'n-tuyetanh', 'n-hacvan', 'n-traohoang', 'n-chieuda', 'n-lyphisa', 'n-khoaihang', 'n-kinhpham', 'n-hanhuyet', 'n-bontieu', 'n-otruy', 'n-phienvu', 'n-truydien', 'n-duhuy', 'n-mocma', 'n-hoanham', 'n-bacmac']; BALL = ['dan-phao']
+YEN = ['n-bontieu', 'n-otruy', 'n-phienvu', 'n-truydien', 'n-duhuy', 'n-mocma', 'n-hoanham', 'n-bacmac']  # canh các khung theo vùng yên và lưng, để người cưỡi không trượt khỏi yên
 GIU = ['t-ho', 't-bachho', 't-ngua', 't-nguavang', 't-hac', 't-hacvang', 't-trau', 't-traulua']  # thú của tuyệt kỹ: ảnh gốc đã vẽ đúng chỗ trong ô, canh lại chỉ làm giật
 def shrink(im, w, h):
     a = np.asarray(im.convert('RGBA')).astype(float) / 255; a[..., :3] *= a[..., 3:]
@@ -41,7 +42,7 @@ def clean(f):  # bỏ mảnh lẻ lọt từ ô bên cạnh: chỉ giữ các m�
 frames = {}
 for sh, names in SHEETS.items():
     if not os.path.exists(f'{SRC}/{sh}.png'): print('thiếu', sh); continue
-    s = shrink(Image.open(f'{SRC}/{sh}.png'), N * 4, N * (2 if sh in ('ho', 'ngua2', 'bo2') else 4))
+    s = shrink(Image.open(f'{SRC}/{sh}.png'), N * 4, N * (2 if sh in ('ho', 'ngua2', 'bo2', 'ngua4', 'ngua5', 'ngua6', 'ngua7') else 4))
     for r, name in enumerate(names):
         if name: frames[name] = [s[r * N:r * N + N, c * N:c * N + N] for c in range(4)]
 for name in ('ma-do', 'dan-phao'):  # hai ảnh cũ, lưới 2x2
@@ -49,16 +50,17 @@ for name in ('ma-do', 'dan-phao'):  # hai ảnh cũ, lưới 2x2
 rows, meta, y = [], {}, 0
 for name, fr in frames.items():
     fr = [np.pad(clean(f), ((24, 24), (24, 24), (0, 0))) for f in fr]
-    x0, y0, x1, y1 = bbox(fr[0]); top = slice(y0, y0 + int((y1 - y0) * .5)); ref = fr[0][top].astype(int); out = [fr[0]]
+    x0, y0, x1, y1 = bbox(fr[0]); top = slice(y0, y0 + int((y1 - y0) * .5)); ref = fr[0][top].astype(int); out = [fr[0]]; cot = slice(None)
+    if name in YEN: h0, w0 = y1 - y0, x1 - x0; cot = slice(x0 + int(w0 * .42), x0 + int(w0 * .7)); top = slice(y0 + int(h0 * .1), y0 + int(h0 * .72)); ref = fr[0][top, cot].astype(int)
     for f in fr[1:]:
         if name in GIU: out.append(f); continue
         if name in BALL: b = bbox(f); out.append(shift(f, (x0 + x1 - b[0] - b[2]) // 2, (y0 + y1 - b[1] - b[3]) // 2)); continue
         dys = range(-16, 17) if name in RIDE else [y1 - bbox(f)[3]]
-        _, dx, dy = min((np.abs(shift(f, dx, dy)[top].astype(int) - ref).sum(), dx, dy) for dx in range(-20, 21) for dy in dys)
+        _, dx, dy = min((np.abs(shift(f, dx, dy)[top, cot].astype(int) - ref).sum(), dx, dy) for dx in range(-20, 21) for dy in dys)
         out.append(shift(f, dx, dy))
     bs = np.array([bbox(f) for f in out]); l, t = bs[:, :2].min(0) - 1; r, b = bs[:, 2:].max(0) + 1
     out = [f[t:b, l:r] for f in out]; rows.append(np.concatenate(out, 1))
-    lo = out[0][0 if name in GIU else int((b - t) * .8):, :, 3]; xs = np.nonzero(lo.sum(0))[0]  # ax = giữa hai bàn chân, để vũ khí dài không làm lệch người
+    lo = out[0][0 if name in GIU or name in YEN else int((b - t) * .8):, :, 3]; xs = np.nonzero(lo.sum(0))[0]  # ax = giữa hai bàn chân, để vũ khí dài không làm lệch người
     meta[name] = dict(x=0, y=y, w=int(r - l), h=int(b - t), ax=round(float(xs.min() + xs.max()) / 2, 1), n=4); y += int(b - t)
 # rồng vẽ thẳng một đường, đầu bên phải; hieu-ung.js cắt lát uốn theo đường bay. ay = trục thân (từ trên xuống), co = chỗ cổ (đầu là khối cứng từ đó sang phải)
 im = Image.open(f'{SRC}/rong.png').convert('RGBA'); al = np.asarray(im)[..., 3] >= 128; ho = np.nonzero(~al[im.height // 4:im.height * 3 // 4].any(1))[0] + im.height // 4; giua = int(ho[len(ho) // 2])
