@@ -25,12 +25,15 @@
   const laDau = (x, c) => { const m = /^DOI([A-Z]+)([A-KX]{3})$/.exec(x), t = m && Object.keys(TB.BR).find(k => k.toUpperCase() === m[1]); return t && (!c || c === t) ? [t, m[2]] : null; };
   // Đổi bộ xong mà chưa có báu vật thường của tướng mới thì tặng luôn cho đủ bốn món, bậc bằng món thấp nhất trong ba món vừa đổi
   function buBau(save, c) { const g = 'h:' + c, B = mon3(c).filter(k => Object.hasOwn(save.kho, k)); if (!B.length || Object.hasOwn(save.kho, g)) return ''; save.kho[g] = Math.min(...B.map(k => save.kho[k])); return g; }
+  // mỗi lần lưu: dấu ghi theo bậc đang có, để phần rèn thêm sau khi đổi cũng không mất
+  function capDau(save) { save.ma = save.ma.map(x => { const d = laDau(x); return d ? x.slice(0, -3) + mon3(d[0]).map((k, i) => Object.hasOwn(save.kho, k) ? DAU[Math.max(save.kho[k], DAU.indexOf(d[1][i]))] : d[1][i]).join('') : x; }); }
   function giuDoi(save) { for (const x of save.ma) { const d = laDau(x); if (d) mon3(d[0]).forEach((k, i) => { const lv = DAU.indexOf(d[1][i]), o = TB.MON[k].o; if (lv < 0 || Object.hasOwn(save.kho, k)) return; save.kho[k] = lv; if (!save.mac[o]) save.mac[o] = k; }); const g = d && buBau(save, d[0]); if (g && !save.mac[TB.MON[g].o]) save.mac[TB.MON[g].o] = g; } return save; }
   function doiBo(save, [a, b], L) {
     const R = [], C = capDoi(a, b).filter(([x]) => Object.hasOwn(save.kho, x)), mac = C.some(([x]) => save.mac[TB.MON[x].o] === x); if (!C.length) return R;
     for (const [x, y] of C) { const m = TB.MON[y]; save.kho[y] = Math.max(save.kho[x], Object.hasOwn(save.kho, y) ? save.kho[y] : 0); delete save.kho[x]; if (save.mac[TB.MON[x].o] === x) delete save.mac[TB.MON[x].o]; if (save.khac[x]) { if (!save.khac[y]) save.khac[y] = save.khac[x]; delete save.khac[x]; }
       R.push({ hinh: y, bac: m.bac, ten: m.ten + (save.kho[y] ? ' +' + save.kho[y] : ''), ta: 'Đổi từ ' + TB.MON[x].ten }); }
-    const bu = L.some(q => q.ma === 'h:' + b) ? '' : buBau(save, b); /* mã đã ghi kèm báu vật đó thì để dòng sau trao */ if (bu) R.push({ hinh: bu, bac: 'h', ten: TB.MON[bu].ten + (save.kho[bu] ? ' +' + save.kho[bu] : ''), ta: 'Tặng kèm cho đủ bộ' });
+    if (!L.some(q => q.ma === 'h:' + b)) { // món thứ tư: chưa có thì tặng, và ít nhất bằng bậc món thứ tư của bộ cũ (món cũ vẫn giữ). Mã đã ghi kèm món đó thì để dòng sau trao
+      const g = 'h:' + b, bu = buBau(save, b), cu = save.kho['h:' + a] | 0, len = save.kho[g] < cu; if (len) save.kho[g] = cu; if (bu || len) R.push({ hinh: g, bac: 'h', ten: TB.MON[g].ten + (save.kho[g] ? ' +' + save.kho[g] : ''), ta: bu ? 'Tặng kèm cho đủ bộ' : 'Lên bằng bậc ' + TB.MON['h:' + a].ten }); }
     if (mac) { for (const [, y] of C) save.mac[TB.MON[y].o] = y; const g = 'h:' + b; if (Object.hasOwn(save.kho, g)) save.mac[TB.MON[g].o] = g; if (save.char === a) save.char = b; } // đang mặc bộ cũ thì mặc luôn bộ mới, đang chọn tướng cũ thì chuyển sang tướng mới
     save.ma = save.ma.filter(x => !laDau(x, a) && !laDau(x, b)); save.ma.push('DOI' + b.toUpperCase() + mon3(b).map(k => Object.hasOwn(save.kho, k) ? DAU[save.kho[k]] : 'X').join('')); return R;
   }
@@ -58,5 +61,5 @@
     const b = D.writeBatch(F.db); b.update(M, { da: D.increment(1) }); b.set(N, { luc: D.serverTimestamp() });
     try { await b.commit(); } catch (e) { if (e.code !== 'permission-denied') throw e; return { loi: 'Máy chủ chưa cho nhận mã này: có thể vừa hết lượt hoặc hết hạn.' }; } return { L };
   }
-  root.MaQua = { thieuDoi, giuDoi, doc, trao, sach, locLuu, xin, loc };
+  root.MaQua = { thieuDoi, giuDoi, capDau, doc, trao, sach, locLuu, xin, loc };
 })(typeof window !== 'undefined' ? window : globalThis);

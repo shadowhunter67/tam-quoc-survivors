@@ -330,7 +330,7 @@
     for (const k of ['khoiphao', 'khoima']) if (r.up && r.up[k]) s.gold += 150; // món của bản cờ tướng cũ không còn: trả lại vàng
     return s;
   }, save = docLuu();
-  function store() { if (choPhong && screen === 'shop') Net.send(hello()); try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; if (TK) TK.doi(); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
+  function store() { if (choPhong && screen === 'shop') Net.send(hello()); window.MaQua.capDau(save); try { const x = JSON.stringify(save); localStorage.setItem(SKEY, x); banLuu = x; if (TK) TK.doi(); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, chỉ không giữ lại */ } }
   // Mở game ở hai tab: tab kia vừa lưu thì tab này lấy bản mới, không thì lần lưu sau sẽ ghi đè mất đồ và vàng vừa nhận
   function dongBo() { const x = thoLuu(); if (x === null || x === banLuu) return false; Object.assign(save, docLuu()); return true; }
   function dongBoVe() { if (!dongBo()) return; if (screen === 'menu') showMenu(); else if (screen === 'shop') { const y = $('ov').scrollTop; veKho(); $('ov').scrollTop = y; } }
