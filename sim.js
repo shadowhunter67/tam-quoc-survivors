@@ -31,7 +31,7 @@
     tonquyen: { name: 'Tôn Quyền', side: 'ngo', buff: 'Chế hành', desc: 'Thêm 3 lần đổi thẻ mỗi ván', rerolls: 3 },
     chudu: { name: 'Chu Du', side: 'ngo', buff: 'Hỏa công Xích Bích', desc: 'Đòn đánh đốt cháy tới 5 tầng, làm chậm 40%. Máu +30', burn: 1, hp: 30 },
     lucton: { name: 'Lục Tốn', side: 'ngo', buff: 'Hỏa thiêu liên doanh', desc: 'Quân bị hạ có 14% phát nổ', boom: 0.14 },
-    camninh: { name: 'Cam Ninh', side: 'ngo', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%, máu tối đa +20', loot: 0.6, hp: 20 },
+    camninh: { name: 'Cam Ninh', side: 'ngo', buff: 'Cẩm Phàm tặc', desc: 'Rương rơi nhiều hơn 60%, máu tối đa +35', loot: 0.6, hp: 35 },
     thuonghuong: { name: 'Tôn Thượng Hương', side: 'ngo', buff: 'Cung yêu cơ', desc: 'Các kỹ năng bắn, ném, triệu hồi thêm 1 phát, máu tối đa +20', more: 1, hp: 20 },
     lubo: { name: 'Lữ Bố', side: 'quan', buff: 'Vô song', desc: 'Sát thương +35% nhưng chịu đòn đau hơn 10%', dmg: 0.35, frail: 0.1 },
     dieuthuyen: { name: 'Điêu Thuyền', side: 'quan', buff: 'Bế nguyệt', desc: 'Quân địch ở gần chậm đi 40%, máu tối đa +20', charm: 0.4, hp: 20 },
