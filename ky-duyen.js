@@ -12,7 +12,7 @@
     lyphisa: { name: 'Lý Phi Sa', gia: 650, desc: 'Cuốn cát mà chạy: chạy nhanh hơn 9%, tầm và cỡ chiêu +5%, tầm hút kinh nghiệm +25%', b: { pace: 0.09, area: 0.05, hut: 0.25 }, chu: ['macsieu'], bui: '#e0b878' },
     khoaihang: { name: 'Khoái Hàng', gia: 700, desc: 'Bền bỉ như sóng: mỗi giây hồi 0,35% máu tối đa, máu tối đa +14, chạy nhanh hơn 5%', b: { regen: 0.35, hp: 14, pace: 0.05 }, chu: ['tonquyen', 'camninh'], bui: '#5fd8d0' },
     kinhpham: { name: 'Kinh Phàm', gia: 750, desc: 'Nhẹ như buồm gió: né 7% đòn đánh, kỹ năng ra đòn nhanh hơn 4%, chạy nhanh hơn 6%', b: { dodge: 0.07, haste: 0.04, pace: 0.06 }, chu: ['hahaudon', 'thuonghuong'], bui: '#ff9ad0' },
-    hanhuyet: { name: 'Hãn Huyết Đại Uyển', gia: 900, desc: 'Khát máu: sát thương +7%, chí mạng +4%, cứ hạ đủ 12 quân thì hồi 1 máu, chạy nhanh hơn 4%', b: { dmg: 0.07, crit: 0.04, leech: 1, pace: 0.04 }, chu: ['dongtrac', 'vienthieu'], bui: '#c8283a' },
+    hanhuyet: { name: 'Hãn Huyết Đại Uyển', gia: 900, desc: 'Khát máu: sát thương +7%, chí mạng +4%, cứ hạ đủ 12 quân thì hồi 1% máu, chạy nhanh hơn 4%', b: { dmg: 0.07, crit: 0.04, leech: 1, pace: 0.04 }, chu: ['dongtrac', 'vienthieu'], bui: '#c8283a' },
   };
   const isNgua = k => typeof k === 'string' && Object.hasOwn(NGUA, k);
   // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5, đơn hay nhóm. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu
