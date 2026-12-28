@@ -115,7 +115,6 @@
         if (q.hm) { const n = calm ? 0 : S.t, r = 40 + (calm ? 0 : Math.sin(n * 3) * 2); g.strokeStyle = '#ffd257'; g.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = n * 0.7 + i * Math.PI / 6, l = i % 2 ? 7 : 13; g.beginPath(); g.moveTo(q.x + Math.cos(a) * r, q.y - 14 + Math.sin(a) * r); g.lineTo(q.x + Math.cos(a) * (r + l), q.y - 14 + Math.sin(a) * (r + l)); g.stroke(); } g.globalAlpha = 0.3; g.fillStyle = '#ffd257'; g.beginPath(); g.arc(q.x, q.y - 14, r, 0, 7); g.fill(); g.globalAlpha = 1; g.lineWidth = 2; g.strokeStyle = '#fff3b0'; g.stroke(); }
         g.globalAlpha = q.inv > 0 && !q.hm && S.mode === 'play' && Math.floor(q.inv * 16) % 2 ? 0.55 : 1;
         if (q.m10) { const a = g.globalAlpha; haoMuoi(q); g.globalAlpha = a; }
-        if (q.bo && HAO[q.char]) { const a = g.globalAlpha; haoBo(q); g.globalAlpha = q.inv > 0 && !q.hm && S.mode === 'play' && Math.floor(q.inv * 16) % 2 ? 0.55 : 1; }
         const hinh = hinhT(q.char, q.bo), to = q.bo ? SP[hinh].h / SP[q.char].h : 1; // tạo hình có mũ cao hơn thì vẽ cao hơn, để thân vẫn to như cũ
         const chay = q.moving && S.mode === 'play', b = Math.floor(S.t * (q.ngua ? 10 : 9) + q.id) % 4;
         if (q.ngua) { const nay = chay ? [0, 2, 3, 1][b] : 0, m = q.face || 1; put(hinh, 1, 62 * to, '', q.x - 3 * m, q.y - 15 - nay, m); put('n-' + q.ngua, chay ? b : 1, 70, '', q.x, q.y + 16 - nay, m); } // người vẽ trước, ngựa đè lên chân nên trông như ngồi trên yên
@@ -339,11 +338,7 @@
   let veKho = () => showShop(); const veTruoc = () => { if (!choPhong) return showMenu(); choPhong = false; screen = 'net'; Net.send(hello()); lobby(); };
   // ---- trang bị rơi từ trùm: ai cũng nhặt được một món riêng, cất ngay vào kho; ô đang trống thì mặc luôn ----
   // mặc đủ bộ riêng thì tướng đổi tạo hình (b-<mã tướng>); lop: màu khung của món đồ
-  const hinhT = (c, bo) => bo && SP['b-' + c] ? 'b-' + c : c, boMinh = c => Sim.boRieng(TB.doc(doMac()), c) > 3, lop = m => m.bac + (TB.coBo(save.kho, m.chu) ? ' r-' + m.chu : '') + (save.kho[m.ma] >= TB.TRAN ? ' muoi' : ''), HAO = { tonsach: ['#ff5a1f', '#ffc83d'], tumay: ['#7a3cff', '#d9a8ff'], dongtrac: ['#4f9a1c', '#d6ff70'] };
-  function haoBo(q) { // hào quang bộ riêng: tàn lửa đỏ vàng hoặc khói tím bay lên quanh người, vẽ sau lưng tướng
-    const H = HAO[q.char], t = calm ? 0.4 : S.t; g.strokeStyle = H[0]; g.lineWidth = 2.5; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(q.x, q.y + 13, 27, 11, 0, 0, 7); g.stroke();
-    for (let i = 0; i < 16; i++) { const u = (t * 0.7 + i * 0.37) % 1, x = q.x + Math.sin(i * 2.4) * (30 + i % 4 * 3) + Math.sin(t * 3 + i) * 3, z = i % 3 ? 4 : 6; g.globalAlpha = (1 - u * u) * 0.95; g.fillStyle = H[i & 1]; g.fillRect(x - z / 2, q.y + 12 - u * 78, z, z); } g.globalAlpha = 1;
-  }
+  const hinhT = (c, bo) => bo && SP['b-' + c] ? 'b-' + c : c, boMinh = c => Sim.boRieng(TB.doc(doMac()), c) > 3, lop = m => m.bac + (save.kho[m.ma] >= TB.TRAN ? ' muoi' : '');
   function haoMuoi(q) { // có món +10: vòng sáng vàng xoay dưới chân, mỗi món một cung, đủ bốn món thì khép kín
     const t = calm ? 0 : S.t * 1.6, n = q.m10, R = q.bo ? 52 : 47; g.lineCap = 'round'; for (const [w, c, a] of [[6, '#ff9d1e', 0.35], [2.5, '#ffe88a', 0.95]]) { g.lineWidth = w; g.strokeStyle = c; g.globalAlpha = a; for (let i = 0; i < n; i++) { const b = t + i * Math.PI * 2 / n; g.beginPath(); g.ellipse(q.x, q.y + 3, R, R * 0.32, 0, b, b + (n > 3 ? 1.6 : 1.3)); g.stroke(); } } g.lineCap = 'butt';
     for (let i = 0; i < n * 2; i++) { const u = ((calm ? 0.4 : S.t) * 0.5 + i * 0.29) % 1; g.globalAlpha = 1 - u; g.fillStyle = '#ffe88a'; g.fillRect(q.x + Math.sin(i * 2.1) * R - 1.5, q.y + 12 - u * 46, 3, 3); } g.globalAlpha = 1;
