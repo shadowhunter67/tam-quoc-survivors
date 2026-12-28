@@ -21,7 +21,7 @@ Bạn chỉ cần di chuyển (phím mũi tên, WASD, hoặc chạm và kéo), k
 2. Người nhận mở link, bấm **Vào phòng**.
 3. Chủ phòng bấm **Bắt đầu**. Chơi nhóm luôn đánh trận 5; đang đánh vẫn có người vào thêm được, rớt mạng thì tự nối lại.
 
-9 kỳ duyên, mỗi bộ năm tướng (xem trong **Bảng ghép** hoặc wiki): đội có từ 2 tướng cùng bộ thì mỗi người nhận 25% passive của từng đồng đội trong bộ, đủ cả 5 thì có thêm hợp kích. 55 kỳ duyên cũ đang tạm tắt, xem `TAT` trong `ky-duyen.js`.
+9 kỳ duyên, mỗi bộ năm tướng (xem trong **Bảng ghép** hoặc wiki): đội có từ 2 tướng cùng bộ thì mỗi người nhận 25% nội tại của từng đồng đội trong bộ, đủ cả 5 thì có thêm hợp kích. 55 kỳ duyên cũ đang tạm tắt, xem `TAT` trong `ky-duyen.js`.
 
 Các trình duyệt nối thẳng với nhau bằng WebRTC, máy chủ công cộng của PeerJS chỉ giúp tìm phòng; mạng chặn nối thẳng thì chưa vào được. Người trong phòng có thể thấy địa chỉ IP của nhau. Chủ phòng thoát giữa trận thì một máy khác tự lên thay và trận tiếp tục.
 

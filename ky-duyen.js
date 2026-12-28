@@ -79,7 +79,7 @@
     N('luclo', 6, '*', 'Lục lộ hội quân', 'Sáu đạo quân cùng về một điểm hẹn', 'Sát thương +4%', { dmg: 0.04 }, 'tran', '#ffd27a'),
     N('batphuong', 8, '*', 'Bát phương tụ nghĩa', 'Tám phương trời cùng giương một lá cờ', 'Ra đòn nhanh hơn 4%', { haste: 0.04 }, 'hut', '#ffe9b0'),
   );
-  // Bộ năm tướng: có từ hai người cùng bộ là chia passive, mỗi người nhận `chia` phần passive gốc của từng đồng đội cùng bộ (cách tính ở sim.js, chiaBuff). Đủ cả năm thì đội có thêm một hợp kích (dùng lại các KIEU ở dưới, cả năm cùng ra đòn)
+  // Bộ năm tướng: có từ hai người cùng bộ là chia nội tại, mỗi người nhận `chia` phần nội tại gốc của từng đồng đội cùng bộ (cách tính ở sim.js, chiaBuff). Đủ cả năm thì đội có thêm một hợp kích (dùng lại các KIEU ở dưới, cả năm cùng ra đòn)
   const NAM = (k, t, ten, goi, kieu, mau) => Object.assign(D(k, t, ten, goi, '', {}, kieu, mau), { can: 5, nam: 1, chia: 0.25 });
   DUYEN.push(
     NAM('nam_ho', 'quanvu truongphi trieuvan macsieu hoangtrung', 'Ngũ hổ tề tựu', 'Đủ mặt năm tướng, không thiếu một ai', 'chem', '#ffc46a'),
