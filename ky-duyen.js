@@ -15,6 +15,11 @@
     hanhuyet: { name: 'Hãn Huyết Đại Uyển', gia: 900, desc: 'Khát máu: sát thương +7%, chí mạng +4%, cứ hạ đủ 12 quân thì hồi 1 máu, chạy nhanh hơn 4%', b: { dmg: 0.07, crit: 0.04, leech: 1, pace: 0.04 }, chu: ['dongtrac', 'vienthieu'], bui: '#c8283a' },
   };
   const isNgua = k => typeof k === 'string' && Object.hasOwn(NGUA, k);
+  // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5 chơi đơn. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu
+  const THAN = {
+    huyenvu: { name: 'Huyền Vũ', moc: 1200, hang: 0, cao: 74, yen: 41, bay: 0, bui: '#5fb8ff' }, bachho: { name: 'Bạch Hổ', moc: 1500, hang: 1, cao: 82, yen: 37, bay: 0, bui: '#eaf6ff' },
+    chutuoc: { name: 'Chu Tước', moc: 1800, hang: 2, cao: 92, yen: 43, bay: 4, bui: '#ff8a2c' }, thanhlong: { name: 'Thanh Long', moc: 2100, hang: 3, cao: 97, yen: 26, bay: 14, bui: '#5fe8ff' },
+  }, isThan = k => typeof k === 'string' && Object.hasOwn(THAN, k), thanMoi = (t, co) => Object.keys(THAN).filter(k => t >= THAN[k].moc && !co.includes(k)), thanKe = co => Object.keys(THAN).find(k => !co.includes(k)) || '';
 
   // Kỳ duyên: đủ các tướng trong `t` cùng một đội thì mọi người trong nhóm đó được b suốt trận; đứng gần nhau thì hợp kích `kieu` tự nổ ra.
   const D = (k, t, ten, goi, chi, b, kieu, mau) => ({ k, t: t.split(' '), ten, goi, chi, b, kieu, mau });
@@ -102,7 +107,7 @@
 
   const GAN = 280, HOI = 16, GAN_N = 340, HOI_N = 24, NO_N = 4; // _N: của kỳ duyên nhóm, GAN_N tính từ người đứng giữa; chỉ NO_N người ra đòn để đông người cũng không mạnh quá hay rối mắt. đứng cách nhau dưới GAN thì kích hoạt được; hồi chiêu HOI giây
   // api từ sim.js: { query, hurt, zap, within, pickOne, shoot, dist }
-  root.KyDuyen = { NGUA, DUYEN, TAT, TEN_KIEU, TA_KIEU, GAN, HOI, GAN_N, HOI_N, isNgua, co, thieu, tao: api => {
+  root.KyDuyen = { NGUA, DUYEN, TAT, TEN_KIEU, TA_KIEU, GAN, HOI, GAN_N, HOI_N, isNgua, THAN, isThan, thanMoi, thanKe, co, thieu, tao: api => {
     const { query, hurt, zap, within, pickOne, shoot, dist } = api, TAU = Math.PI * 2;
     const no = (S, p, r, dmg, o, them) => { S.events.push({ k: 'duyen', x: p.x, y: p.y, r, i: o.i }); const L = []; query(S, p.x, p.y, r, e => { L.push(e); }); for (const e of L) if (!e.dead) { hurt(S, p, e, dmg, p.x, p.y, o); if (them) them(e, p); } };
     const KIEU = {

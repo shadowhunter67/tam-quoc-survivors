@@ -5,7 +5,7 @@
   'use strict';
   const T = 800, TAU = Math.PI * 2, A = window.ANH, SP = window.SPRITES, V = (/\?v=[\w.-]+/.exec((document.currentScript || {}).src) || [''])[0]; // T: cạnh ô đất tính theo đơn vị thế giới
   function H(x, y, k) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k, 1440662683); h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 15, 668265263); return ((h ^ h >>> 16) >>> 0) / 4294967296; } // số ngẫu nhiên cố định theo ô (x, y): đi xa quay lại vẫn thấy đúng cảnh cũ
-  Object.assign(SP, A.quan); SP.vat = { a: 'vat', x: 0, y: 0, w: A.vat.n, h: A.vat.n, ax: A.vat.n / 2, n: 50, c: 10 };
+  Object.assign(SP, A.quan); SP.vat = { a: 'vat', x: 0, y: 0, w: A.vat.n, h: A.vat.n, ax: A.vat.n / 2, n: 50, c: 10 }; for (const k in KyDuyen.THAN) SP['n-' + k] = { a: 'than', x: 0, y: KyDuyen.THAN[k].hang * 166, w: 292, h: 166, ax: 146, n: 4 };
 
   // ---- tải ảnh ----
   const kho = {}, C_ = { xong: null }; // xong: gọi lại khi một ảnh vừa sẵn sàng
@@ -16,6 +16,7 @@
     }
     return k.ok ? k.i : null;
   }
+  const duong = n => 'anh/' + n + V; // đường dẫn kèm phiên bản, cho hình nền CSS
   const vung = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   let ve = {}, dat_ = null, datKhoa = '';
   const san = (k, f) => ve[k] || (ve[k] = f()); // hình vẽ sẵn, xóa hết khi đổi cỡ cửa sổ hoặc card đồ họa khởi động lại
@@ -162,7 +163,7 @@
     if (h.q === 4) { dot(g, '#ff6a1a', x, y, 46, 46, 0.95); dot(g, '#ffd257', x + cao * 0.05, y - 22, 26, 34, 0.7); }
     mid('ky3', 4, h.q === 4 ? 62 : 46, '', x, y, C.calm ? 0 : C.t * 7 + h.x);
   }
-  window.Canh = { QUAI, TIN, quai, tenQuai, baoNo, vienNo, roi,
+  window.Canh = { duong, QUAI, TIN, quai, tenQuai, baoNo, vienNo, roi,
     anh, nen, troi, bong, dot, ngoc, ruong, ten, lan, haoKhi, quangTuong, V, bui: b => TRAN[b].bui, quen() { ve = {}; dat_ = null; datKhoa = ''; }, set xong(f) { C_.xong = f; },
     sanDau(x, w, h, b, t, calm) { // sân khấu ở trang chính: bức cảnh của trận đang chọn, thêm hạt bay của trận đó
       const im = anh('tran-' + (b + 1) + '.webp'); x.globalAlpha = 1; if (!im) { x.fillStyle = A.dat[b + 1]; x.fillRect(0, 0, w, h); return; }

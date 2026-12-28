@@ -6,7 +6,7 @@
   const GOC = 'https://www.gstatic.com/firebasejs/12.9.0/firebase-', KHOA = 'tst-mang', CU = 'tst-save-cu';
   const LOI = { 'auth/popup-blocked': 'Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại.', 'auth/network-request-failed': 'Không có mạng. Kiểm tra lại mạng rồi bấm lại.', 'auth/unauthorized-domain': 'Địa chỉ trang này chưa được phép đăng nhập. Hãy mở trò chơi ở trang chính thức.', 'permission-denied': 'Máy chủ không cho ghi bản lưu. Thử lại sau, dữ liệu trên máy này vẫn còn nguyên.', 'resource-exhausted': 'Hôm nay máy chủ đã hết lượt lưu miễn phí. Dữ liệu trên máy này vẫn còn, mai sẽ tự lưu tiếp.' };
   const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nho = s => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
-  const PHU = ['char', 'diff', 'cuoi', 'biet', 'mac', 'san'], chinh = v => { const o = nho(v), s = Object.assign({}, o.s); for (const k of PHU) delete s[k]; return JSON.stringify([s, o.b | 0]); }; // phần đáng giữ: khác nhau mỗi lựa chọn tướng thì không cần hỏi
+  const PHU = ['char', 'diff', 'cuoi', 'dungThan', 'biet', 'mac', 'san'], chinh = v => { const o = nho(v), s = Object.assign({}, o.s); for (const k of PHU) delete s[k]; return JSON.stringify([s, o.b | 0]); }; // phần đáng giữ: khác nhau mỗi lựa chọn tướng thì không cần hỏi
   const trong = v => { const o = nho(v), s = o.s || {}; return !o.b && !s.gold && !s.beat && !s.xa && !(s.ngua || []).length && !Object.keys(s.kho || {}).length && !Object.values(s.up || {}).some(Boolean); };
 
   // H = { doc(): chuỗi bản lưu trên máy, nhan(chuỗi): dùng bản này, ranh(): đang ở trang chính, overlay(html), ve(): về trang chính, tom(chuỗi): tóm tắt để so }

@@ -32,7 +32,7 @@ function quit(c, rot) {
 }
 function thaTreo(R) { const pid = R.treo.pid; R.treo = null; R.dung = ''; Sim.leave(R.S, pid, true); baoDung(R); } // hết giờ chờ, hoặc có người bấm chơi tiếp
 function vaoTran(R, c, lai) { c.keGui = ''; R.giuLuc = -1e9; R.giuMoc = ''; // gửi mọi thứ một máy cần để hiện trận
-  const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua), bo: L.map(q => (q === p ? q.bo : 0) + 2 * q.m10) });
+  const L = R.S.players, p = L[c.pid]; send(c, { t: 'go', diff: R.diff, names: R.names, chars: L.map(q => q.char), ngua: L.map(q => q.ngua), than: L.map(q => q.than), bo: L.map(q => (q === p ? q.bo : 0) + 2 * q.m10) });
   c.gear = ''; c.lan = 0; send(c, { t: 'you', van: R.van, id: c.pid, lai: +!!lai, tu: z2(p.vaoLuc || 0), qn: lai ? [] : c.qn, dq: +!!(p.daQN = p.daQN || (!lai && c.qn.length > 0)), ...chiSo(p) });
 }
 const chiSo = p => ({ pace: p.pace, st: { B: Object.fromEntries(Object.entries(p.B).filter(([, v]) => typeof v === 'number' && v)), greed: p.greed, loot: p.loot } });
@@ -47,7 +47,7 @@ function noiLai(c) { // máy vừa nối tới mang khóa của một người t
   return false;
 }
 function begin(R) {
-  R.S = Sim.create(null, { hoi: true, diff: R.diff, players: R.members.map(c => ({ up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn })), san: R.members[0].san });
+  R.S = Sim.create(null, { hoi: true, diff: R.diff, players: R.members.map(c => ({ up: c.up, char: c.char, ngua: c.ngua, than: c.than, tb: c.tb, qn: c.qn })), san: R.members[0].san });
   R.S.spawnR = Math.max(...R.members.map(c => c.view)); R.members.forEach((c, i) => { c.pid = i; c.ev = []; });
   R.van = (R.van || 0) + 1 & 255; R.names = R.members.map(c => c.name); R.vang.clear(); R.treo = null; R.members.forEach(c => { vaoTran(R, c); c.qn = []; }); // quân nhu dùng một trận là hết;
   R.last = performance.now(); R.acc = 0; R.tick = 0; R.han = []; R.dung = ''; stop(R); R.timer = every(() => loop(R)); sendRooms();
@@ -118,7 +118,7 @@ function snap(R, c) { // vị trí đi đường nhanh, không chờ gói rớt;
 }
 
 const ACT = {
-  hi(c, m) { if (m.pb !== GoiTin.PB) return send(c, { t: 'err', m: 'Trang của bạn là bản cũ. Tải lại trang rồi vào phòng lại nhé.' }); c.name = cleanName(m.name); c.dh = typeof m.dh === 'string' ? [...m.dh.replace(/[\p{C}<>\\"&]/gu, '').trim()].slice(0, 24).join('') : ''; c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.locSan(m.san); c.qn = Sim.locQN(m.qn); c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) return sendRoom(c.room);
+  hi(c, m) { if (m.pb !== GoiTin.PB) return send(c, { t: 'err', m: 'Trang của bạn là bản cũ. Tải lại trang rồi vào phòng lại nhé.' }); c.name = cleanName(m.name); c.dh = typeof m.dh === 'string' ? [...m.dh.replace(/[\p{C}<>\\"&]/gu, '').trim()].slice(0, 24).join('') : ''; c.char = Sim.isChar(m.char) ? m.char : 'quanvu'; c.ngua = Sim.isNgua(m.ngua) ? m.ngua : ''; c.than = globalThis.KyDuyen.isThan(m.than) ? m.than : ''; c.tb = globalThis.TrangBi.doc(m.tb).map(([x, lv]) => x.ma + '+' + lv); c.san = Sim.locSan(m.san); c.qn = Sim.locQN(m.qn); c.view = Math.max(300, int(m.view, 1000)); c.up = {}; for (const k in Sim.SHOP) c.up[k] = int(m.up && m.up[k], Sim.SHOP[k].cost.length); if (c.room) return sendRoom(c.room);
     if (typeof m.khoa === 'string' && /^[a-z0-9]{16,32}$/.test(m.khoa)) { c.khoa = m.khoa; if (noiLai(c)) return; } sendRooms(c); },
   new(c, m) { if (c.room) return; if (rooms.size >= MAX_ROOMS) return send(c, { t: 'err', m: 'Đã hết chỗ mở phòng, hãy vào phòng có sẵn.' }); const R = { id: nextRoom++, members: [c], diff: 4, S: null, /* chơi nhóm luôn là trận 5 */ vang: new Map(), treo: null }; rooms.set(R.id, R); c.room = R; sendRoom(R); sendRooms(); },
   join(c, m) { if (c.room) return; const R = rooms.get(m.id); if (!R || R.members.length >= MAX_P) { send(c, { t: 'err', m: !R ? 'Phòng này đã đóng.' : 'Phòng đã đủ 10 người.' }); return sendRooms(c); } R.members.push(c); c.room = R; sendRoom(R); sendRooms(); },
@@ -126,9 +126,9 @@ const ACT = {
   nghe(c, m) { c.nghe = m.d !== 0; }, toi(c, m) { const R = c.room, x = R && R.members.find(q => q.ma && q.ma === m.ma); if (!x || x === c) return; x.kho = x.kho || new Set(); if (m.ok) x.kho.delete(c); else x.kho.add(c); }, /* toi: thử nối trước tới máy dự phòng được hay không, nhiều người không nối được thì chọn máy khác */ // máy khách báo đường nhanh đã mở
   leave(c) { quit(c); sendRooms(c); },
   vao(c) { // vào thẳng trận đang đánh
-    const R = c.room; if (!R || !R.S || c.pid != null) return; const id = Sim.them(R.S, { up: c.up, char: c.char, ngua: c.ngua, tb: c.tb, qn: c.qn }); if (id < 0) return send(c, { t: 'err', m: 'Trận này hết chỗ rồi, chờ trận sau nhé.' });
+    const R = c.room; if (!R || !R.S || c.pid != null) return; const id = Sim.them(R.S, { up: c.up, char: c.char, ngua: c.ngua, than: c.than, tb: c.tb, qn: c.qn }); if (id < 0) return send(c, { t: 'err', m: 'Trận này hết chỗ rồi, chờ trận sau nhé.' });
     for (const [k, v] of R.vang) if (v.pid === id) R.vang.delete(k); const p = R.S.players[id]; c.pid = id; c.ev = []; R.names[id] = c.name; R.S.spawnR = Math.max(R.S.spawnR, c.view); sendRoom(R); vaoTran(R, c); c.qn = [];
-    for (const m of R.members) if (m !== c && m.pid != null) { send(m, { t: 'them', id, name: c.name, char: p.char, ngua: p.ngua, bo: 2 * p.m10 }); send(m, { t: 'st', ...chiSo(R.S.players[m.pid]) }); }
+    for (const m of R.members) if (m !== c && m.pid != null) { send(m, { t: 'them', id, name: c.name, char: p.char, ngua: p.ngua, than: p.than, bo: 2 * p.m10 }); send(m, { t: 'st', ...chiSo(R.S.players[m.pid]) }); }
     flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R, id) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
   },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
