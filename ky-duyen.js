@@ -79,7 +79,22 @@
     N('luclo', 6, '*', 'Lục lộ hội quân', 'Sáu đạo quân cùng về một điểm hẹn', 'Sát thương +4%', { dmg: 0.04 }, 'tran', '#ffd27a'),
     N('batphuong', 8, '*', 'Bát phương tụ nghĩa', 'Tám phương trời cùng giương một lá cờ', 'Ra đòn nhanh hơn 4%', { haste: 0.04 }, 'hut', '#ffe9b0'),
   );
-  { const het = [...new Set(DUYEN.flatMap(d => d.moi ? [] : d.t))]; for (const d of DUYEN) if (d.moi) d.t = het; } // ba mươi ba bộ đầu đã đủ mặt mọi tướng (test-sim.js kiểm)
+  // Bộ năm tướng: có từ hai người cùng bộ là chia passive, mỗi người nhận `chia` phần passive gốc của từng đồng đội cùng bộ (cách tính ở sim.js, chiaBuff). Đủ cả năm thì đội có thêm một hợp kích (dùng lại các KIEU ở dưới, cả năm cùng ra đòn)
+  const NAM = (k, t, ten, goi, kieu, mau) => Object.assign(D(k, t, ten, goi, '', {}, kieu, mau), { can: 5, nam: 1, chia: 0.25 });
+  DUYEN.push(
+    NAM('nam_ho', 'quanvu truongphi trieuvan macsieu hoangtrung', 'Ngũ hổ tề tựu', 'Đủ mặt năm tướng, không thiếu một ai', 'chem', '#ffc46a'),
+    NAM('nam_han', 'luubi gialuong nguyetanh nguydien thuonghuong', 'Phục hưng Hán thất', 'Từ lều tranh tới ngai vàng đất Thục', 'hoi', '#a8ffb0'),
+    NAM('nam_tao', 'taothao hahaudon truonglieu dienvi huachu', 'Hổ báo Tào doanh', 'Chúa công ở giữa, bốn bức tường thịt ở quanh', 'khien', '#a8b8ff'),
+    NAM('nam_muu', 'gialuong tumay chudu lucton quachgia', 'Ngũ đại mưu sĩ', 'Năm cái đầu ấy mà ngồi chung thì thiên hạ hết loạn', 'bang', '#a0e0ff'),
+    NAM('nam_ngo', 'tonsach tonquyen chudu lucton camninh', 'Giang Đông hùng cứ', 'Ba đời dựa vào một dòng sông', 'lua', '#ff8848'),
+    NAM('nam_quan', 'lubo dieuthuyen dongtrac vienthieu truonggiac', 'Quần hùng loạn thế', 'Trời sập thì mỗi người chống một góc', 'tran', '#ffe070'),
+    NAM('nam_chinh', 'tumaviem duongho doduc vuongtuan vanuong', 'Nam chinh diệt Ngô', 'Xích sắt chắn sông cũng không giữ được', 'ten', '#e0d0a0'),
+    NAM('nam_tan', 'tumay tumaviem dangngai chunghoi nguyenco', 'Tấn thế quy nhất', 'Ba nước rồi cũng chảy về một nhà', 'hut', '#d8b0ff'),
+    NAM('nam_cuu', 'hoada luubi duongho nguyenco truonggiac', 'Tế thế cứu dân', 'Còn dân thì còn nước', 'cuu', '#90f8c0'),
+  );
+  { const het = [...new Set(DUYEN.flatMap(d => d.moi ? [] : d.t))]; for (const d of DUYEN) if (d.moi) d.t = het; } // các bộ riêng đã đủ mặt mọi tướng (test-sim.js kiểm)
+  // Tạm tắt: chỉ dùng các bộ năm tướng. Kỳ duyên trong TAT không kích hoạt và không hiện ở đâu cả. Muốn bật lại bộ nào thì cho nó qua được `dung`.
+  const dung = d => d.nam, TAT = DUYEN.filter(d => !dung(d)); DUYEN.splice(0, DUYEN.length, ...DUYEN.filter(dung));
   const TEN_KIEU = { tran: 'Cả đội đánh mạnh hơn 25% trong 6 giây', hut: 'Hút quân địch dồn lại một chỗ', cuu: 'Hồi máu cả đội, đỡ dậy một người đang ngã', me: 'Mê hoặc quân địch', chem: 'Cùng quét một vòng', hoi: 'Hồi máu cả đội', khien: 'Cả đội không bị thương trong chốc lát', ten: 'Mưa tên tám hướng', bang: 'Quân địch gần như đứng yên', lua: 'Lửa bùng quanh cả nhóm', set: 'Sét đánh dồn dập' };
   const TA_KIEU = { tran: 'cả đội đánh mạnh hơn 25% trong 6 giây, đẩy lùi quân trong 200', hut: 'hút quân trong 340 dồn vào giữa nhóm rồi làm chậm 60% trong 3 giây, trùm không bị hút', cuu: 'cả đội hồi 12% máu, một đồng đội đang ngã đứng dậy ngay dù ở xa', me: 'mỗi người mê hoặc quân trong 260, choáng 2,2 giây', chem: 'mỗi người quét một vòng 210, hất văng quân địch', hoi: 'cả đội hồi 15% máu, đẩy lùi quân trong 200', khien: 'cả đội không bị thương trong 2 giây, đẩy lùi quân trong 200', ten: 'mỗi người bắn 14 mũi tên ra khắp phía', bang: 'quân trong 270 chậm 70% trong 3 giây', lua: 'lửa bùng vòng 230, đốt quân địch 3 giây', set: 'mỗi người gọi 5 tia sét, mỗi tia lan thêm một quân' }; // nói kỹ hơn cho wiki, sửa KIEU ở dưới thì sửa theo
   const thieu = (d, chars) => { const n = d.t.filter(c => chars.includes(c)).length; return Math.max(0, (d.can || d.t.length) - n); }; // còn thiếu mấy tướng (trùng tướng chỉ tính một)
@@ -87,7 +102,7 @@
 
   const GAN = 280, HOI = 16, GAN_N = 340, HOI_N = 24, NO_N = 4; // _N: của kỳ duyên nhóm, GAN_N tính từ người đứng giữa; chỉ NO_N người ra đòn để đông người cũng không mạnh quá hay rối mắt. đứng cách nhau dưới GAN thì kích hoạt được; hồi chiêu HOI giây
   // api từ sim.js: { query, hurt, zap, within, pickOne, shoot, dist }
-  root.KyDuyen = { NGUA, DUYEN, TEN_KIEU, TA_KIEU, GAN, HOI, GAN_N, HOI_N, isNgua, co, thieu, tao: api => {
+  root.KyDuyen = { NGUA, DUYEN, TAT, TEN_KIEU, TA_KIEU, GAN, HOI, GAN_N, HOI_N, isNgua, co, thieu, tao: api => {
     const { query, hurt, zap, within, pickOne, shoot, dist } = api, TAU = Math.PI * 2;
     const no = (S, p, r, dmg, o, them) => { S.events.push({ k: 'duyen', x: p.x, y: p.y, r, i: o.i }); const L = []; query(S, p.x, p.y, r, e => { L.push(e); }); for (const e of L) if (!e.dead) { hurt(S, p, e, dmg, p.x, p.y, o); if (them) them(e, p); } };
     const KIEU = {
@@ -104,16 +119,16 @@
       set: (S, p, d, i) => { no(S, p, 90, d * 0.4, { i }); for (let j = 0; j < 5; j++) { const L = within(S, p, 420); if (L.length) zap(S, p, pickOne(S, L), { n: 2, r: 1, dmg: d * 0.8 }); } },
     };
     // kỳ duyên nhóm: tìm một người mà quanh đó đủ số tướng khác nhau còn đứng; trả về những người ở gần, người đó đứng đầu
-    const tu = (S, y, can) => { const L = y.p.filter(p => !p.dead && !p.gone); if (L.length < can) return null; for (const p of L) { const G = L.filter(q => dist(p, q) <= GAN_N); if (new Set(G.map(q => q.char)).size >= can && within(S, p, 260).length > 4) return [p, ...G.filter(q => q !== p)]; } return null; };
+    const tu = (S, y, T) => { const L = y.p.filter(p => !p.dead && !p.gone), can = T.can - (T.nam && T.kieu === 'cuu' && y.p.some(p => p.dead && !p.gone) ? 1 : 0); /* bộ năm cứu người: một người đang ngã thì bốn người kia vẫn tung được */ if (L.length < can) return null; for (const p of L) { const G = L.filter(q => dist(p, q) <= GAN_N); if (new Set(G.map(q => q.char)).size >= can && within(S, p, 260).length > 4) return [p, ...G.filter(q => q !== p)]; } return null; };
     const hut = (S, p) => query(S, p.x, p.y, 340, e => { if (e.dead || e.type === 'boss' || e.bc) return; const a = dist(p, e), k = a > 70 ? 0.7 * (1 - 70 / a) : 0; e.x += (p.x - e.x) * k; e.y += (p.y - e.y) * k; });
     return S => { // gọi mỗi bước
       for (const p of S.players) if (p.hop > 0) p.hop -= DT;
       if (!S.duyen.length) return; S.duyenCho -= DT; const n = S.duyenCho > 0;
       for (const y of S.duyen) y.cd -= DT; if (n) return;
       for (const y of S.duyen.slice().sort((a, b) => a.cd - b.cd)) { // chờ lâu nhất ra trước, không thì đội nhiều kỳ duyên có cái không bao giờ tới lượt
-        if (y.cd > 0 || S.duyenCho > 0) continue; const T = DUYEN[y.i], L = T.can ? tu(S, y, T.can) : y.p; if (!L) continue; if (!T.can && (L.some(p => p.dead || p.gone) || L.some(p => L.some(q => dist(p, q) > GAN)) || !L.some(p => within(S, p, 260).length > 4))) continue;
+        if (y.cd > 0 || S.duyenCho > 0) continue; const T = DUYEN[y.i], L = T.can ? tu(S, y, T) : y.p; if (!L) continue; if (!T.can && (L.some(p => p.dead || p.gone) || L.some(p => L.some(q => dist(p, q) > GAN)) || !L.some(p => within(S, p, 260).length > 4))) continue;
         y.cd = T.can ? HOI_N : HOI; S.duyenCho = 1.5; if (!y.mo) { y.mo = true; S.events.push({ k: 'duyenmo', i: y.i }); }
-        const d = 45 * (1 + S.t / 60 * 0.6); if (T.kieu === 'hut') hut(S, L[0]); for (const p of L.slice(0, NO_N)) KIEU[T.kieu](S, p, d, y.i);
+        const d = 45 * (1 + S.t / 60 * 0.6); if (T.kieu === 'hut') hut(S, L[0]); for (const p of L.slice(0, T.nam ? 5 : NO_N)) KIEU[T.kieu](S, p, d, y.i);
         if (T.kieu === 'tran') for (const q of S.live) q.hop = 6; if (T.kieu === 'cuu') { for (const q of S.live) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.12); const q = S.players.find(a => a.dead && !a.gone); if (q) q.rev = 1.1; } // quá 1 một chút vì sim.js trừ dần khi không ai đứng cạnh; ngay bước này của sim.js cho đứng dậy
        
         if (T.kieu === 'hoi') for (const q of S.live) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.15); if (T.kieu === 'khien') for (const q of S.live) q.inv = Math.max(q.inv, 2);
