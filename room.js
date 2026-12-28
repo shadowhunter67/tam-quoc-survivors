@@ -132,7 +132,8 @@ const ACT = {
     flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
   },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
-  in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
+  in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { if (Number.isInteger(m.s)) { if (c.soIn !== undefined && (m.s - c.soIn & 65535) > 32767) return; c.soIn = m.s; } /* lệnh cũ tới trễ */ const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
+  xin(c) { const R = c.room, n = performance.now(); if (R && R.S && c.pid != null && R.S.players[c.pid].choices.length && !(n - c.xinLuc < 1000)) { c.xinLuc = n; deal(R, c.pid); } }, // máy khách không thấy bảng thẻ
   pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid, m.a)) { flush(R); } },
   dung(c, m) { const R = c.room; if (!R || !R.S || c.pid == null || !!R.dung === !!m.d) return; if (R.cho) { R.choDen = 0; return; } if (R.treo) return thaTreo(R); R.dung = m.d ? c.name : ''; R.boi = c.name; baoDung(R); }, // ai trong trận cũng dừng và cho chạy tiếp được
   re(c) { const R = c.room; if (R && R.S && c.pid != null && Sim.reroll(R.S, c.pid)) flush(R); },
@@ -140,7 +141,7 @@ const ACT = {
 function open(c) { c.name = ''; c.budget = 0; clients.add(c); return c; }
 function shut(c) { quit(c, true); clients.delete(c); }
 function say(c, d) {
-  if (++c.budget > 400) return c.kill(); // quá 400 tin mỗi giây là bất thường
+  if (++c.budget > 400 && (c.budget > 4000 || !d.startsWith('{"t":"in"'))) return c.kill(); // quá 400 tin mỗi giây là bất thường. Riêng lệnh đi có thể dồn cả đống sau khi mạng nghẽn rồi thông: đừng đuổi oan
   let m; try { m = JSON.parse(d); } catch (e) { return; }
   if (!m || typeof m !== 'object' || !Object.hasOwn(ACT, m.t) || (!c.name && !['hi', 'nghe'].includes(m.t))) return; c.luc = performance.now();
   ACT[m.t](c, m);
