@@ -40,7 +40,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc', 'ct']) && d.keys().hasAll(['ten', 't', 'trum', 'tuong', 'cap', 'n', 'qn', 'luc'])
           && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.t is int && d.t >= 60 && d.t <= 36000 && d.trum is int && d.trum >= 0 && d.trum <= 500
           && d.tuong is string && d.tuong.size() <= 20 && d.cap is int && d.cap >= 1 && d.cap <= 999 && d.n is int && d.n >= 1 && d.n <= 10 && d.qn is bool
-          && (!('ct' in d) || (d.ct is list && (d.ct.size() == 5 || (d.ct.size() == 6 && dem(d.ct[5]))) && dem(d.ct[0]) && dem(d.ct[1]) && dem(d.ct[2]) && dem(d.ct[3]) && dem(d.ct[4]))) // thống kê: sát thương, lên trùm, quái hạ, nam châm, nằm xuống, sát thương chịu
+          && (!('ct' in d) || (d.ct is list && d.ct.size() >= 5 && d.ct.size() <= 10 && (d.ct.size() < 6 || dem(d.ct[5])) && (d.ct.size() < 7 || dem(d.ct[6])) && (d.ct.size() < 8 || dem(d.ct[7])) && (d.ct.size() < 9 || dem(d.ct[8])) && (d.ct.size() < 10 || dem(d.ct[9])) && dem(d.ct[0]) && dem(d.ct[1]) && dem(d.ct[2]) && dem(d.ct[3]) && dem(d.ct[4]))) // thống kê: sát thương, lên trùm, quái hạ, nam châm, nằm xuống, sát thương chịu, cứu đồng đội; chừa sẵn chỗ tới 10 số
           && (d.luc == request.time || (resource != null && d.luc == resource.data.luc && d.t == resource.data.t)); // chỉ đổi tên thì được giữ ngày lập thành tích
       }
       allow get: if true;

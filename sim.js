@@ -176,7 +176,7 @@
     { const k = boRieng(TB.doc(o.tb), char), r = TB.BR[char], h = PHE_HANH[B.side], d = HIEU[h].doi; if (k > 1) cong(r[1], 1); if (k > 2) { cong(r[2], 1); B.nh.push(h); if (d && d.cong) cong(d.cong, 1); } if (k > 3) cong(r[3], 1); } // bộ riêng của tướng
     const qn = locQN(o.qn); if (qn.includes('song')) cong({ song: 1 }, 1); if (qn.includes('doi')) cong({ rerolls: 2 }, 1);
     const L4 = TB.doc(o.tb), vm = L4.length === 4 && L4.every(([m, lv]) => m.bac === 'h' && lv >= GOI.d && GOI.c.some(k => m.b[k])), hp = 100 + 10 * u('mau') + (B.hp || 0);
-    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, nga: 0, bo: +(boRieng(TB.doc(o.tb), char) > 3), /* mặc đủ bộ riêng: đổi tạo hình */ m10: TB.doc(o.tb).filter(([, lv]) => lv === TB.TRAN).length, /* số món +10: vòng sáng vàng dưới chân */ vm, hm: false, tk: { st: 0, tr: 0, ha: 0, nc: 0, ng: 0, ch: 0 }, /* thống kê: sát thương, lên trùm, quái hạ, nam châm, số lần nằm xuống, sát thương phải chịu */
+    return { id: i, char, B, ngua, vot: 0, hucCd: 2, thoat: false, x: n > 1 ? Math.cos(i / n * TAU) * (n > 4 ? 90 : 45) : 0, y: n > 1 ? Math.sin(i / n * TAU) * (n > 4 ? 90 : 45) : 0, r: 15, hp, maxHp: hp, fx: 1, fy: 0, inv: 0, level: 1, xp: 0, next: 0, moving: false, ix: 0, iy: 0, dead: false, gone: false, rev: 0, eaten: 0, shoutCd: 0, extra: 0, o: 0, nem: 4, chuoi: 0, da: 0, vay: 0, vu: 0, revived: 0, nga: 0, bo: +(boRieng(TB.doc(o.tb), char) > 3), /* mặc đủ bộ riêng: đổi tạo hình */ m10: TB.doc(o.tb).filter(([, lv]) => lv === TB.TRAN).length, /* số món +10: vòng sáng vàng dưới chân */ vm, hm: false, tk: { st: 0, tr: 0, ha: 0, nc: 0, ng: 0, ch: 0, cu: 0 }, /* thống kê: sát thương, lên trùm, quái hạ, nam châm, số lần nằm xuống, sát thương phải chịu, số lần cứu đồng đội */
       power: (1 + 0.05 * u('luc')) * (1 + (B.dmg || 0)), pace: 1 + 0.03 * u('toc') + (B.pace || 0), greed: 1 + 0.1 * u('vang') + (B.greed || 0), loot: 1 + 0.08 * u('ruong') + (B.loot || 0), rerolls: u('doi') + (B.rerolls || 0), weapons: { [B.w]: { lv: 1, cd: 0.6 } }, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', choices: [], cho: [], box: 0, tiep: qn.includes('ruong') };
   }
   function doKho(S, n) { // độ khó theo số người. kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
@@ -218,7 +218,7 @@
   function moTran(T) {
     const V = T.map(o => Array.isArray(o) ? o[0] === 1 ? new Set() : o[0] === 2 ? new Map() : [] : {}), ra = v => Array.isArray(v) ? V[v[0]] : v;
     T.forEach((o, i) => { const v = V[i]; if (!Array.isArray(o)) for (const k in o) { if (k !== '__proto__') v[k] = ra(o[k]); } else for (let j = 1; j < o.length; j++) if (o[0] === 1) v.add(ra(o[j])); else if (o[0] === 2) { v.set(ra(o[j]), ra(o[j + 1])); j++; } else v.push(ra(o[j])); });
-    const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const p of S.players) p.tk = Object.assign({ st: 0, tr: 0, ha: 0, nc: 0, ng: 0, ch: 0 }, p.tk); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
+    const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const p of S.players) p.tk = Object.assign({ st: 0, tr: 0, ha: 0, nc: 0, ng: 0, ch: 0, cu: 0 }, p.tk); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
   }
   const loiTat = S => { for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); }; // lối tắt cho chế độ một người
   const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
@@ -601,8 +601,8 @@
     p.choices = []; p.inv = Math.max(p.inv, S.players.length > 1 ? 1.2 : 0.6); while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); if (p.bu && !p.choices.length) { p.bu = false; khoNhom(S); } resume(S); return true;
   }
   const xongBT = (p, k) => pas(p, k) >= PASSIVES[k].max || (pas(p, k) > 0 && merged(p, k));
-  const TEN_TK = ['Sát thương', 'Sát thương trùm', 'Quái hạ', 'Nam châm', 'Nằm xuống', 'Sát thương chịu'], soGon = v => { const [c, d] = v >= 1e9 ? [1e9, ' tỷ'] : v >= 1e6 ? [1e6, ' tr'] : v >= 1e4 ? [1e3, 'k'] : [1, '']; const x = v / c; return (d && x < 100 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('vi-VN') + d; }; // 12.345.678 -> 12,3 tr
-  const tkDay = t => ['st', 'tr', 'ha', 'nc', 'ng', 'ch'].map(k => Math.max(0, Math.min(1e15, Math.round(t[k]) || 0))); // thống kê dạng dãy, để gửi và lưu
+  const TEN_TK = ['Sát thương', 'Sát thương trùm', 'Quái hạ', 'Nam châm', 'Nằm xuống', 'Sát thương chịu', 'Cứu đồng đội'], soGon = v => { const [c, d] = v >= 1e9 ? [1e9, ' tỷ'] : v >= 1e6 ? [1e6, ' tr'] : v >= 1e4 ? [1e3, 'k'] : [1, '']; const x = v / c; return (d && x < 100 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('vi-VN') + d; }; // 12.345.678 -> 12,3 tr
+  const tkDay = t => ['st', 'tr', 'ha', 'nc', 'ng', 'ch', 'cu'].map(k => Math.max(0, Math.min(1e15, Math.round(t[k]) || 0))); // thống kê dạng dãy, để gửi và lưu
   function xetM(S) { for (const p of S.live) if (p.vm && !p.hm && !p.dead && p.tn[GOI.a[0]] >= GOI.a[1] && GOI.b.every(k => xongBT(p, k)) && S.bosses - (p.tv || 0) >= GOI.e && !p.tk.ng && !p.revived && (p.weapons[rieng(p)] || {}).tt) { p.hm = true; p.hp = p.maxHp; S.events.push({ k: 'hm', p: p.id, x: p.x, y: p.y }); } }
   const dangDanh = S => S.mode === 'play' || S.mode === 'levelup' || S.mode === 'guc';
   // Trận chỉ dừng khi MỌI người còn đứng đều đang chọn thẻ; một người chọn xong là chạy tiếp, ai chưa chọn thì đứng yên và không bị thương (step)
@@ -669,7 +669,7 @@
     S.gems = S.gems.filter(g => !g.done); S.enemies = S.enemies.filter(e => !e.dead);
     for (const p of S.players) if (p.dead && !p.gone) { // đồng đội đứng cạnh 3 giây thì được cứu dậy
       p.rev = Math.max(0, p.rev + (S.players.some(q => !q.dead && !q.gone && dist(q, p) < 75) ? DT / 3 : -DT / 6));
-      if (p.rev >= 1) { p.dead = false; p.rev = 0; p.hp = p.maxHp / 2; p.inv = 2; S.events.push({ k: 'revive', p: p.id, x: p.x, y: p.y }); }
+      if (p.rev >= 1) { for (const q of S.players) if (!q.dead && !q.gone && dist(q, p) < 75) q.tk.cu++; /* ai đứng cạnh lúc dậy đều được tính một lần cứu */ p.dead = false; p.rev = 0; p.hp = p.maxHp / 2; p.inv = 2; S.events.push({ k: 'revive', p: p.id, x: p.x, y: p.y }); }
     }
     if (S.hoi && S.mode === 'play') demNga(S); checkLevel(S);
   }
