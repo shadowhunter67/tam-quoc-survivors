@@ -402,7 +402,7 @@
     const sel = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { f(b); store(); $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
     sel('diffs', b => { save.diff = +b.dataset.i; doi(); }); bindPicker($('pk'), doi);
   }
-  const tenBoCua = m => [m.rieng ? '' : TB.BO[Sim.CHARS[m.chu].side][0], TB.coBo(save.kho, m.chu) ? TB.BR[m.chu][0] + ' (riêng)' : ''].filter(Boolean).join(', ');
+  const tenBoCua = m => [m.rieng ? '' : TB.BO[Sim.CHARS[m.chu].side][0], TB.coBo(save.kho, m.chu) ? TB.BR[m.chu][0] : ''].filter(Boolean).join(', ');
   let oTB = 'vk';
   const chuDo = (m, lv) => TB.dong(m, lv, save.char).join('<br>');
   // bộ hoàng kim: mỗi phe một bộ, mốc 2 và 3 món. L: đồ đang mặc, dạng [món, bậc rèn]

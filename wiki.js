@@ -234,7 +234,7 @@
   // ---- trang bị: số liệu ở trang-bi.js ----
   let KHO = {}; try { KHO = TB.locKho((JSON.parse(localStorage.getItem('tst-save')) || {}).kho); } catch (e) { KHO = {}; } // bộ riêng chỉ hiện với người đã có món của bộ đó
   const BRC = Object.keys(TB.BR).filter(c => TB.coBo(KHO, c));
-  const tenBoCua = m => [m.rieng ? '' : TB.BO[CHARS[m.chu].side][0], BRC.includes(m.chu) ? TB.BR[m.chu][0] + ' (riêng)' : ''].filter(Boolean).join(', ');
+  const tenBoCua = m => [m.rieng ? '' : TB.BO[CHARS[m.chu].side][0], BRC.includes(m.chu) ? TB.BR[m.chu][0] : ''].filter(Boolean).join(', ');
   const boRiengCua = c => { const r = TB.BR[c], h = hanhCua(c), D = Sim.HIEU[h].doi; return [TB.viet(r[1]), TB.viet(r[2]) + ', đòn đánh gây ' + Sim.HIEU[h].ten.toLowerCase() + ' thường gấp đôi' + (D ? ', ' + D.desc : ''), TB.viet(r[3], r[4])]; };
   const theDo = (m, c) => `<div class="kd do b-${m.bac}${BRC.includes(m.chu) ? ' r-' + m.chu : ''}">${ico(m.ma, 56)}<div><b>${m.ten}</b><small>${TB.O[m.o]}${m.chu && !c ? (m.rieng ? ', nhận bằng mã quà, của ' : ', rơi từ ') + '<a href="#' + m.chu + '" style="text-decoration:underline">' + CHARS[m.chu].name + '</a>, bộ ' + tenBoCua(m) : ''}</small><p>${TB.dong(m, 0, c).join('<br>')}</p></div></div>`;
   const loiDon = () => '<section><h3>Lời đồn</h3><p>Người xưa kể, có kẻ chẳng màng gươm sắc, cả đời chỉ lo giữ mạng.</p></section>';
