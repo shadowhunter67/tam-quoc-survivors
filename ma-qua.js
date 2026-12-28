@@ -23,17 +23,20 @@
   const thieuDoi = (save, L) => { return L.some(x => x.doi && !TB.coBo(save.kho, x.doi[0])) ? 'Mã này để đổi một bộ trang bị mà kho của bạn chưa có. Bạn chưa mất lượt.' : ''; }; // không nêu tên: bộ riêng là bí mật
   // Tab hoặc máy còn chạy bản cũ không biết ba món mới nên sẽ bỏ chúng khỏi bản lưu, nhưng vẫn giữ danh sách mã đã nhận: ghi thêm một dấu DOI<TƯỚNG><bậc ba món> vào đó để giuDoi trả lại
   const laDau = (x, c) => { const m = /^DOI([A-Z]+)([A-KX]{3})$/.exec(x), t = m && Object.keys(TB.BR).find(k => k.toUpperCase() === m[1]); return t && (!c || c === t) ? [t, m[2]] : null; };
-  function giuDoi(save) { for (const x of save.ma) { const d = laDau(x); if (d) mon3(d[0]).forEach((k, i) => { const lv = DAU.indexOf(d[1][i]), o = TB.MON[k].o; if (lv < 0 || Object.hasOwn(save.kho, k)) return; save.kho[k] = lv; if (!save.mac[o]) save.mac[o] = k; }); } return save; }
-  function doiBo(save, [a, b]) {
+  // Đổi bộ xong mà chưa có báu vật thường của tướng mới thì tặng luôn cho đủ bốn món, bậc bằng món thấp nhất trong ba món vừa đổi
+  function buBau(save, c) { const g = 'h:' + c, B = mon3(c).filter(k => Object.hasOwn(save.kho, k)); if (!B.length || Object.hasOwn(save.kho, g)) return ''; save.kho[g] = Math.min(...B.map(k => save.kho[k])); return g; }
+  function giuDoi(save) { for (const x of save.ma) { const d = laDau(x); if (d) mon3(d[0]).forEach((k, i) => { const lv = DAU.indexOf(d[1][i]), o = TB.MON[k].o; if (lv < 0 || Object.hasOwn(save.kho, k)) return; save.kho[k] = lv; if (!save.mac[o]) save.mac[o] = k; }); const g = d && buBau(save, d[0]); if (g && !save.mac[TB.MON[g].o]) save.mac[TB.MON[g].o] = g; } return save; }
+  function doiBo(save, [a, b], L) {
     const R = [], C = capDoi(a, b).filter(([x]) => Object.hasOwn(save.kho, x)), mac = C.some(([x]) => save.mac[TB.MON[x].o] === x); if (!C.length) return R;
     for (const [x, y] of C) { const m = TB.MON[y]; save.kho[y] = Math.max(save.kho[x], Object.hasOwn(save.kho, y) ? save.kho[y] : 0); delete save.kho[x]; if (save.mac[TB.MON[x].o] === x) delete save.mac[TB.MON[x].o]; if (save.khac[x]) { if (!save.khac[y]) save.khac[y] = save.khac[x]; delete save.khac[x]; }
       R.push({ hinh: y, bac: m.bac, ten: m.ten + (save.kho[y] ? ' +' + save.kho[y] : ''), ta: 'Đổi từ ' + TB.MON[x].ten }); }
+    const bu = L.some(q => q.ma === 'h:' + b) ? '' : buBau(save, b); /* mã đã ghi kèm báu vật đó thì để dòng sau trao */ if (bu) R.push({ hinh: bu, bac: 'h', ten: TB.MON[bu].ten + (save.kho[bu] ? ' +' + save.kho[bu] : ''), ta: 'Tặng kèm cho đủ bộ' });
     if (mac) { for (const [, y] of C) save.mac[TB.MON[y].o] = y; const g = 'h:' + b; if (Object.hasOwn(save.kho, g)) save.mac[TB.MON[g].o] = g; if (save.char === a) save.char = b; } // đang mặc bộ cũ thì mặc luôn bộ mới, đang chọn tướng cũ thì chuyển sang tướng mới
     save.ma = save.ma.filter(x => !laDau(x, a) && !laDau(x, b)); save.ma.push('DOI' + b.toUpperCase() + mon3(b).map(k => Object.hasOwn(save.kho, k) ? DAU[save.kho[k]] : 'X').join('')); return R;
   }
   function trao(save, L, rnd = Math.random) { // cộng quà vào bản lưu, trả về các dòng để hiện
     const R = []; for (const q of L) {
-      if (q.doi) { R.push(...doiBo(save, q.doi)); continue; }
+      if (q.doi) { R.push(...doiBo(save, q.doi, L)); continue; }
       if (q.vang) { save.gold += q.vang; R.push({ hinh: 'coin', ten: q.vang.toLocaleString('vi-VN') + ' vàng', ta: 'Đã cộng vào kho' }); continue; }
       if (q.thiet) { save.thiet = (save.thiet | 0) + q.thiet; R.push({ hinh: 'thiet', ten: q.thiet + ' Huyền Thiết', ta: 'Để nâng báu vật lên +6 trở đi' }); continue; }
       if (q.dh) { save.dh = q.dh; R.push({ hinh: 'k', ten: q.dh, ta: 'Danh hiệu, hiện cạnh tên bạn khi chơi nhóm' }); continue; }
