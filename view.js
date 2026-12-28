@@ -654,6 +654,9 @@
 
   // ---- điều khiển ----
   const keys = new Set(); let joy = null;
+  // Cần điều khiển: nhớ mọi ngón đang chạm (ngon), joy là ngón đang lái. Chạm thêm ngón, tì lòng bàn tay, hay bảng thẻ hiện lên giữa chừng thì ngón còn giữ vẫn lái tiếp, không phải nhấc ra chạm lại
+  const ngon = new Map(), boNgon = () => { ngon.clear(); joy = null; }, manh = j => Math.hypot(j.dx, j.dy) > 0.2;
+  const datNgon = e => { const j = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; ngon.set(j.id, j); return j; };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     if (/^(Arrow|Space)/.test(e.code) && screen === 'play') e.preventDefault(); keys.add(e.code);
@@ -665,14 +668,21 @@
     if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute();
   });
   addEventListener('keyup', e => keys.delete(e.code));
-  addEventListener('blur', () => { keys.clear(); joy = null; if (screen === 'play' && !S.net) pause(); });
-  cv.addEventListener('pointerdown', e => { if (screen === 'play') { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); } });
-  cv.addEventListener('pointermove', e => { if (!joy || joy.id !== e.pointerId) return; const x = (e.clientX - joy.x) / 52, y = (e.clientY - joy.y) / 52, l = Math.max(1, Math.hypot(x, y)); joy.dx = x / l; joy.dy = y / l; });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (joy && joy.id === e.pointerId) joy = null; });
+  addEventListener('blur', () => { keys.clear(); boNgon(); if (screen === 'play' && !S.net) pause(); });
+  cv.addEventListener('pointerdown', e => { if (e.isPrimary) boNgon(); /* ngón đầu tiên: ngón cũ nào còn sót là do trình duyệt quên báo nhấc */ const j = datNgon(e); if (!joy) joy = j; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ngón vừa nhấc */ } });
+  cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) return; const j = ngon.get(e.pointerId) || datNgon(e), x = (e.clientX - j.x) / 52, y = (e.clientY - j.y) / 52, l = Math.max(1, Math.hypot(x, y)); j.dx = x / l; j.dy = y / l; if (joy && joy !== j && !manh(joy) && manh(j)) joy = j; }); // ngón đang lái nằm im mà ngón khác kéo thì ngón kéo được lái
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ngon.delete(e.pointerId); if (joy && joy.id === e.pointerId) joy = null; });
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) boNgon(); }, { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) boNgon(); });
+  cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault()); // giữ lâu, chụm hai ngón: đừng để trình duyệt cướp ngón đang lái
   $('pause').onclick = pause; $('mute').onclick = $('am').onclick = mute; hienTieng();
   const K = (...c) => c.some(x => keys.has(x)) ? 1 : 0;
 
-  function frame(now) {
+  let loiKhung = 0;
+  function frame(now) { // hẹn khung sau TRƯỚC khi làm: một khung lỗi thì bỏ khung đó, không đứng cả trò chơi
+    requestAnimationFrame(frame); try { khungHinh(now); } catch (e) { if (loiKhung++ < 5) console.error('Khung hình lỗi', e); for (let i = 0; i < 12; i++) g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; dirty = true; }
+  }
+  function khungHinh(now) {
+    if (!joy && ngon.size && screen === 'play') joy = [...ngon.values()].pop();
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
     nhe += ((dt > 0.024 ? 0.35 : 1) - nhe) * 0.03; const live = screen === 'play' || (S.net && Net.on && screen === 'cards');
     if (live) {
@@ -686,7 +696,7 @@
     if (live) dirty = true;
     if (dirty) { if (!kin) draw(); hud(); dirty = live; }
     music(dt);
-    if (screen === 'menu') duel(now); requestAnimationFrame(frame);
+    if (screen === 'menu') duel(now);
   }
   function duel(now) { // tướng đang chọn gặp trùm của trận đang chọn
     const c = $('duel'); if (!c) return; const n = Math.floor(now / (calm ? 1e12 : 50)), minh = hinhT(save.char, boMinh(save.char)), k = [n, minh, save.cuoi, save.diff, !!Canh.anh('tran-' + (save.diff + 1) + '.webp')].join(); if (c.dataset.f === k) return; c.dataset.f = k; // 20 hình mỗi giây là đủ

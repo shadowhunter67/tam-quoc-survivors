@@ -118,6 +118,7 @@
        
         if (T.kieu === 'hoi') for (const q of S.live) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.15); if (T.kieu === 'khien') for (const q of S.live) q.inv = Math.max(q.inv, 2);
       }
+      if (S.duyenCho <= 0) S.duyenCho = 0.2; // chưa cái nào nổ được: lát nữa xét lại, khỏi quét quân địch 60 lần một giây
     };
   } };
   const DT = 1 / 60;
