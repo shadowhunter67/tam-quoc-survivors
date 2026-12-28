@@ -200,7 +200,7 @@
   }
   function doKho(S, n) { // độ khó theo số người. kho: chơi nhóm thì địch cứng và đánh đau thêm; nhom = [nhóm 2 người, nhóm từ 4 người], vì càng đông thì trận đầu càng dễ mà trận sau càng khó
     const kho = n > 1 ? (([a, b]) => a + (b - a) * Math.min(1, (n - 2) / 2))(S.D.nhom) : 0, don = S.D.don || [1, 1]; // chơi đơn trận 5 không có ai cứu nên địch nhẹ tay hơn một chút [máu, sát thương]
-    S.crowd = 1 + 0.6 * (n - 1); S.tough = (n > 1 ? 1 : don[0]) * (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho); S.bossMul = 1 + 1.2 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4); S.pain = (n > 1 ? 1 : don[1]) * (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(kho < 0 ? 0.2 : 0.4, 0.05 * n) * kho);
+    S.soNguoi = n; S.crowd = 1 + 0.6 * (n - 1); S.tough = (n > 1 ? 1 : don[0]) * (1 + 0.5 * (n - 1)) * (1 + 0.1 * kho) * (n > 4 ? 1 - 0.075 * Math.min(2, n - 4) - 0.0125 * Math.max(0, n - 6) : 1); S.bossMul = 1 + 1.2 * Math.min(3, n - 1) + 0.7 * Math.max(0, n - 4); S.pain = (n > 1 ? 1 : don[1]) * (1 + 0.02 * Math.max(0, n - 4)) * (1 + Math.min(kho < 0 ? 0.2 : 0.4, 0.05 * n) * kho);
   }
   // người mới vào giữa trận: lấy chỗ trống (hoặc chỗ người đã rời), đứng cạnh đồng đội, nhận bù điểm tiềm năng và lượt thẻ cho kịp đội. Trả về số thứ tự, -1 là hết chỗ
   const nguoiDuyen = (K, L) => K.can ? L.filter(a => a && !a.gone && K.t.includes(a.char)) : K.t.map(c => L.find(a => a.char === c && !a.gone)); // những người thuộc một kỳ duyên; h trong S.duyen: ai đã được cộng chỉ số, để không cộng hai lần
@@ -214,7 +214,9 @@
     let n = S.p.level - 1 + BOXES.reduce((s, b, k) => s + (b ? b.add * S.opened[k] : 0), 0); while (n > 0 && p.cho.length < 24) { const b = Math.min(3, n); p.cho.push(b); n -= b; } while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); // gộp ba cấp một lượt cho nhanh
     S.live = L.filter(a => !a.dead && !a.gone); p.bu = p.choices.length > 0; khoNhom(S); xetDung(S); return i;
   }
-  const khoNhom = S => doKho(S, S.players.filter(p => !p.bu).length); // bu: đang chọn bù thẻ, chọn xong mới tính vào độ khó
+  // số người tính vào độ khó. bu: đang chọn bù thẻ, chọn xong mới tính. Bấm rời thì thôi tính ngay; rớt mạng thì GIU_CHO giây sau mới thôi tính, nối lại thì tính lại. Quân và trùm đang có trên sân giữ nguyên, chỉ lứa ra sau đổi theo
+  const GIU_CHO = 45, tinhKho = (S, p) => !p.bu && (!p.gone || (p.vang && S.t - (p.vangLuc || 0) < GIU_CHO));
+  const khoNhom = S => { const n = Math.max(1, S.players.filter(p => tinhKho(S, p)).length), cu = S.soNguoi; doKho(S, n); if (n < cu) S.p.next = Math.min(S.p.next, need(S, S.p.level)); };
   function create(seed, opt) {
     const o = opt || {}, list = o.players || [o], n = list.length, chars = list.map(q => isChar(q.char) ? q.char : 'quanvu'), duyen = n > 1 ? KD.co(chars) : [], players = list.map((q, i) => hero(q, i, n, duyen, chars));
     const san = locSan(o.san);
@@ -241,7 +243,7 @@
     const S = V[0]; if (!S || !DIFFS[S.diff] || !Array.isArray(S.players) || !S.players.length) throw new Error('bản lưu trận hỏng'); Object.assign(S, { D: DIFFS[S.diff], rnd: mulberry((Math.random() * 1e9) | 0), grid: new Map(), events: [], hen: [], later: [], shots: [], eshots: [] }); for (const p of S.players) p.tk = Object.assign({ st: 0, tr: 0, ha: 0, nc: 0, ng: 0, ch: 0, cu: 0 }, p.tk); for (const e of S.enemies) e.vx = e.vy = e.kx = e.ky = e.flash = 0; loiTat(S); return S;
   }
   const loiTat = S => { for (const k of ['weapons', 'passives', 'choices', 'rerolls']) Object.defineProperty(S, k, { get: () => S.p[k], set: v => { S.p[k] = v; } }); }; // lối tắt cho chế độ một người
-  const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, S.players.length - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
+  const need = (S, lv) => Math.round(xpNeed(lv) * (S.crowd - 0.25 * Math.max(0, (S.soNguoi || S.players.length) - 4))); // nhóm trên 4 người cần ít kinh nghiệm hơn, không thì yếu hẳn ở phút thứ 2
   const pas = (p, k) => p.passives[k] || 0;
   const area = p => { const v = (1 + 0.07 * pas(p, 'tam')) * (1 + (p.B.area || 0)) - 1; return 1 + (v > 0.3 ? 0.3 + (v - 0.3) * 0.5 : v); }; // cộng quá 30% thì phần dư chỉ còn một nửa
   const reach = p => 1 + 0.1 * pas(p, 'yencuong');
@@ -353,7 +355,7 @@
     if (e.type === 'voi' || S.rnd() < 0.05 / S.crowd) drop(S, { x: e.x + 12, y: e.y + 6, v: 0, coin: d.coin });
     if (S.t >= S.ruongAt && S.rnd() < d.box * p.loot * (1 + 0.2 * pas(p, 'vanmay')) / S.crowd) { S.ruongAt = S.t + RUONG_GAP; dropBox(S, p, e.x, e.y); }
     if (S.rnd() < 0.015) drop(S, { x: e.x - 12, y: e.y + 4, v: 0, nam: 1 }); // nam châm: tỉ lệ bằng nửa bình máu
-    if (S.rnd() < 0.03 / (1 + 0.35 * (S.players.length - 1)) * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 1 });
+    if (S.rnd() < 0.03 / (1 + 0.35 * ((S.soNguoi || S.players.length) - 1)) * (1 + (p.B.kind || 0))) drop(S, { x: e.x, y: e.y, v: 0, heal: 1 });
     else if (S.gems.length < 350) drop(S, { x: e.x, y: e.y, v: d.xp });
     else { const m = pickOne(S, S.gems); if (m.v > 0 && !m.ve) m.v += d.xp; else S.p.xp += d.xp; } // không gộp vào bình máu/đồng vàng/rương, vì sẽ mất kinh nghiệm
   }
@@ -642,10 +644,10 @@
     xetDung(S);
   }
   // vang: rớt mạng, có thể nối lại. Giữ lượt chọn thẻ đang dở và xếp hàng các lượt mới cho tới khi quay lại
-  function leave(S, pid, vang) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.vang = !!vang; if (!vang) p.cho = []; else if (p.choices.length) p.cho.unshift(p.box); p.choices = []; S.live = S.live.filter(q => q !== p); checkOver(S); resume(S); }
+  function leave(S, pid, vang) { const p = S.players[pid]; if (!p || p.gone) return; p.gone = true; p.vang = !!vang; p.vangLuc = S.t; if (!vang) p.cho = []; else if (p.choices.length) p.cho.unshift(p.box); p.choices = []; S.live = S.live.filter(q => q !== p); khoNhom(S); checkOver(S); resume(S); }
 
   function back(S, pid) { // nối lại: đứng cạnh đồng đội, ba giây đầu không bị thương, nhận đủ lượt chọn thẻ đã lỡ
-    const p = S.players[pid]; if (!p || !p.vang || !dangDanh(S)) return false; const q = S.live.find(o => o !== p); p.gone = p.vang = false; p.ix = p.iy = 0; p.inv = Math.max(p.inv, 3); if (q && !p.dead) { p.x = q.x + 45; p.y = q.y; }
+    const p = S.players[pid]; if (!p || !p.vang || !dangDanh(S)) return false; const q = S.live.find(o => o !== p); p.gone = p.vang = false; p.ix = p.iy = 0; p.inv = Math.max(p.inv, 3); if (q && !p.dead) { p.x = q.x + 45; p.y = q.y; } khoNhom(S);
     while (p.cho.length && !p.choices.length) offer(S, p, p.cho.shift()); xetDung(S); return true;
   }
 
@@ -655,7 +657,7 @@
   function step(S, ix, iy) {
     if (S.mode === 'guc') return demNga(S); if (S.mode !== 'play') return;
     if (ix !== undefined) { S.p.ix = ix; S.p.iy = iy; }
-    S.t += DT; S.later = []; const live = S.live = S.players.filter(p => !p.dead && !p.gone);
+    S.t += DT; S.later = []; const live = S.live = S.players.filter(p => !p.dead && !p.gone); if (S.players.length > 1 && S.players.some(p => p.vang && p.gone && S.t - (p.vangLuc || 0) >= GIU_CHO && S.t - DT - (p.vangLuc || 0) < GIU_CHO)) khoNhom(S); // có người rớt mạng vừa quá hạn giữ chỗ
     for (const p of live) {
       if (p.choices.length) { p.ix = p.iy = 0; p.inv = Math.max(p.inv, 0.2); } // chơi nhóm: đang chọn thẻ
       const l = Math.hypot(p.ix, p.iy), B = p.B; p.inv -= DT; p.shoutCd -= DT; p.vot -= DT; p.moving = l > 0.1;
