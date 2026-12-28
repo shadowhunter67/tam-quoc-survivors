@@ -55,7 +55,7 @@ function begin(R) {
 // ---- chủ phòng rời giữa trận: máy kế nhiệm dựng lại trận từ bản lưu gần nhất, mọi người tự nối sang ----
 function giu(R, now) { // báo cho cả phòng ai sẽ lên thay, và gửi bản lưu cho hai máy đứng đầu. Ưu tiên máy đang mở trang, máy tính, mạng nhanh
   R.giuLuc = now; const lan = R.giuLan = (R.giuLan | 0) + 1; const diem = c => (now - (c.luc || 0) > 4000 ? 1000 : 0) + (c.dt ? 100 : 0) + 60 * (c.kho ? c.kho.size : 0) + Math.min(90, (c.tre || 0) / 5) - (c.keId && c.keId === (R.keL || [])[0] ? 25 : 0), L = R.members.filter(c => !c.chu && c.pid != null && c.khoa).map((c, i) => [diem(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 2).map(a => a[2]);
-  for (const c of L) c.keId = c.keId || Array.from({ length: 10 }, () => (Math.random() * 36 | 0).toString(36)).join(''); R.keL = L.map(c => c.keId);
+  for (const c of L) c.keId = c.keId || Array.from({ length: 10 }, () => (Math.random() * 36 | 0).toString(36)).join(''); R.keL = L.map(c => c.keId); R.keTung = [...new Set([...R.keL, ...(R.keTung || [])])].slice(0, 6); /* mọi máy từng được chọn: lỡ tách đôi thì biết đường đi tìm */
   for (const c of R.members) if (!c.chu && c.pid != null) { const s = JSON.stringify({ t: 'ke', L: R.keL, toi: L.includes(c) ? c.keId : '', P: L.filter(x => x !== c).map(x => x.ma || ''), ten: L[0] ? L[0].name : '' }); if (s !== c.keGui) { c.keGui = s; c.tx(s); } }
   const moc = R.S.t + '|' + R.keL + '|' + R.members.length; if (moc === R.giuMoc) return; R.giuMoc = moc; // đang tạm dừng, không có gì mới
   luu(lan % 2 ? L : L.slice(0, 1), L.map(c => c.keId), { diff: R.diff, van: R.van, names: R.names, dung: R.treo || R.cho ? '' : R.dung, chu: R.members[0].pid, M: [...R.members.filter(c => c.pid != null && c.khoa).map(c => [c.khoa, c.pid]), ...[...R.vang].map(([k, v]) => [k, v.pid])], S: Sim.dongTran(R.S) });
@@ -132,6 +132,7 @@ const ACT = {
     flush(R); if (p.choices.length) { R.han[id] = performance.now() + pickS(R, id) * 1000; deal(R, id); } else R.han[id] = 0; if (R.dung) baoDung(R);
   },
   start(c) { const R = c.room; if (R && !R.S && R.members[0] === c) begin(R); },
+  than(c, m) { const R = c.room; if (!globalThis.KyDuyen.isThan(m.k)) return; c.than = m.k; if (!R || !R.S || c.pid == null || R.S.players[c.pid].than === m.k) return; R.S.players[c.pid].than = m.k; for (const x of R.members) if (x !== c && x.pid != null) send(x, { t: 'than', id: c.pid, k: m.k }); }, // vừa nhận thần thú giữa trận: cả đội thấy ngay
   in(c, m) { const R = c.room, f = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; if (R && R.S && c.pid != null) { if (Number.isInteger(m.s)) { if (c.soIn !== undefined && (m.s - c.soIn & 65535) > 32767) return; c.soIn = m.s; } /* lệnh cũ tới trễ */ const p = R.S.players[c.pid]; p.ix = f(m.x); p.iy = f(m.y); } },
   xin(c) { const R = c.room, n = performance.now(); if (R && R.S && c.pid != null && R.S.players[c.pid].choices.length && !(n - c.xinLuc < 1000)) { c.xinLuc = n; deal(R, c.pid); } }, // máy khách không thấy bảng thẻ
   pick(c, m) { const R = c.room; if (R && R.S && c.pid != null && Sim.choose(R.S, int(m.i, 3), c.pid, m.a)) { flush(R); } },

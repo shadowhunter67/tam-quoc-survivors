@@ -15,7 +15,7 @@
     hanhuyet: { name: 'Hãn Huyết Đại Uyển', gia: 900, desc: 'Khát máu: sát thương +7%, chí mạng +4%, cứ hạ đủ 12 quân thì hồi 1 máu, chạy nhanh hơn 4%', b: { dmg: 0.07, crit: 0.04, leech: 1, pace: 0.04 }, chu: ['dongtrac', 'vienthieu'], bui: '#c8283a' },
   };
   const isNgua = k => typeof k === 'string' && Object.hasOwn(NGUA, k);
-  // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5 chơi đơn. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu
+  // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5, đơn hay nhóm. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu
   const THAN = {
     huyenvu: { name: 'Huyền Vũ', moc: 1200, hang: 0, cao: 74, yen: 41, bay: 0, bui: '#5fb8ff' }, bachho: { name: 'Bạch Hổ', moc: 1500, hang: 1, cao: 82, yen: 37, bay: 0, bui: '#eaf6ff' },
     chutuoc: { name: 'Chu Tước', moc: 1800, hang: 2, cao: 92, yen: 43, bay: 4, bui: '#ff8a2c' }, thanhlong: { name: 'Thanh Long', moc: 2100, hang: 3, cao: 97, yen: 26, bay: 14, bui: '#5fe8ff' },

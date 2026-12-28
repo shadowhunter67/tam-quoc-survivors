@@ -48,7 +48,7 @@
     thuc: ['Đào Viên Kết Nghĩa', { dmg: 0.05, hp: 10 }, { dmg: 0.05, armor: 0.4 }, { dmg: 0.05, boom: 0.08 }], nguy: ['Hổ Báo Kỵ', { hp: 12 }, { armor: 0.5 }, { giam: 0.08, trum: 0.08 }], ngo: ['Giang Đông Thủy Sư', { haste: 0.05, hp: 25 }, { giam: 0.08, haste: 0.05, regen: 0.4 }, { dmg: 0.12, haste: 0.05, charm: 0.2 }],
     quan: ['Quần Hùng Cát Cứ', { area: 0.05 }, { regen: 0.25 }, { dmg: 0.08, leech: 2 }], tan: ['Tam Quốc Quy Tấn', { crit: 0.03, hp: 10 }, { crit: 0.03 }, { crit: 0.05, patient: 0.03 }],
   }, viet = (b, tk) => Object.entries(b).map(([k, v]) => k === 'tk' ? tk : DONG[k][0] + (['armor', 'giam', 'leech'].includes(k) ? ' ' : ' +') + DONG[k][1](v)).join(', ');
-  const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), tran = m => m.bac === 'h' ? TRAN : MAX, heSo = (m, lv, c) => (1 + REN * Math.min(lv, MAX) + REN2 * Math.max(0, lv - MAX)) * (m.chu && m.chu === c ? CHU : 1);
+  const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), tran = m => m.bac === 'h' ? TRAN : MAX, heSo = (m, lv, c) => (1 + REN * Math.min(lv, MAX) + REN2 * Math.max(0, lv - MAX)) * (dungChu(m, c) ? CHU : 1);
   const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
   const GIA = { t: [60, 120, 180, 240, 300], x: [150, 300, 450, 600, 750], h: [500, 1000, 1500, 2000, 2500] }, HUT = 3, MUA = 4000; // MUA: giá một báu vật ngẫu nhiên chưa có. GIA: vàng để rèn lên bậc 1..5. HUT: hạ tướng đang truy nã tới lần thứ mấy thì chắc chắn rơi báu vật
   // nâng báu vật từ +5 lên +6..+10: [vàng, Huyền Thiết, kỷ lục trận 5 phải đạt (giây)]. Huyền Thiết chỉ có từ trùm trận 5 (THIET_TRUM), báu vật trùng khi đã +5 (THIET_TRUNG), rã đồ xanh (1 viên) và mã quà
@@ -57,15 +57,31 @@
   const raThiet = (s, ma) => giaBan(s, ma) && MON[ma].bac === 'x' ? 1 : 0;
   // bán đồ trắng và xanh: mỗi lần đã nhặt được món đó tính một lần giá bán, bằng đúng số vàng đổi được khi món đã +5. Báu vật hoàng kim, món khắc tên và món đang mặc thì không bán
   const giaBan = (s, ma) => Object.hasOwn(s.kho, ma) && MON[ma].bac !== 'h' && s.mac[MON[ma].o] !== ma && !(s.khac && s.khac[ma]) ? BAN[MON[ma].bac] * (s.kho[ma] + 1) : 0;
+  // THEM: báu vật không thuộc phe nào, không tính vào bộ của phe; để người chơi tự bù chỗ thiếu của tướng mình thích. [ô, tên, chỉ số, tướng hợp]: tướng hợp mặc thì gấp rưỡi như đúng chủ,
+  // không ghi tướng thì ai mặc cũng như nhau nên số gốc cao hơn. Mua đúng món bằng vàng (DUC), hoặc trùm nào cũng có thể rơi. Tướng nào cũng có một món hợp, khác ô với báu vật riêng để mặc được cả hai
+  // Thứ tự là thứ tự hình trong tb6, tb7 (4x4, mỗi tấm 14 món); thêm món thì nối vào cuối tấm
+  const THEM = [{
+    kich: ['vk', 'Họa Long Kích', { dmg: 0.11 }, ['lubo', 'dienvi', 'vanuong']], songkiem: ['vk', 'Thư Hùng Song Kiếm', { haste: 0.07, crit: 0.04 }, ['luubi', 'thuonghuong', 'dieuthuyen']], ythien: ['vk', 'Thiên Tử Kiếm', { dmg: 0.08, trum: 0.1 }, ['taothao', 'tumay', 'tumaviem']], lienno: ['vk', 'Gia Cát Liên Nỗ', { haste: 0.07, far: 0.1 }, ['gialuong', 'nguyetanh', 'lucton']],
+    codinh: ['vk', 'Cổ Đĩnh Đao', { dmg: 0.08, leech: 0.7 }, ['tonsach', 'camninh', 'vuongtuan']], xamau: ['vk', 'Trượng Bát Xà Mâu', { crit: 0.06, dmg: 0.05 }, ['truongphi', 'macsieu', 'hahaudon']], thanhlong: ['vk', 'Thanh Long Yển Nguyệt Đao', { area: 0.05, dmg: 0.08 }, ['quanvu', 'huachu', 'doduc']], duongnghe: ['giap', 'Đường Nghê Khải', { hp: 16, armor: 0.5 }, ['dongtrac', 'nguydien', 'vienthieu']],
+    huyenquang: ['giap', 'Huyền Quang Trọng Khải', { armor: 1.3 }], bachvan: ['giap', 'Bạch Vân Bào', { dodge: 0.04, pace: 0.04 }, ['trieuvan', 'truonglieu', 'chunghoi']], danggiap: ['giap', 'Đằng Giáp', { giam: 0.05, hp: 8 }], kinhcuc: ['giap', 'Kinh Cức Giáp', { thorn: 30, armor: 0.7 }],
+    huyetlong: ['giap', 'Huyết Long Bào', { dmg: 0.05, hp: 14, regen: 0.2 }], hoahoan: ['giap', 'Hỏa Hoán Bào', { boom: 0.08, hp: 18 }],
+  }, {
+    thattinh: ['mu', 'Thất Tinh Quan', { haste: 0.1, hp: 8 }], batquai: ['mu', 'Bát Quái Cân', { area: 0.05, haste: 0.03 }, ['chudu', 'truonggiac', 'quachgia']], duocvuong: ['mu', 'Dược Vương Quan', { regen: 0.3, hp: 10 }, ['hoada', 'duongho']], thienlang: ['mu', 'Thiên Lang Khôi', { crit: 0.09, hp: 10 }],
+    trigia: ['mu', 'Trí Giả Cân', { wise: 0.12, dmg: 0.07 }], tranquoc: ['mu', 'Trấn Quốc Khôi', { patient: 0.035, hp: 12 }], kimung: ['mu', 'Kim Ưng Khôi', { far: 0.1, crit: 0.05 }, ['hoangtrung', 'tonquyen', 'dangngai']], hoathi: ['bao', 'Hòa Thị Bích', { hp: 22, regen: 0.25 }],
+    hophu: ['bao', 'Điều Binh Hổ Phù', { dmg: 0.12, armor: 0.4 }], thaibinh: ['bao', 'Thái Bình Yếu Thuật', { area: 0.05, haste: 0.05 }], dongiap: ['bao', 'Độn Giáp Thiên Thư', { dodge: 0.03, giam: 0.03 }], truyphong: ['bao', 'Truy Phong Linh', { pace: 0.08, haste: 0.04 }],
+    nhiephon: ['bao', 'Nhiếp Hồn Linh', { charm: 0.1, crit: 0.03 }, ['nguyenco']], tubao: ['bao', 'Tụ Bảo Bồn', { greed: 0.25, loot: 0.15, dmg: 0.03 }],
+  }], DUC = 6000;
+  THEM.forEach(T => { for (const k in T) { const [o, ten, b, hop] = T[k], ma = 'h:them.' + k; MON[ma] = { ma, ten, o, bac: 'h', b, hop: hop || [], them: true }; } });
   // hình của bộ riêng: hai bộ đầu nằm trong tb4 (3x3), các bộ sau mỗi bộ một hàng trong tb5 (4x4)
   const hinhRieng = {}; Object.keys(BR).forEach((c, i) => { RIENG[c].forEach(([o], j) => { hinhRieng['h:' + c + '.' + o] = i < 2 ? ['tb4', i * 3 + j] : ['tb5', (i - 2) * 4 + j]; }); hinhRieng['h:' + c] = i < 2 ? ['tb4', 6 + i] : ['tb5', (i - 2) * 4 + 3]; });
-  root.TrangBi = { TRAN, REN2, NANG, THIET_TRUNG, thietTrum, nang, raThiet, tran, giaBan, hinhRieng, BO, BR, coBo, hien, CHUNG, cua, viet, GIA, HUT, MUA, thieu: kho => CHUNG.filter(k => !Object.hasOwn(kho, k)),
+  THEM.forEach((T, i) => Object.keys(T).forEach((k, j) => { hinhRieng['h:them.' + k] = ['tb' + (6 + i), j]; })); const LTHEM = Object.keys(MON).filter(k => MON[k].them), dungChu = (m, c) => !!c && (m.chu === c || !!m.hop && m.hop.includes(c));
+  root.TrangBi = { DUC, LTHEM, dungChu, TRAN, REN2, NANG, THIET_TRUNG, thietTrum, nang, raThiet, tran, giaBan, hinhRieng, BO, BR, coBo, hien, CHUNG, cua, viet, GIA, HUT, MUA, thieu: kho => CHUNG.filter(k => !Object.hasOwn(kho, k)),
     roiSan(s, lord, diff, rnd) { // s: { san: [tướng truy nã], hut: { tướng: số lần hụt } }; hụt đủ lần thì lần này chắc chắn rơi báu vật, rơi rồi thì tướng đó xuống cuối hàng
       const ma = this.roi(lord, diff, rnd), i = s.san.indexOf(lord), n = s.hut[lord] | 0; if (i < 0) return ma; if (ma !== 'h:' + lord && n < HUT - 1) { s.hut[lord] = n + 1; return ma; }
       delete s.hut[lord]; s.san.push(s.san.splice(i, 1)[0]); return 'h:' + lord; },
     giaRen: (kho, ma) => Object.hasOwn(kho, ma) && kho[ma] < MAX ? GIA[MON[ma].bac][kho[ma]] : 0, O, BAC, MAX, REN, CHU, BAN, MON, DONG, TI_LE, la, heSo,
     dong: (m, lv, c) => Object.entries(m.b).map(([k, v]) => { const [t, f] = DONG[k], x = v * heSo(m, lv, c); return t + ' ' + (k === 'thorn' || k === 'leech' || k === 'armor' ? '' : '+') + f(x); }), // các dòng chỉ số để đọc
-    roi(lord, diff, rnd = Math.random) { const [h, x] = TI_LE[diff], u = rnd(); if (u < h && Object.hasOwn(HK, lord)) return 'h:' + lord; const L = Object.keys(MON).filter(k => MON[k].bac === (u < h + x ? 'x' : 't')); return L[Math.floor(rnd() * L.length)]; },
+    roi(lord, diff, rnd = Math.random) { const [h, x] = TI_LE[diff], u = rnd(); if (u < h && Object.hasOwn(HK, lord)) return 'h:' + lord; if (u >= 1 - h / 2) return LTHEM[Math.floor(rnd() * LTHEM.length)]; /* lấy từ phần của đồ trắng */ const L = Object.keys(MON).filter(k => MON[k].bac === (u < h + x ? 'x' : 't')); return L[Math.floor(rnd() * L.length)]; },
     nhat(kho, ma) { if (!Object.hasOwn(kho, ma)) { kho[ma] = 0; return { moi: true, lv: 0 }; } if (kho[ma] < MAX) return { lv: ++kho[ma] }; if (MON[ma].bac === 'h') return { lv: kho[ma], thiet: THIET_TRUNG }; return { lv: MAX, vang: BAN[MON[ma].bac] }; }, // nhặt vào kho
     locKho(r) { const s = {}; if (r && typeof r === 'object') for (const k in MON) if (Object.hasOwn(r, k)) s[k] = Math.max(0, Math.min(tran(MON[k]), Math.floor(Number(r[k])) || 0)); return s; },
     doc(L) { const s = [], co = {}; if (Array.isArray(L)) for (const x of L.slice(0, 8)) { const q = /^([\w:.]{4,40})\+(10|\d)$/.exec(x); if (q && la(q[1]) && +q[2] <= tran(MON[q[1]]) && !co[MON[q[1]].o]) { co[MON[q[1]].o] = 1; s.push([MON[q[1]], +q[2]]); } } return s; }, // danh sách gửi qua mạng: mỗi ô một món, mã lạ thì bỏ
