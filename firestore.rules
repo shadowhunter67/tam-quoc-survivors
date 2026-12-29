@@ -49,5 +49,28 @@ service cloud.firestore {
       allow update: if toi() && dungBang() && hopLe() && request.resource.data.t >= resource.data.t;
       allow delete: if toi();
     }
+    // Hai phe theo tuần (hai-phe.js): ai cũng xem được; mỗi người ghi dòng của chính mình, chỉ trong tuần này, đã nhận phe nào thì giữ phe đó tới hết tuần, điểm không lùi.
+    // d = điểm 7 ngày, mỗi ngày tối đa 3 trận x 150, thứ Sáu gấp đôi; ngày chưa tới phải là 0; t = tổng của d.
+    match /phe/{tuan}/nguoi/{uid} {
+      function toi() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function dungTuan() { return tuan == 't' + string(int((request.time.toMillis() - 320400000) / 604800000)); }
+      function nay() { return int(((request.time.toMillis() - 320400000) % 604800000) / 86400000); }
+      function o(x, i, tran) { return x[i] is int && x[i] >= 0 && x[i] <= tran && (i <= nay() || x[i] == 0); }
+      function so(x) { return x is int && x >= 0 && x <= 1000000000000000; }
+      function hopLe() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ten', 'phe', 't', 'd', 'b', 'bn', 'm', 'nd', 'nn', 'tr', 'cu', 'ng', 'hon', 'so', 'luc']) && d.keys().hasAll(['ten', 'phe', 't', 'd', 'b', 'bn', 'm', 'nd', 'nn', 'tr', 'cu', 'ng', 'hon', 'so', 'luc'])
+          && d.ten is string && d.ten.size() > 0 && d.ten.size() <= 32 && d.phe in [0, 1] && d.luc == request.time
+          && d.d is list && d.d.size() == 7 && o(d.d, 0, 450) && o(d.d, 1, 450) && o(d.d, 2, 450) && o(d.d, 3, 450) && o(d.d, 4, 900) && o(d.d, 5, 450) && o(d.d, 6, 450)
+          && d.t is int && d.t == d.d[0] + d.d[1] + d.d[2] + d.d[3] + d.d[4] + d.d[5] + d.d[6]
+          && d.b is list && d.b.size() <= 3 && d.bn is int && d.bn >= 0 && d.bn <= 6 && d.m is list && d.m.size() <= 10 && d.nd is list && d.nd.size() <= 8 && d.nn is list && d.nn.size() <= 8
+          && so(d.tr) && so(d.cu) && so(d.ng) && so(d.so) && d.hon is int && d.hon >= 0 && d.hon <= 999;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 30;
+      allow create: if toi() && dungTuan() && hopLe();
+      allow update: if toi() && dungTuan() && hopLe() && request.resource.data.phe == resource.data.phe && request.resource.data.t >= resource.data.t;
+      allow delete: if toi();
+    }
   }
 }
