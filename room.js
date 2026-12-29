@@ -6,7 +6,7 @@
 // luu(danh sách máy, dữ liệu): chỉ kiểu nối thẳng, gửi bản lưu trận cho hai máy sẽ lên thay khi chủ phòng mất
 globalThis.Rooms = function ({ every, maxQueue = 262144, luu = null }) {
 if (!globalThis.GoiTin && typeof require === 'function') require('./goi-tin.js');
-const Sim = globalThis.Sim, GoiTin = globalThis.GoiTin, MAX_P = 10, MAX_ROOMS = 8, NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], TYPES = ['tot', 'ma', 'xe', 'boss', 'cung', 'soi', 'thuan', 'camtu', 'lien', 'trong', 'daosi', 'phao', 'voi'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'];
+const Sim = globalThis.Sim, GoiTin = globalThis.GoiTin, MAX_P = 10, MAX_ROOMS = 8, NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], TYPES = ['tot', 'ma', 'xe', 'boss', 'cung', 'soi', 'thuan', 'camtu', 'lien', 'trong', 'daosi', 'phao', 'voi', 'luoi', 'thichkhach', 'hoanguu', 'phuthuy'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'];
 const rooms = new Map(), clients = new Set(); let nextRoom = 1;
 const stop = R => { if (R.timer) R.timer(); R.timer = null; };
 const send = (c, o) => { c.tx(JSON.stringify(o)); };
@@ -107,7 +107,7 @@ function snap(R, c) { // vị trí đi đường nhanh, không chờ gói rớt;
   const B = S.boss && !S.boss.dead ? S.boss : null, hit = c.ev.filter(e => e.k === 'hit' && near(e)).sort((a, b) => b.crit - a.crit).slice(0, 14), die = c.ev.filter(e => e.k === 'die' && near(e)).slice(0, 24);
   const goi = GoiTin.dong({ v: R.van, q: c.stt = (c.stt || 0) + 1 & 65535, n: c.lan & 255, x: z(me.x), y: z(me.y), T: S.t, m: S.mode, k: S.kills, g: z(S.gold - (me.goldTru || 0)), L: [S.p.level, S.p.xp, S.p.next], c: +!!me.choices.length, B: B && [z(B.hp), z(B.maxHp)], bs: S.bosses, lo: CHU.indexOf(S.lord),
     vo: c.ev.some(e => e.k === 'volley'), gm: c.ev.some(e => e.k === 'gem' && e.p === c.pid), hit: hit.map(e => [e.x, e.y, e.v, +!!e.crit]), die: die.map(e => [e.x, e.y, TYPES.indexOf(e.type)]),
-    P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, Math.max(0, p.inv), +p.dead, p.rev, +!!p.choices.length, +!!p.hm]),
+    P: S.players.map(p => p.gone ? 0 : [z(p.x), z(p.y), z(p.hp), p.maxHp, p.fx < 0 ? -1 : 1, +p.moving, Math.max(0, p.inv), +p.dead, p.rev, +!!p.choices.length, +!!p.hm, +(p.vuong > 0)]),
     // 1024 trở lên: hành vừa dính. Cờ: 0-3 trạng thái, 4 vừa trúng đòn, 8 choáng, 16 băng, 32 cháy, 64 ngã xuống vẫn nổ; số cuối là phần trăm máu của quái tinh nhuệ; hướng lao chỉ gửi khi đang lấy đà
     E: S.enemies.filter(e => e.type === 'boss' || near(e)).map(e => [e.id, TYPES.indexOf(e.type), e.x, e.y, e.st + 4 * (e.flash > 0) + 8 * (e.stun > 0) + 16 * (e.slow > 0 && e.slowBy >= 0.5) + 32 * (e.burn > 0) + 64 * !!e.no + 128 * (e.burn > 0 ? e.tang || 1 : 0) + 1024 * (HH.indexOf(e.hh) + 1), e.ax, e.ay, e.tinh ? Math.ceil(e.hp / e.maxHp * 100) : -1]),
     S: S.shots.filter(near).map(s => [s.id, NAMES.indexOf(s.k), s.x, s.y, s.r, +!!s.evo + 2 * !!s.small + 4 * (s.evo > 1), s.p.id, s.life, s.vx, s.vy]),

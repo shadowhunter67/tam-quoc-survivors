@@ -1,7 +1,7 @@
 // Chơi nhóm phía trình duyệt. Hai kiểu nối: WebSocket tới host.js (mạng LAN), hoặc nối thẳng WebRTC tới trình duyệt chủ phòng (GitHub Pages). Dựng lại trạng thái S giống sim.js để view.js vẽ như ván thường.
 (function () {
   'use strict';
-  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung', 'soi', 'thuan', 'camtu', 'lien', 'trong', 'daosi', 'phao', 'voi'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], CHU = Object.keys(Sim.CHARS);
+  const TYPES = ['tot', 'ma', 'xe', 'boss', 'cung', 'soi', 'thuan', 'camtu', 'lien', 'trong', 'daosi', 'phao', 'voi', 'luoi', 'thichkhach', 'hoanguu', 'phuthuy'], HH = ['kim', 'moc', 'tho', 'thuy', 'hoa'], NAMES = ['ten', ...Object.keys(Sim.WEAPONS)], CHU = Object.keys(Sim.CHARS);
   const DT_ = matchMedia('(pointer: coarse)').matches; // điện thoại: xếp sau máy tính khi chọn người lên thay chủ phòng
   let LAG = 0.055; // giây nội suy giữa hai gói tin, tự chỉnh ở nhip()
   const Net = window.Net = { on: false, ws: null, room: null, rooms: [], names: [], S: null, on_: {}, p2p: location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('p2p'), code: '' }; // ?p2p: ép kiểu nối thẳng khi thử trên máy
@@ -195,7 +195,7 @@
     S.mode = m.m; S.kills = m.k; S.bosses = m.bs; if (CHU[m.lo]) S.lord = CHU[m.lo]; S.gold = m.g; if (Math.abs(S.t - m.T) > 0.15) S.t = m.T;
     m.P.forEach((a, i) => {
       const p = S.players[i]; if (!p) return; if (!a) { p.gone = true; return; } p.gone = false;
-      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; const nga = p.dead; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9]; p.hm = !!a[10];
+      [p.tx_, p.ty_, p.hp, p.maxHp] = a; p.inv = a[6]; const nga = p.dead; p.dead = !!a[7]; p.rev = a[8]; p.chon = !!a[9]; p.hm = !!a[10]; p.vuong = a[11] ? 0.1 : 0; /* đang vướng lưới */
       if (p !== S.p || S.fresh || p.dead) { p.fx = p === S.p && !S.fresh ? p.fx : a[4]; p.moving = !!a[5]; aim(p, S.fresh || p.moi); p.moi = false; } if (p === S.p) doi(S, S.fresh || p.dead || nga);
     });
     S.fresh = false; [S.p.level, S.p.xp, S.p.next] = m.L;

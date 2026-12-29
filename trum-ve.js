@@ -60,7 +60,8 @@
     g.globalAlpha = 0.5 + 0.5 * u; if (!h.kieu) { const s = h.r * 2 * 128 / 124; dan1(g, bieu(lord, 1), h.x, h.y, s, C.calm ? 0 : Math.sin(h.x) * 3 + C.t * 0.5); }
     else { const co = h.kieu === 1 ? Math.min(46, h.r * 1.9) : 40, im = bieu(lord, 2); rai(g, h, im, co, (x, y, a) => dan1(g, im, x, y, co, a)); } g.globalAlpha = 1;
   }
-  function vien(g, h) { // viền báo nguy hiểm, vẽ đè lên mọi hiệu ứng, chỉ có nét
+  function vien(g, h, t, minh) { if (minh) { g.globalAlpha = 0.16 + 0.08 * Math.sin(t * 14); g.fillStyle = '#ff2a14'; duong(g, h, 1); g.fill(); } // mình đang đứng trong vùng: tô đỏ nhấp nháy đè lên hiệu ứng
+    // viền báo nguy hiểm, vẽ đè lên mọi hiệu ứng, chỉ có nét
     const u = Math.min(1, 1 - Math.max(0, h.t / h.T)); g.globalAlpha = 1; g.lineJoin = 'round'; duong(g, h, 1); for (const [c, w] of [['#2a0403', 6.5], [u > 0.72 ? '#ffffff' : '#ffc83d', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
     g.strokeStyle = '#ff4a30'; g.lineWidth = 4; g.beginPath();
     if (h.kieu === 1) { const c = Math.cos(h.a), n = Math.sin(h.a), q = h.r * 0.72; for (const s of [-1, 1]) { g.moveTo(h.x - n * q * s, h.y + c * q * s); g.lineTo(h.x - n * q * s + c * h.d * u, h.y + c * q * s + n * h.d * u); } } else if (h.kieu === 3) g.arc(h.x, h.y, Math.max(1, h.r * u), h.a - h.goc, h.a + h.goc); else if (h.kieu === 2) g.arc(h.x, h.y, h.trong + (h.r - h.trong) * u, 0, TAU);
