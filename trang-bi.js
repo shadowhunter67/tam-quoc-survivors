@@ -48,7 +48,8 @@
   const BO = {
     thuc: ['Đào Viên Kết Nghĩa', { dmg: 0.05, hp: 10 }, { dmg: 0.05, armor: 0.4 }, { dmg: 0.05, boom: 0.08 }], nguy: ['Hổ Báo Kỵ', { hp: 12 }, { armor: 0.5 }, { giam: 0.08, trum: 0.08 }], ngo: ['Giang Đông Thủy Sư', { haste: 0.05, hp: 25 }, { giam: 0.08, haste: 0.05, regen: 0.4 }, { dmg: 0.12, haste: 0.05, charm: 0.2 }],
     quan: ['Quần Hùng Cát Cứ', { area: 0.05 }, { regen: 0.25 }, { dmg: 0.08, leech: 2 }], tan: ['Tam Quốc Quy Tấn', { crit: 0.03, hp: 10 }, { crit: 0.03 }, { crit: 0.05, patient: 0.03 }],
-  }, viet = (b, tk) => Object.entries(b).map(([k, v]) => k === 'tk' ? tk : DONG[k][0] + (['armor', 'giam'].includes(k) ? ' ' : ' +') + DONG[k][1](v)).join(', ');
+  }, HON = ['Tứ Hải Quy Tâm', { dmg: 0.03, haste: 0.02, giam: 0.02 }], // bộ hỗn hợp: đủ 4 báu vật hoàng kim nhưng không đủ 4 món cùng phe; món thêm của bộ riêng không tính. Cộng chồng với mốc 2, 3 của phe. Phải yếu hơn bộ 4 món cùng phe
+    viet = (b, tk) => Object.entries(b).map(([k, v]) => k === 'tk' ? tk : DONG[k][0] + (['armor', 'giam'].includes(k) ? ' ' : ' +') + DONG[k][1](v)).join(', ');
   const la = ma => typeof ma === 'string' && Object.hasOwn(MON, ma), tran = m => m.bac === 'h' ? TRAN : MAX, heSo = (m, lv, c) => (1 + REN * Math.min(lv, MAX) + REN2 * Math.max(0, lv - MAX)) * (dungChu(m, c) ? CHU : 1);
   const TI_LE = [[0.06, 0.3], [0.12, 0.38], [0.18, 0.42], [0.24, 0.44], [0.3, 0.45]]; // mỗi trận: [cơ hội hoàng kim, cơ hội xanh], còn lại là trắng
   const GIA = { t: [60, 120, 180, 240, 300], x: [150, 300, 450, 600, 750], h: [500, 1000, 1500, 2000, 2500] }, HUT = 3, MUA = 4000; // MUA: giá một báu vật ngẫu nhiên chưa có. GIA: vàng để rèn lên bậc 1..5. HUT: hạ tướng đang truy nã tới lần thứ mấy thì chắc chắn rơi báu vật
@@ -76,7 +77,7 @@
   // hình của bộ riêng: hai bộ đầu nằm trong tb4 (3x3), các bộ sau mỗi bộ một hàng trong tb5 (4x4)
   const hinhRieng = {}; Object.keys(BR).forEach((c, i) => { RIENG[c].forEach(([o], j) => { hinhRieng['h:' + c + '.' + o] = i < 2 ? ['tb4', i * 3 + j] : ['tb5', (i - 2) * 4 + j]; }); hinhRieng['h:' + c] = i < 2 ? ['tb4', 6 + i] : ['tb5', (i - 2) * 4 + 3]; });
   THEM.forEach((T, i) => Object.keys(T).forEach((k, j) => { hinhRieng['h:them.' + k] = ['tb' + (6 + i), j]; })); const LTHEM = Object.keys(MON).filter(k => MON[k].them), dungChu = (m, c) => !!c && (m.chu === c || !!m.hop && m.hop.includes(c));
-  root.TrangBi = { GIAP, DUC, LTHEM, dungChu, TRAN, REN2, NANG, THIET_TRUNG, thietTrum, nang, raThiet, tran, giaBan, hinhRieng, BO, BR, coBo, hien, CHUNG, cua, viet, GIA, HUT, MUA, thieu: kho => CHUNG.filter(k => !Object.hasOwn(kho, k)),
+  root.TrangBi = { GIAP, DUC, LTHEM, dungChu, TRAN, REN2, NANG, THIET_TRUNG, thietTrum, nang, raThiet, tran, giaBan, hinhRieng, BO, HON, BR, coBo, hien, CHUNG, cua, viet, GIA, HUT, MUA, thieu: kho => CHUNG.filter(k => !Object.hasOwn(kho, k)),
     roiSan(s, lord, diff, rnd) { // s: { san: [tướng truy nã], hut: { tướng: số lần hụt } }; hụt đủ lần thì lần này chắc chắn rơi báu vật, rơi rồi thì tướng đó xuống cuối hàng
       const ma = this.roi(lord, diff, rnd), i = s.san.indexOf(lord), n = s.hut[lord] | 0; if (i < 0) return ma; if (ma !== 'h:' + lord && n < HUT - 1) { s.hut[lord] = n + 1; return ma; }
       delete s.hut[lord]; s.san.push(s.san.splice(i, 1)[0]); return 'h:' + lord; },
