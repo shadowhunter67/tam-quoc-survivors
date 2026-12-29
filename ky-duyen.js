@@ -19,14 +19,14 @@
     truydien: { name: 'Truy Điện', gia: 750, desc: 'Càng chạy càng hăng: mỗi phút trôi qua sát thương +1,2%, kỹ năng ra đòn nhanh hơn 3%, chạy nhanh hơn 9%', b: { patient: 0.012, haste: 0.03, pace: 0.09 }, chu: ['tumay', 'chunghoi'], bui: '#ffe93a', cao: 54, yen: 36, lech: 5 },
     duhuy: { name: 'Du Huy', gia: 650, desc: 'Kỳ lân mang điềm lành: kinh nghiệm +10%, kỹ năng ra đòn nhanh hơn 4%, sát thương +4%, máu tối đa +10%, chạy nhanh hơn 4%', b: { wise: 0.1, haste: 0.04, dmg: 0.04, hp: 10, pace: 0.04 }, chu: ['gialuong', 'quachgia', 'tumaviem'], bui: '#ffc83d', cao: 73, yen: 37, lech: 5 },
     mocma: { name: 'Thần Cơ Mộc Mã', gia: 750, desc: 'Ngựa gỗ chạy bằng bánh răng: kỹ năng ra đòn nhanh hơn 6%, tầm và cỡ chiêu +4%, máu tối đa +16%, chạy nhanh hơn 4%', b: { haste: 0.06, area: 0.04, hp: 16, pace: 0.04 }, chu: ['nguyetanh', 'vuongtuan'], bui: '#8fcf4a', cao: 74, yen: 43, lech: 1 },
-    hoanham: { name: 'Hỏa Nham Câu', gia: 800, desc: 'Mình đá ruột lửa: kỹ năng ra đòn nhanh hơn 5%, sát thương +5%, máu tối đa +16%, chạy nhanh hơn 4%', b: { haste: 0.05, dmg: 0.05, hp: 16, pace: 0.04 }, chu: ['tonsach', 'chudu', 'lucton'], bui: '#ff5a1c', cao: 67, yen: 38, lech: 5 },
+    hoanham: { name: 'Hỏa Nham Câu', gia: 800, desc: 'Mình đá ruột lửa: kỹ năng ra đòn nhanh hơn 5%, sát thương +5%, máu tối đa +16%, chạy nhanh hơn 4%', b: { haste: 0.05, dmg: 0.05, hp: 16, pace: 0.04 }, chu: ['tonsach', 'chudu', 'lucton'], bui: '#ff5a1c', cao: 66, yen: 47, lech: -7 },
     bacmac: { name: 'Bắc Mạc Cuồng Câu', gia: 700, desc: 'Mãnh thú phương bắc: máu càng ít đánh càng đau, tối đa +18%, sát thương +4%, máu tối đa +12%, chạy nhanh hơn 4%', b: { rage: 0.18, dmg: 0.04, hp: 12, pace: 0.04 }, chu: ['nguydien', 'dienvi', 'doduc', 'vanuong'], bui: '#b98a5c', cao: 70, yen: 41, lech: 1 },
   };
   const isNgua = k => typeof k === 'string' && Object.hasOwn(NGUA, k);
   // Tứ Tượng: hình cưỡi thưởng cho người trụ lâu ở trận 5, đơn hay nhóm. Chỉ đổi hình, chỉ số vẫn theo ngựa đang cưỡi. moc: giây phải trụ; hang: hàng trong anh/than.png (cat-than.py); cao: cỡ vẽ cả ô; yen: yên cao hơn đáy ô bao nhiêu; bay: lơ lửng cách đất bao nhiêu
   const THAN = {
-    huyenvu: { name: 'Huyền Vũ', moc: 1200, hang: 0, cao: 74, yen: 41, bay: 0, bui: '#5fb8ff' }, bachho: { name: 'Bạch Hổ', moc: 1500, hang: 1, cao: 82, yen: 37, bay: 0, bui: '#eaf6ff' },
-    chutuoc: { name: 'Chu Tước', moc: 1800, hang: 2, cao: 92, yen: 43, bay: 4, bui: '#ff8a2c' }, thanhlong: { name: 'Thanh Long', moc: 2100, hang: 3, cao: 97, yen: 26, bay: 14, bui: '#5fe8ff' },
+    huyenvu: { name: 'Huyền Vũ', moc: 1200, hang: 0, cao: 74, yen: 41, bay: 0, bui: '#5fb8ff' }, bachho: { name: 'Bạch Hổ', moc: 1500, hang: 1, cao: 80, yen: 43, bay: 0, bui: '#eaf6ff' },
+    chutuoc: { name: 'Chu Tước', moc: 1800, hang: 2, cao: 92, yen: 53, bay: -9, bui: '#ff8a2c' }, thanhlong: { name: 'Thanh Long', moc: 2100, hang: 3, cao: 88, yen: 44, bay: 8, bui: '#5fe8ff' },
   }, isThan = k => typeof k === 'string' && Object.hasOwn(THAN, k), thanMoi = (t, co) => Object.keys(THAN).filter(k => t >= THAN[k].moc && !co.includes(k)), thanKe = co => Object.keys(THAN).find(k => !co.includes(k)) || '';
 
   // Kỳ duyên: đủ các tướng trong `t` cùng một đội thì mọi người trong nhóm đó được b suốt trận; đứng gần nhau thì hợp kích `kieu` tự nổ ra.
