@@ -35,10 +35,10 @@
     quachgia: [['vk', 'Huyền Băng Ngọc Phiến', { dmg: 0.05, crit: 0.02, muu: 0.03 }], ['giap', 'Tuyết Hồ Cừu', { hp: 14, dodge: 0.025, muu: 0.02 }], ['mu', 'Thanh Vân Luân Cân', { haste: 0.04, regen: 0.2 }]],
   }, BR = {
     tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 20 }, { dmg: 0.12, armor: 0.4 }, { haste: 0.08, giam: 0.12, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
-    tumay: ['Trủng Hổ Lang Cố', { crit: 0.03, hp: 10 }, { patient: 0.02 }, { haste: 0.05, giam: 0.03, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
+    tumay: ['Trủng Hổ Lang Cố', { crit: 0.03, hp: 20 }, { patient: 0.02 }, { haste: 0.05, giam: 0.1, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
     dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.8, hp: 15 }, { dmg: 0.08, regen: 0.2 }, { haste: 0.05, giam: 0.12, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
     chudu: ['Xích Bích Đô Đốc', { haste: 0.04, hp: 15 }, { dmg: 0.08 }, { haste: 0.06, giam: 0.08, tk: 3 }, 'Liệt Hỏa Cầm Khúc thêm 3 đốm lửa'],
-    quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 22 }, { dmg: 0.1 }, { area: 0.05, giam: 0.13, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
+    quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 22 }, { dmg: 0.1 }, { area: 0.05, giam: 0.18, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
   };
   for (const c in RIENG) for (const [o, ten, b] of RIENG[c]) { const ma = 'h:' + c + '.' + o; MON[ma] = { ma, ten, o, bac: 'h', b, chu: c, rieng: true }; }
   // bộ riêng là bí mật: chỉ hiện (trang Trang bị, số đếm, wiki) khi trong kho đã có ít nhất một trong ba món thêm của bộ đó
@@ -78,8 +78,8 @@
     khoatu: ['giap', 'Hộ Tâm Tỏa Giáp', { hp: 10, armor: 0.5, crit: 0.02 }, ['hoangtrung', 'hahaudon', 'camninh', 'dangngai']], hacvu: ['giap', 'Hạc Vũ Cừu', { hp: 12, regen: 0.15, dodge: 0.015 }, ['tumay', 'quachgia', 'chudu', 'hoada']],
     phuonglinh: ['mu', 'Phượng Linh Khôi', { crit: 0.04, haste: 0.03, hp: 8 }, ['trieuvan', 'macsieu', 'truonglieu', 'chunghoi', 'thuonghuong']], hungsu: ['mu', 'Hùng Sư Khôi', { hp: 10, armor: 0.4, dmg: 0.02 }, ['quanvu', 'nguydien', 'dienvi', 'huachu', 'dongtrac']],
     kimtoa: ['mu', 'Kim Tỏa Quan', { dmg: 0.05, armor: 0.4 }, ['luubi', 'taothao', 'camninh', 'vienthieu', 'doduc']], luuly: ['mu', 'Lưu Ly Bảo Quan', { area: 0.03, haste: 0.03, hp: 7 }, ['nguyetanh', 'lucton', 'vuongtuan', 'dieuthuyen']],
-    chienthan: ['bao', 'Chiến Thần Lệnh', { dmg: 0.06, hp: 8 }, ['truongphi', 'dienvi', 'tonsach', 'lubo', 'vanuong']], hodau: ['bao', 'Hổ Đầu Ngọc Bội', { crit: 0.04, dodge: 0.02, hp: 8 }, ['trieuvan', 'macsieu', 'truonglieu', 'thuonghuong', 'dieuthuyen']],
-    transon: ['bao', 'Trấn Sơn Ấn', { hp: 14, armor: 0.4 }, ['quanvu', 'hahaudon', 'huachu', 'dongtrac', 'duongho']], tienho: ['bao', 'Phá Quân Tiễn Hồ', { far: 0.08, dmg: 0.04 }, ['hoangtrung', 'tonquyen', 'vienthieu', 'doduc']],
+    chienthan: ['bao', 'Chiến Thần Lệnh', { dmg: 0.06, hp: 8 }, ['truongphi', 'dienvi', 'tonsach', 'lubo', 'vanuong', 'dongtrac']], hodau: ['bao', 'Hổ Đầu Ngọc Bội', { crit: 0.04, dodge: 0.02, hp: 8 }, ['trieuvan', 'macsieu', 'truonglieu', 'thuonghuong', 'dieuthuyen']],
+    transon: ['bao', 'Trấn Sơn Ấn', { hp: 14, armor: 0.4 }, ['quanvu', 'hahaudon', 'huachu', 'duongho']], tienho: ['bao', 'Phá Quân Tiễn Hồ', { far: 0.08, dmg: 0.04 }, ['hoangtrung', 'tonquyen', 'vienthieu', 'doduc']],
     thienco: ['bao', 'Thiên Cơ Bàn', { haste: 0.04, dmg: 0.04 }, ['gialuong', 'tumay', 'truonggiac', 'tumaviem']], phiho: ['bao', 'Phi Hổ Chiến Kỳ', { dmg: 0.05, crit: 0.03 }, ['nguydien', 'dangngai', 'chunghoi']],
   }], DUC = 6000;
   THEM.forEach(T => { for (const k in T) { const [o, ten, b, hop] = T[k], ma = 'h:them.' + k; MON[ma] = { ma, ten, o, bac: 'h', b, hop: hop || [], them: true }; } });
