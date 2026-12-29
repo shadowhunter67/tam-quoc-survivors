@@ -6,8 +6,17 @@
   const MAY = /[?&]may-choi(?:=(\d+))?/.exec(location.search), FAST = MAY ? Math.max(1, Math.min(8, +MAY[1] || 1)) : 1; // ?may-choi=4: máy tự chơi, nhanh gấp 4
   let dirty = true, kin = false, bui = 0, W, H, Z, dpr, S = Sim.create(1), screen = 'menu', fx = [], nums = [], shake = 0, tab = '', camX = 0, camY = 0, acc = 0, last = 0;
 
+  // Máy không vẽ kịp thì tự hạ từng nấc: hình trong trận bớt nét và vẽ gọn (`yeu`: bớt bóng, bớt lửa trang trí); chữ, nút, vùng báo đòn không đổi.
+  // Hạ mà không nhanh hơn (máy bị khóa 30 khung vì tiết kiệm pin) thì trả lại nấc cũ, 60 giây sau mới thử lại
+  const NET = [2, 1.5, 1.15]; let netMuc = 0, netT = 0, netN = 0, netCu = 0, netNghi = 0, netLuc = 0;
+  function xetNet(now) {
+    const d = (now - netLuc) / 1000; netLuc = now; if (!(d > 0 && d < 0.4) || document.hidden) return; netT += d; netN++; if (netT < 4) return; // xét 4 giây một lần theo thời gian trung bình mỗi khung
+    const tb = netT / netN; netT = netN = 0; if (netNghi > 0) { netNghi -= 4; return; }
+    if (netCu) { const cu = netCu; netCu = 0; if (tb > cu * 0.94) { netMuc--; netNghi = 60; resize(); return; } }
+    if (tb > 0.0225 && netMuc < NET.length - 1) { netCu = tb; netMuc++; resize(); netT = -0.5; }
+  }
   function resize() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    dpr = Math.min(NET[netMuc], devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     Z = Math.max(0.55, Math.min(1.6, Math.min(W / 620, H / 620))); cache = {}; Canh.quen(); dirty = true; setSpawnR();
   }
   cv.addEventListener('contextrestored', () => { cache = {}; Canh.quen(); VFX.quen(); dirty = true; const c = $('duel'); if (c) c.dataset.f = ''; }); // card đồ họa khởi động lại thì mọi hình vẽ sẵn bị xóa: vẽ lại, không thì màn hình đen
@@ -48,8 +57,9 @@
   let banMoi = ''; function taiBan() { if (!banMoi || Net.ws) return false; try { if (sessionStorage.getItem('tst-ban') === banMoi) return false; sessionStorage.setItem('tst-ban', banMoi); } catch (e) { return false; } location.reload(); return true; }
   addEventListener('focus', () => { if (screen === 'menu') xemBanMoi(); }); setInterval(() => { if (!document.hidden && ['menu', 'end'].includes(screen)) xemBanMoi(); }, 180000);
   const MAX_P = 10, TEAM = ['#ff5a47', '#5aa9ff', '#6fe07a', '#d58bff', '#ffa63d', '#3fe0d8', '#ff8ac2', '#f4f1e6', '#b98a5e', '#c6e03f']; // màu vòng chân và tên từng người
-  function sprite(name, f, hgt, look) {
-    const px = Math.max(8, Math.round(hgt * Z * dpr)), k = name + f + '|' + px + look; if (cache[k]) return cache[k];
+  function sprite(name, f, hgt, look, lat) {
+    const px = Math.max(8, Math.round(hgt * Z * dpr)), k = name + f + '|' + px + look + (lat ? '<' : ''); if (cache[k]) return cache[k];
+    if (lat) { const a = sprite(name, f, hgt, look), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = a.width; c.height = a.height; x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); c.ax = a.width - a.ax; c.pad = a.pad; return cache[k] = c; } // bản lật mặt vẽ sẵn: dán thẳng, khỏi đổi hệ trục cho từng quân
     const m = SP[name], cw = m.c || 99, fx0 = m.x + f % cw * m.w, fy0 = m.y + Math.floor(f / cw) * m.h, q = px / m.h, pad = look === 'do' ? 8 : 4, c = document.createElement('canvas'); c.width = Math.ceil(m.w * q) + pad * 2; c.height = px + pad * 2;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const src = m.a ? Canh.anh(m.a + '.png') : atlas, blit = (dx, dy) => x.drawImage(src, fx0, fy0, m.w, m.h, pad + dx, pad + dy, m.w * q, px);
     if (look === 'gold' || look === 'do') VFX.vien(c, x, (y, dx, dy) => y.drawImage(src, fx0, fy0, m.w, m.h, pad + dx, pad + dy, m.w * q, px), look); // viền vàng: bản tiến hóa, viền đỏ vàng: Tối thượng
@@ -60,7 +70,8 @@
   }
   // (x, y) là điểm chân chạm đất; face = 1 nhìn phải, -1 nhìn trái
   function put(name, f, hgt, look, x, y, face, tilt) {
-    const c = sprite(name, f, hgt, look), u = 1 / (Z * dpr); g.save(); g.translate(x, y); if (tilt) g.rotate(tilt); g.scale(face < 0 ? -u : u, u); g.drawImage(c, -c.ax, -(c.height - c.pad)); g.restore();
+    const u = 1 / (Z * dpr); if (!tilt) { const c = sprite(name, f, hgt, look, face < 0); g.drawImage(c, x - c.ax * u, y - (c.height - c.pad) * u, c.width * u, c.height * u); return; }
+    const c = sprite(name, f, hgt, look); g.save(); g.translate(x, y); g.rotate(tilt); g.scale(face < 0 ? -u : u, u); g.drawImage(c, -c.ax, -(c.height - c.pad)); g.restore();
   }
   function mid(name, f, size, look, x, y, rot) { const c = sprite(name, f, size, look), u = 1 / (Z * dpr), w = c.width * u, h = c.height * u; if (!rot) return g.drawImage(c, x - w / 2, y - h / 2, w, h); g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(c, -w / 2, -h / 2, w, h); g.restore(); }
   const shadow = (x, y, r) => Canh.bong(g, x, y, r), TV = { put, sprite, get u() { return 1 / (Z * dpr); } }; // cho hieu-ung.js vẽ hổ, rồng...
@@ -75,7 +86,7 @@
   const CAM = {}; // khung nhìn gửi cho canh.js
   function draw() {
     const p = S.p; camX = p.x; camY = p.y; const sh = (calm ? 0 : shake) * dpr, s_ = Z * dpr, tx = Math.round(W * dpr / 2 + (Math.random() - 0.5) * sh - camX * s_), ty = Math.round(H * dpr / 2 + (Math.random() - 0.5) * sh - camY * s_); // tròn điểm ảnh để nền luôn nét
-    const C = Object.assign(CAM, { x: camX, y: camY, vw: W / 2 / Z, vh: H / 2 / Z, W, H, Z, dpr, tx, ty, t: S.t, calm, put }), choi = screen !== 'menu' && screen !== 'net';
+    const C = Object.assign(CAM, { x: camX, y: camY, vw: W / 2 / Z, vh: H / 2 / Z, W, H, Z, dpr, tx, ty, t: S.t, calm, put, yeu: VFX.yeu = netMuc > 0 }), choi = screen !== 'menu' && screen !== 'net';
     Canh.nen(g, S, C); if (choi && !p.dead) Canh.quangTuong(g, p.x, p.y + 8); g.globalAlpha = 1;
     const vx = W / 2 / Z + 60, vy = H / 2 / Z + 60, vis = o => Math.abs(o.x - camX) < vx && Math.abs(o.y - camY) < vy;
     for (const m of S.gems) if (vis(m)) {
@@ -96,11 +107,11 @@
     for (const e of seen) {
       const hop = e.type === 'ma' && e.st ? Math.abs(Math.sin(S.t * 14 + e.id)) * 5 : 0;
       if (e.tinh || e.type === 'trong' || e.type === 'daosi' || e.type === 'phuthuy') Canh.quai(g, C, e);
-      const [name, h0, fps] = art(e.type), h = e.tinh ? h0 * Sim.TO : h0, stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.st === 1), feet = e.y + e.r * 0.85;
+      const [name, h0, fps] = art(e.type), h = e.tinh ? h0 * Sim.TO : h0, stop = e.stun > 0 || (e.type === 'ma' ? !e.st : e.type === 'cung' ? e.st > 0 : e.st === 1), feet = e.y + e.r * 0.85;
       const tg = S.players.length > 1 ? S.players.reduce((a, q) => !q.dead && !q.gone && (a.dead || a.gone || Math.hypot(q.x - e.x, q.y - e.y) < Math.hypot(a.x - e.x, a.y - e.y)) ? q : a) : p;
       if (Math.abs(tg.x - e.x) > 6) e.face = tg.x > e.x ? 1 : -1;
-      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); shadow(e.x, feet, e.r * 1.15); if (e.type === 'boss') { trumVe = [e, name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, feet]; continue; } /* trùm vẽ sau chiêu của người chơi, xem veTrum */ if (e.type === 'thichkhach' && !e.st && !(e.stun > 0)) g.globalAlpha = 0.42; put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && !calm ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.type === 'camtu' && e.st === 1 && S.t * 9 % 1 < 0.5 ? 'do' : '', e.x, feet - hop, e.face || 1); g.globalAlpha = 1; if (e.burn > 0) mid('icon', 5, 12 + 2 * Math.min(5, e.tang || 1) + 2 * pulse, '', e.x, feet - h * 0.35);
-      if (e.hh && ICON[e.hh]) mid(ICON[e.hh][0], ICON[e.hh][1], 14, '', e.x + e.r * 0.9, e.y + e.r - h * 0.8); // hành vừa dính
+      if (e.type === 'boss') Canh.haoKhi(g, C, e.x, feet, e.r); if (!C.yeu || e.type === 'boss') shadow(e.x, feet, e.r * 1.15); if (e.type === 'boss') { trumVe = [e, name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, feet]; continue; } /* trùm vẽ sau chiêu của người chơi, xem veTrum */ if (e.type === 'thichkhach' && !e.st && !(e.stun > 0)) g.globalAlpha = 0.42; put(name, stop ? 1 : Math.floor(S.t * fps + e.id * 0.7) % 4, h, e.flash > 0.05 && !calm ? 'flash' : e.slow > 0 && !(e.slowBy < 0.5) ? 'ice' : e.type === 'camtu' && e.st === 1 && S.t * 9 % 1 < 0.5 ? 'do' : '', e.x, feet - hop, e.face || 1); g.globalAlpha = 1; const nhan = !C.yeu || e.tinh || seen.length < 45; if (nhan && e.burn > 0) mid('icon', 5, 12 + 2 * Math.min(5, e.tang || 1) + 2 * pulse, '', e.x, feet - h * 0.35);
+      if (nhan && e.hh && ICON[e.hh]) mid(ICON[e.hh][0], ICON[e.hh][1], 14, '', e.x + e.r * 0.9, e.y + e.r - h * 0.8); // hành vừa dính
       if (e.stun > 0) { g.fillStyle = '#ffd257'; for (let i = 0; i < 3; i++) { const a = S.t * 7 + i * 2.1; g.fillRect(e.x + Math.cos(a) * e.r * 0.8 - 2.5, e.y + e.r - h - 4 + Math.sin(a) * 4, 4, 4); } }
     }
     for (const e of seen) if (e.tinh) Canh.tenQuai(g, e, e.y + e.r * 0.85 - art(e.type)[1] * Sim.TO - 8, Sim.TINH[e.type] || '');
@@ -139,7 +150,7 @@
     for (const f of fx) if (vis(f)) { mo = cuaDich(f) ? 1 : lop; if (f.k === 'ghost') { const u = f.t / f.T, [n, h] = art(f.type); g.globalAlpha = 0.85 * (1 - u); put(n, 0, h, u < 0.22 ? 'ghost' : '', f.x - f.face * 26 * u, f.y - Math.sin(u * 3.1) * 11, f.face, calm ? 0 : -f.face * 1.35 * u * u); } /* lóe trắng rồi ngã ngửa */ else if (f.k !== 'seo' && f.k !== 'hinhno') VFX.ngan(g, f, f.t / f.T, false); } mo = 1; g.globalAlpha = 1;
     if (choi) Canh.troi(g, C, S.diff, nhe); // hạt bay trong gió
     { let gap = null; const V = S.vung.filter(h => !(h.cho > 0) && visV(h)); if (choi && !p.dead) for (const h of V) if ((!gap || h.t < gap.t) && Sim.cachVung(h, p.x, p.y) < p.r - 6) gap = h; // chỉ tô vùng nổ sớm nhất đang trùm lên mình, tô hết thì lớp đỏ dồn lại che mất người
-      for (const h of V) h.q ? Canh.vienQuan(g, h, S.t, h === gap) : TrumVe.vien(g, h, S.t, h === gap); for (const e of seen) if (e.st === 1 && (e.ax || e.ay) && Canh.DA[e.type]) Canh.vienLan(g, C, e); g.globalAlpha = 1; } // viền báo đòn đè lên hiệu ứng và quân, nhưng nằm dưới trùm và người chơi
+      for (const h of V) h.q ? Canh.vienQuan(g, h, S.t, h === gap) : TrumVe.vien(g, h, S.t, h === gap); for (const e of seen) if (e.st === 1 && (e.ax || e.ay)) if (Canh.DA[e.type]) Canh.vienLan(g, C, e); else if (e.type === 'cung' || e.type === 'lien') Canh.vienNgam(g, e); g.globalAlpha = 1; } // viền báo đòn đè lên hiệu ứng và quân, nhưng nằm dưới trùm và người chơi
     if (trumVe) veTrum(...trumVe); // trùm nổi lên trên chiêu của cả đội và trên đám quân, có viền đỏ vàng
     if (choi) { for (const q of S.players) if (q !== p) drawHero(q); drawHero(p); } // mình luôn vẽ sau cùng để không lạc mất mình giữa đám đông
     for (const e of seen) if (e.st === 1 && Canh.SAP[e.type]) Canh.chamThan(g, e.x, e.y + e.r * 0.85 - art(e.type)[1] * (e.tinh ? Sim.TO : 1) - (e.tinh ? 34 : 10), S.t);
@@ -724,7 +735,7 @@
     if (screen === 'cards' && now - cardsAt > 1500 && !$('ov').classList.contains('on')) pick(0); // bảng thẻ hỏng không hiện được: chọn giúp thẻ đầu, đừng để trận đứng im
     if (!joy && ngon.size && screen === 'play') joy = [...ngon.values()].pop();
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    nhe += ((dt > 0.024 ? 0.35 : 1) - nhe) * 0.03; const live = screen === 'play' || (S.net && Net.on && screen === 'cards');
+    nhe += ((dt > 0.024 ? 0.35 : 1) - nhe) * 0.03; if (screen === 'play') xetNet(now); const live = screen === 'play' || (S.net && Net.on && screen === 'cards');
     if (live) {
       if (screen === 'play') acc += dt * FAST * (!S.net && performance.now() < khung ? 0.25 : 1); const x = joy ? joy.dx : K('ArrowRight', 'KeyD') - K('ArrowLeft', 'KeyA'), y = joy ? joy.dy : K('ArrowDown', 'KeyS') - K('ArrowUp', 'KeyW');
       if (S.net) { acc = 0; if (Net.on) { Net.step(dt, screen === 'play' ? x : 0, screen === 'play' ? y : 0); drain(); } }

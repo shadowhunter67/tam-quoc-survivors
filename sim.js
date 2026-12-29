@@ -122,11 +122,14 @@
   const PHE_QUAN = { nguy: { ma: 1.6, thuan: 2, thichkhach: 1.5 }, thuc: { cung: 1.6, phao: 2.5, thuan: 1.3, hoanguu: 1.6 }, ngo: { lien: 2.2, camtu: 2.2, luoi: 2 }, quan: { soi: 2, daosi: 2, voi: 2, phuthuy: 1.8 }, tan: { trong: 2, phao: 1.6, lien: 1.5, thichkhach: 1.3 } }; // phe của trùm mới nhất quyết định đội quân
   const CHAN = 0.5, NHIP = 1.3, TINH_GAP = 50; // khiên chặn, trống tăng tốc, giây giữa hai quái tinh nhuệ
   const TINH = { tot: 'Bách phu trưởng', ma: 'Thiết kỵ tướng', cung: 'Thần tiễn', xe: 'Cự lực sĩ', soi: 'Sói đầu đàn', thuan: 'Thiết vệ', lien: 'Nỏ vương', voi: 'Tượng vương' };
+  // Tên địch: trước 29/12/2026 không có trần, mọi cung thủ bắn 5 mũi bất cứ lúc nào, về sau cả trăm mũi trên màn hình không né nổi. Nay có trần số cung và nỏ, bắn theo lượt, ngắm có báo trước
+  const TRAN_TEN = { cung: 8, lien: 5 }, tranTen = (k, n) => Math.round(TRAN_TEN[k] * (1 + 0.16 * (n - 1))), GIUONG = 0.7, LUOT_TEN = 1.2, denLuot = (S, o) => (S.t / LUOT_TEN | 0) % 3 === o && S.t % LUOT_TEN < 0.8, quaTen = S => S.eshots.length > 40 + 5 * S.live.length; // ba lượt: cung chẵn, cung lẻ, nỏ
+  const XOE = 0.28, giuong = (e, dx, dy, d, k) => { e.st = 1; e.tm = GIUONG; e.vx = e.vy = 0; e.ax = dx / d * k; e.ay = dy / d * k; }; // hướng khóa ngay lúc ngắm; độ dài hướng 1 = một mũi, 0,5 = ba mũi (đi kèm gói tin nên máy khách vẽ đúng)
   function chonQuai(S) {
     const ph = PHE_QUAN[CHARS[S.lord].side] || {}, som = S.D.endless ? '' : SOM[S.diff], L = []; let T = 0;
     for (const k in DOI) if (S.t > (k === som ? 150 : DOI[k][0])) { const w = DOI[k][1] * (ph[k] || 1); L.push([k, w]); T += w; }
-    let r = S.rnd() * T; const x = (L.find(a => (r -= a[1]) < 0) || L[0])[0], toi = DOI[x][2]; if (!toi) return x;
-    let n = 0; for (const e of S.enemies) if (e.type === x) n++; return n < toi * Math.ceil(S.live.length / 2) ? x : 'tot';
+    let r = S.rnd() * T; const x = (L.find(a => (r -= a[1]) < 0) || L[0])[0], toi = DOI[x][2] || TRAN_TEN[x]; if (!toi) return x;
+    let n = 0; for (const e of S.enemies) if (e.type === x) n++; return n < (TRAN_TEN[x] ? tranTen(x, S.live.length) : toi * Math.ceil(S.live.length / 2)) ? x : 'tot';
   }
   // Năm trận đánh: nhân máu, số lượng, sát thương địch, máu trùm và vàng. Thắng trận này mở trận kế. lord = trùm (mã trong CHARS)
   const DIFFS = [
@@ -299,6 +302,8 @@
   // trận vô hạn: sau phút thứ 4 địch mạnh theo cấp số nhân, để ván nào rồi cũng có hồi kết
   // trận 5: máu quân (cung) ngừng tăng theo giờ từ lúc trùm đầu ra, sau đó cứ mỗi trùm đã hạ thì quân nhân 1,5, trùm nhân 1,3. Sát thương vẫn tăng theo giờ (grow) để ván nào cũng có hồi kết
   // sát thương trận 5: +25% mỗi phút từ phút 4, từ phút DAU_CHAM chỉ còn +12% để máu và giáp vẫn có ích khi đánh lâu
+  // bù cho việc bớt tên địch (29/12/2026): ở trận 5 lính cận chiến nhanh và đau dần từ phút 5, đủ mức ở phút 15
+  const CAN = { tot: 1, ma: 1, xe: 1, soi: 1, thuan: 1, camtu: 1 }, CAN_NHANH = 0.2, CAN_DAU = 0.4;
   const DAU_CHAM = 15, grow = S => S.D.endless ? Math.pow(1.25, Math.max(0, Math.min(S.t, DAU_CHAM * 60) - BOSS_TIME) / 60) * Math.pow(1.12, Math.max(0, S.t / 60 - DAU_CHAM)) : 1;
   const cung = S => { const t = S.D.endless ? Math.min(S.t, BOSS_TIME) : S.t; return 1 + t / 60 * 0.62 + (S.diff ? Math.max(0, t / 60 - 2) : 0) * 0.95; };
   const ramp = (S, v) => 1 + (v - 1) * Math.min(1, 0.3 + 0.7 * S.t / 100);
@@ -307,7 +312,8 @@
     if (x == null) { const q = S.live.length > 1 ? pickOne(S, S.live) : S.live[0] || S.p, a = S.rnd() * TAU; x = q.x + Math.cos(a) * S.spawnR; y = q.y + Math.sin(a) * S.spawnR; }
     const d = ENEMIES[type], hp = BU_HANH[S.D.endless ? 1 : 0] * (type === 'boss' ? d.hp * S.D.boss * S.bossMul * (1 + 0.5 * S.bosses) * Math.pow(1.3, S.bosses) : (tinh ? Math.max(220, d.hp * 2.2) : d.hp) * ramp(S, S.D.hp) * S.tough * cung(S) * Math.pow(1.5, S.bosses)); // BU_HANH [trận 1-4, trận 5]: bù cho phần người chơi mạnh lên nhờ hiệu ứng ngũ hành
     const no = type === 'camtu' && S.gd >= 3; // từ giai đoạn 3, cảm tử quân ngã xuống vẫn nổ
-    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2), dmg: d.dmg * ramp(S, S.D.dmg) * (1 + lateQ(S) * 0.25) * S.pain * grow(S), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: -1, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; } if (type === 'boss' && S.D.endless) e.dmg *= 0.82; // trùm nhiều chiêu hơn từ 2026-12-27, bớt đau để trận 5 dài như trước
+    const sc = S.D.endless ? Math.max(0, Math.min(1, (S.t / 60 - 5) / 10)) : 0;
+    const e = { id: S.nextId++, no, type, x, y, r: d.r * (tinh ? TO : 1), hp, maxHp: hp, sp: d.sp * (0.9 + S.rnd() * 0.2) * (CAN[type] ? 1 + CAN_NHANH * sc : 1), dmg: d.dmg * (CAN[type] ? 1 + CAN_DAU * sc : 1) * ramp(S, S.D.dmg) * (1 + lateQ(S) * 0.25) * S.pain * grow(S), vx: 0, vy: 0, kx: 0, ky: 0, st: 0, tm: S.rnd() * 0.5 + 0.2, cd: 1 + S.rnd(), flash: -1, stun: 0, slow: 0, slowBy: 0, burn: 0, burnP: null, dead: false }; if (tinh) { e.tinh = 1; e.dmg *= 1.3; } if (type === 'boss' && S.D.endless) e.dmg *= 0.82; // trùm nhiều chiêu hơn từ 2026-12-27, bớt đau để trận 5 dài như trước
     if (S.biet && !S.biet.includes(type) && DOI[type] && DOI[type][0] > 45) { S.biet.push(type); S.events.push({ k: 'quanmoi', m: type }); }
     S.enemies.push(e); return e;
   }
@@ -503,8 +509,8 @@
       if (e.st === 0) { di(1); if (d < 78) { e.st = 1; e.tm = 0.85; e.vx = e.vy = 0; quaiNo(S, 3, e.x, e.y, 66, 0.85, 0.75); } }
       else if (e.tm <= 0) { e.dead = true; S.events.push({ k: 'die', x: e.x, y: e.y, type: t }); return true; }
     } else if (t === 'lien') {
-      giu(200, 300); if (e.cd <= 0 && d < 380) { e.cd = 4.2 + S.rnd(); e.ban = 3; e.tm = 0; }
-      if (e.ban > 0) { e.vx = e.vy = 0; if (e.tm <= 0) { e.ban--; e.tm = 0.17; arrow(S, e.x, e.y, Math.atan2(uy, ux), 235, 2.3); } }
+      if (e.st === 1) { e.vx = e.vy = 0; if (e.tm <= 0) { e.ban = (e.ban || 3) - 1; e.tm = 0.17; arrow(S, e.x, e.y, Math.atan2(e.ay, e.ax), 235, 2.3); if (!e.ban) { e.st = 0; e.cd = 1.8; } } }
+      else { giu(200, 300); if (e.cd <= 0 && d < 380 && denLuot(S, 2) && !quaTen(S)) giuong(e, ux, uy, 1, 1); }
     } else if (t === 'trong' && e.bc) e.vx = e.vy = 0; /* trống của biến cố: đứng yên, không thúc quân */ else if (t === 'trong') { giu(170, 240); if (e.tm <= 0) { e.tm = 0.5; query(S, e.x, e.y, 180, o => { if (o.type !== 'boss' && o.type !== 'trong') o.hang = 0.7; }); } }
     else if (t === 'daosi') {
       if (e.st === 0) { giu(190, 270); if (e.cd <= 0 && d < 520) { e.st = 1; e.tm = 0.8; e.vx = e.vy = 0; } }
@@ -538,8 +544,9 @@
     else if (e.type === 'ma') { // kỵ binh: phi một đoạn rồi khựng lại quay đầu
       if (e.tm <= 0) { if (e.st) { e.st = 0; e.tm = 0.4; e.vx = e.vy = 0; e.ax = null; } else { const xa = S.gd >= 2, a = Math.atan2(dy, dx) + (S.rnd() - 0.5) * (xa ? 0.35 : 0.7), v = e.sp * (xa ? 2.7 : 2.3); e.st = 1; e.tm = xa ? 0.7 : 0.55; e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v; } }
     } else if (e.type === 'cung') { // cung thủ: giữ khoảng cách rồi bắn
-      const go = d > 270 ? 1 : d < 190 ? -0.8 : 0, n = S.gd >= 4 ? 2 : S.gd && e.id % 2 ? 1 : 0; e.vx = dx / d * e.sp * go; e.vy = dy / d * e.sp * go; e.st = go ? 0 : 1;
-      if (e.cd <= 0 && d < 340 + 20 * Math.min(4, S.gd)) { e.cd = 3 + S.rnd(); for (let i = -n; i <= n; i++) arrow(S, e.x, e.y, Math.atan2(dy, dx) + i * 0.17, 190, 2.6); }
+      const go = d > 270 ? 1 : d < 190 ? -0.8 : 0, ba = S.gd >= 4 || S.gd && (e.id >> 1) % 2;
+      if (e.st === 1) { e.vx = e.vy = 0; if (e.tm <= 0) { e.st = 2; e.cd = 1.8; const n = Math.hypot(e.ax, e.ay) < 0.75 ? 1 : 0; for (let i = -n; i <= n; i++) arrow(S, e.x, e.y, Math.atan2(e.ay, e.ax) + i * XOE, 190, 2.6); } }
+      else { e.vx = dx / d * e.sp * go; e.vy = dy / d * e.sp * go; e.st = go ? 0 : 2; if (e.cd <= 0 && d < 340 + 20 * Math.min(4, S.gd) && denLuot(S, e.id % 2) && !quaTen(S)) giuong(e, dx, dy, d, ba ? 0.5 : 1); }
     } else if (e.type === 'xe') { // lực sĩ: dừng ngắm rồi lao
       if (e.st === 0) { e.vx = dx / d * e.sp; e.vy = dy / d * e.sp; if (e.cd <= 0 && d < 260) { e.st = 1; e.tm = 0.65; e.vx = e.vy = 0; e.ax = dx / d; e.ay = dy / d; } }
       else if (e.tm <= 0) { if (e.st === 1) { e.st = 2; e.tm = 0.7; e.vx = e.ax * 400; e.vy = e.ay * 400; } else { e.st = 0; e.cd = 3; } }
@@ -720,5 +727,5 @@
     }
     if (S.hoi && S.mode === 'play') demNga(S); checkLevel(S);
   }
-  root.Sim = { HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boHon, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, GDT, LUOT, MOC, DOI, SOM, PHE_QUAN, TINH, TINH_GAP, TO, CHAN, NHIP, MUON, GOI, GIAM, giamPt, tongBT, BINH, NGHI, DU, HOI_MAX, HUT_MAX, DAU_CHAM, MAX_SAN, locSan, somGhep, chiaBuff, nhanDuyen, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co, thieuDuyen: KD.thieu };
+  root.Sim = { XOE, TRAN_TEN, tranTen, HS_CHO, luotHS, cachVung, QN, locQN, DT, CELL, BOSS_TIME, CHARS, SIDES, HANH, HE, HIEU, NGAM, boDo, boHon, boRieng, PHE_HANH, hanhCua, heSo, hanhTran, WEAPONS, EVOS, TT, CHISO, DIEM, goiY, canTT, rieng, PASSIVES, BOXES, ENEMIES, DIFFS, SHOP, MAX_O, oMax, slots, chiSo, capDu, merged, isChar, create, TEN_TK, soGon, tkDay, dongTran, moTran, step, choose, reroll, leave, back, them, speed, stat, spawn, TRUM, CHIEU, GDT, LUOT, MOC, DOI, SOM, PHE_QUAN, TINH, TINH_GAP, TO, CHAN, NHIP, MUON, GOI, GIAM, giamPt, tongBT, BINH, NGHI, DU, HOI_MAX, HUT_MAX, DAU_CHAM, MAX_SAN, locSan, somGhep, chiaBuff, nhanDuyen, NGUA: KD.NGUA, DUYEN: KD.DUYEN, TEN_KIEU: KD.TEN_KIEU, isNgua: KD.isNgua, coDuyen: KD.co, thieuDuyen: KD.thieu };
 })(typeof window !== 'undefined' ? window : globalThis);
