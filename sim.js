@@ -43,7 +43,7 @@
     doduc: { name: 'Đỗ Dự', side: 'tan', buff: 'Thế như chẻ tre', desc: 'Mỗi quân hạ được +0,5% sát thương, tối đa +35%; trúng đòn thì mất một nửa', streak: 0.005 },
     vuongtuan: { name: 'Vương Tuấn', side: 'tan', buff: 'Thuận dòng xuôi nam', desc: 'Chạy liên tục thì ra đòn nhanh dần, sau 4 giây được +24%', flow: 0.24 },
     duongho: { name: 'Dương Hỗ', side: 'tan', buff: 'Khinh cừu hoãn đới', desc: 'Bình máu rơi nhiều gấp rưỡi và hồi thêm một nửa', kind: 0.5 },
-    dangngai: { name: 'Đặng Ngải', side: 'tan', buff: 'Đồn điền', desc: 'Mỗi phút trôi qua máu gốc +10%', farm: 10 },
+    dangngai: { name: 'Đặng Ngải', side: 'tan', buff: 'Đồn điền', desc: 'Mỗi phút trôi qua máu gốc +10%, tới phút 10', farm: 10 },
     chunghoi: { name: 'Chung Hội', side: 'tan', buff: 'Dã tâm', desc: 'Mỗi ô kỹ năng, bổ trợ đang có cho +6% sát thương', ambit: 0.06 },
     vanuong: { name: 'Văn Ương', side: 'tan', buff: 'Đơn kỵ phá vạn quân', desc: 'Mỗi quân ở gần +2,5% sát thương, tối đa +40%. Máu +20%', crowd: 0.025, hp: 20 },
     nguyenco: { name: 'Vương Nguyên Cơ', side: 'tan', buff: 'Hiền đức', desc: 'Mỗi lần lên cấp hồi 16% máu, máu tối đa +20%', lvheal: 0.16, hp: 20 },
@@ -179,8 +179,8 @@
     more: (v, f) => [{ moreCo: f }, `${pv(f)} cơ hội bắn thêm một phát`], dmg: (v, f, C) => [{ dmg: v * f, frail: (C.frail || 0) * f }, `sát thương +${pv(v * f)}` + (C.frail ? `, chịu đòn đau hơn ${pv(C.frail * f)}` : '')], charm: (v, f) => [{ charm: v * f }, `quân ở gần chậm ${pv(v * f)}`],
     armor: (v, f) => [{ armor: v * f }, `chịu đòn nhẹ hơn ${pv(1 - Math.pow(1 - GIAM, v * f))}`], volley: (v, f) => [{ tenN: v / f }, `bắn 8 mũi tên mỗi ${sv(v / f)} giây`], storm: (v, f) => [{ setN: v / f }, `một tia sét mỗi ${sv(v / f)} giây`], revive: (v, f) => [{ hsNho: 1 }, `hồi sinh một lần với ${pv(HS_NHO)} máu`],
     wise: (v, f) => [{ wise: v * f }, `kinh nghiệm +${pv(v * f)}`], streak: (v, f) => [{ streak: v * f }, `sát thương +${pv(v * f)} mỗi quân hạ, tối đa +${pv(0.35 * f)}, trúng đòn mất nửa`], flow: (v, f) => [{ flow: v * f }, `chạy liền 4 giây thì tốc độ ra đòn +${pv(v * f)}`], kind: (v, f) => [{ kind: v * f }, `bình máu rơi và hồi thêm ${pv(v * f)}`],
-    farm: (v, f) => [{ farm: v * f }, `máu gốc +${sv(v * f)}% mỗi phút`], ambit: (v, f) => [{ ambit: v * f }, `sát thương +${pv(v * f)} mỗi ô kỹ năng, bổ trợ`], crowd: (v, f) => [{ dam: v * f }, `sát thương +${pv(v * f)} mỗi quân ở gần, tối đa +${pv(0.4 * f)}`], lvheal: (v, f) => [{ lvheal: v * f }, `lên cấp hồi ${pv(v * f)} máu`],
-  }, HS_NHO = 0.25;
+    farm: (v, f) => [{ farm: v * f }, `máu gốc +${sv(v * f)}% mỗi phút, tới phút ${FARM_MAX}`], ambit: (v, f) => [{ ambit: v * f }, `sát thương +${pv(v * f)} mỗi ô kỹ năng, bổ trợ`], crowd: (v, f) => [{ dam: v * f }, `sát thương +${pv(v * f)} mỗi quân ở gần, tối đa +${pv(0.4 * f)}`], lvheal: (v, f) => [{ lvheal: v * f }, `lên cấp hồi ${pv(v * f)} máu`],
+  }, HS_NHO = 0.25, FARM_MAX = 10; // Đồn điền lớn tối đa 10 phút: để không trần thì máu lớn mãi, hồi máu theo % càng lời
   function chiaBuff(c, f) { const C = CHARS[c], k = Object.keys(CHIA).find(k => C[k]); const [b, ta] = k ? CHIA[k](C[k], f, C) : [{ hp: Math.round(C.hp * f) }, `máu tối đa +${Math.round(C.hp * f)}%`]; return { b, ta }; }
   // tướng c nhận gì từ các tướng trong đội: [{ tu, b, ta }]. Hai người chung nhiều bộ, hay đội có hai người cùng một tướng, thì vẫn chỉ chia một lần
   const nhanDuyen = (c, chars) => [...new Set(chars)].filter(q => q !== c && isChar(q)).map(q => [q, Math.max(0, ...KD.DUYEN.map(d => d.t.includes(c) && d.t.includes(q) ? d.chia || 0 : 0))]).filter(x => x[1]).map(([q, f]) => Object.assign({ tu: q }, chiaBuff(q, f)));
@@ -575,8 +575,8 @@
   // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng ở cấp lúc ghép, không chiếm ô, và vẫn mời nâng cấp như thường.
   // Bậc Tối thượng: chỉ tuyệt kỹ của chính mình, đã tiến hóa và đủ hai chỉ số tiềm năng
   const rieng = p => CHARS[p.char].w, canTT = (p, k) => { const w = p.weapons[k]; return k === rieng(p) && !!w && !!w.evo && !w.tt && Object.entries(TT[k].can).every(([a, v]) => p.tn[a] >= v); };
-  // Chỉ số sẽ được cộng lần tới: cái người chơi vừa bấm chọn; không bấm thì đủ chỉ số chính của Tối thượng, rồi chỉ số phụ, rồi lại dồn vào chính
-  function goiY(p) { if (p.tuChon) return p.tuChon; const C = TT[rieng(p)].can, [m, q] = Object.keys(C); return p.tn[m] < C[m] || p.tn[q] >= C[q] ? m : q; }
+  // Chỉ số sẽ được cộng lần tới: cái người chơi vừa bấm chọn; không bấm thì đủ chỉ số chính của Tối thượng, rồi chỉ số phụ, sau đó dồn vào Sinh khí vì về cuối địch đánh đau lên rất nhanh
+  function goiY(p) { if (p.tuChon) return p.tuChon; const C = TT[rieng(p)].can, [m, q] = Object.keys(C); return p.tn[m] < C[m] ? m : p.tn[q] < C[q] ? q : 'sinh'; }
   function congDiem(p, a) {
     const g = goiY(p), C = TT[rieng(p)].can; if (typeof a === 'string' && Object.hasOwn(CHISO, a) && a !== g) p.tuChon = a; else a = g;
     const cu = p.tn[a]; p.tn[a] += DIEM; if (cu < C[a] && p.tn[a] >= C[a]) p.tuChon = ''; // vừa đủ mức cần thì quay về tự chọn
@@ -668,7 +668,7 @@
       if (p.moving) { const n = Math.max(1, l), sp = speed(p); p.x += p.ix / n * sp * DT; p.y += p.iy / n * sp * DT; p.fx = p.ix / l; p.fy = p.iy / l; }
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * hoiMau(p) / 100 * DT);
       if (B.flow) p.da = p.moving ? Math.min(4, p.da + DT) : Math.max(0, p.da - DT * 4);
-      if (B.farm && S.t >= (p.vu + 1) * 60) { p.vu++; tangMau(p, B.farm, 0); }
+      if (B.farm && p.vu < FARM_MAX && S.t >= (p.vu + 1) * 60) { p.vu++; tangMau(p, B.farm, 0); }
       if (B.share) for (const q of live) if (q !== p && dist(q, p) < 220) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * B.share / 100 * DT);
     }
     xetM(S); director(S); buocBC(S); donQuai(S); rebuild(S);

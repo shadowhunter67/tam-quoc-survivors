@@ -16,29 +16,29 @@
   const HK = {
     luubi: ['bao', 'Huyết Chiếu Y Đái', { regen: 0.25, wise: 0.06 }], quanvu: ['giap', 'Lục Cẩm Chiến Bào', { armor: 0.7, crit: 0.04 }], truongphi: ['mu', 'Báo Đầu Khôi', { hp: 10, dmg: 0.05 }], trieuvan: ['vk', 'Thanh Công Bảo Kiếm', { crit: 0.05, dodge: 0.03 }],
     gialuong: ['mu', 'Luân Cân Ngọa Long', { haste: 0.05, wise: 0.06 }], macsieu: ['giap', 'Thú Diện Ngân Giáp', { pace: 0.05, armor: 0.55 }], hoangtrung: ['vk', 'Thước Họa Cung', { far: 0.12, crit: 0.03 }], nguydien: ['vk', 'Huyết Ẩm Đao', { leech: 0.7, dmg: 0.05 }],
-    nguyetanh: ['bao', 'Thiên Công Đồ Phổ', { haste: 0.05, area: 0.04 }], taothao: ['bao', 'Mạnh Đức Tân Thư', { dmg: 0.03, greed: 0.15, wise: 0.06 }], hahaudon: ['mu', 'Bàn Long Khôi', { thorn: 20, armor: 0.5 }], truonglieu: ['vk', 'Câu Liêm Đao', { haste: 0.05, pace: 0.04 }],
+    nguyetanh: ['bao', 'Thiên Công Đồ Phổ', { haste: 0.05, area: 0.04, wise: 0.03 }], taothao: ['bao', 'Mạnh Đức Tân Thư', { dmg: 0.03, greed: 0.15, wise: 0.06 }], hahaudon: ['mu', 'Bàn Long Khôi', { thorn: 20, armor: 0.5 }], truonglieu: ['vk', 'Câu Liêm Đao', { haste: 0.05, pace: 0.04 }],
     dienvi: ['giap', 'Ác Lai Thiết Giáp', { rage: 0.15, hp: 10 }], huachu: ['giap', 'Hổ Vệ Trọng Giáp', { hp: 18, armor: 0.5 }], tumay: ['mu', 'Trủng Hổ Quan', { patient: 0.03, hp: 8 }], quachgia: ['bao', 'Di Kế Cẩm Thư', { dmg: 0.03, muu: 0.08, wise: 0.05 }],
     tonsach: ['mu', 'Bá Vương Khôi', { area: 0.05, dmg: 0.05 }], tonquyen: ['vk', 'Bạch Hồng Kiếm', { dmg: 0.06, loot: 0.12 }], chudu: ['bao', 'Cố Khúc Dao Cầm', { muu: 0.06, haste: 0.04 }], lucton: ['bao', 'Đại Đô Đốc Ấn', { boom: 0.04, dmg: 0.05 }],
     camninh: ['bao', 'Cẩm Phàm Linh Đang', { haste: 0.03, loot: 0.2, pace: 0.04 }], thuonghuong: ['giap', 'Loan Phụng Giáp', { crit: 0.03, dodge: 0.03 }], lubo: ['mu', 'Tam Xoa Tử Kim Quan', { dmg: 0.07, crit: 0.03 }], dieuthuyen: ['giap', 'Nghê Thường Vũ Y', { charm: 0.08, dodge: 0.03 }],
     dongtrac: ['vk', 'Thất Bảo Đao', { dmg: 0.06, armor: 0.5 }], vienthieu: ['vk', 'Tư Triệu Kiếm', { far: 0.08, dmg: 0.05 }], truonggiac: ['vk', 'Cửu Tiết Trượng', { area: 0.05, haste: 0.04 }], hoada: ['bao', 'Thanh Nang Kim Châm', { regen: 0.3, hp: 10 }],
     tumaviem: ['mu', 'Cửu Lưu Miện', { haste: 0.03, wise: 0.08, greed: 0.12 }], doduc: ['giap', 'Vũ Khố Giáp', { armor: 0.55, dmg: 0.05 }], vuongtuan: ['bao', 'Lâu Thuyền Soái Kỳ', { pace: 0.05, area: 0.04 }], duongho: ['giap', 'Khinh Cừu Bào', { hp: 12, regen: 0.2 }],
-    dangngai: ['vk', 'Khai Sơn Phủ', { dmg: 0.06, hp: 8 }], chunghoi: ['vk', 'Lăng Vân Kiếm', { crit: 0.04, haste: 0.04 }], vanuong: ['mu', 'Phượng Sí Khôi', { dmg: 0.06, dodge: 0.02 }], nguyenco: ['mu', 'Cửu Vĩ Phượng Thoa', { regen: 0.2, wise: 0.07 }],
+    dangngai: ['vk', 'Khai Sơn Phủ', { dmg: 0.06, hp: 8 }], chunghoi: ['vk', 'Lăng Vân Kiếm', { crit: 0.04, haste: 0.04, far: 0.03 }], vanuong: ['mu', 'Phượng Sí Khôi', { dmg: 0.06, dodge: 0.02 }], nguyenco: ['mu', 'Cửu Vĩ Phượng Thoa', { regen: 0.2, wise: 0.07 }],
   };
   for (const c in HK) { const [o, ten, b] = HK[c]; MON['h:' + c] = { ma: 'h:' + c, ten, o, bac: 'h', b, chu: c }; }
   // bộ riêng của một tướng: báu vật ở trên cộng ba món dưới đây (mã 'h:tonsach.vk'), chỉ nhận bằng mã quà. Chỉ có tác dụng khi chính tướng đó mặc; ba món này không tính vào bộ của phe.
   // BR[tướng] = [tên bộ, mốc 2, mốc 3 (kèm hành của mình mạnh gấp đôi), mốc 4, câu tả tk]; tk: tuyệt kỹ của chính mình thêm bấy nhiêu đòn mỗi lượt (stat trong sim.js)
   const RIENG = {
-    tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.07, area: 0.04 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 16, armor: 0.7 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
+    tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.07, area: 0.03, crit: 0.02 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 16, armor: 0.6, dmg: 0.02 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
     tumay: [['vk', 'Hắc Vũ Phiến', { dmg: 0.05, haste: 0.04 }], ['giap', 'Lang Cừu Bào', { hp: 12, dodge: 0.03 }], ['bao', 'Ưng Nhãn Hổ Phù', { patient: 0.02, armor: 0.4 }]],
-    dongtrac: [['giap', 'Thao Thiết Hùng Giáp', { hp: 14, armor: 0.5 }], ['mu', 'Thao Thiết Ma Khôi', { dmg: 0.05, regen: 0.2 }], ['bao', 'Tửu Trì Kim Đỉnh', { area: 0.05, greed: 0.12 }]],
-    chudu: [['vk', 'Phượng Hoàng Cổ Kiếm', { dmg: 0.05, haste: 0.04 }], ['giap', 'Bạch Long Chiến Bào', { hp: 15, armor: 0.6 }], ['mu', 'Vũ Linh Kim Quan', { muu: 0.05, regen: 0.2 }]],
-    quachgia: [['vk', 'Huyền Băng Ngọc Phiến', { dmg: 0.05, crit: 0.03 }], ['giap', 'Tuyết Hồ Cừu', { hp: 14, dodge: 0.03 }], ['mu', 'Thanh Vân Luân Cân', { haste: 0.04, regen: 0.2 }]],
+    dongtrac: [['giap', 'Thao Thiết Hùng Giáp', { hp: 14, armor: 0.4, leech: 0.4 }], ['mu', 'Thao Thiết Ma Khôi', { dmg: 0.05, regen: 0.2 }], ['bao', 'Tửu Trì Kim Đỉnh', { area: 0.05, greed: 0.12 }]],
+    chudu: [['vk', 'Phượng Hoàng Cổ Kiếm', { dmg: 0.05, haste: 0.03, muu: 0.03 }], ['giap', 'Bạch Long Chiến Bào', { hp: 15, armor: 0.5, dodge: 0.015 }], ['mu', 'Vũ Linh Kim Quan', { muu: 0.05, regen: 0.2 }]],
+    quachgia: [['vk', 'Huyền Băng Ngọc Phiến', { dmg: 0.05, crit: 0.02, muu: 0.03 }], ['giap', 'Tuyết Hồ Cừu', { hp: 14, dodge: 0.025, muu: 0.02 }], ['mu', 'Thanh Vân Luân Cân', { haste: 0.04, regen: 0.2 }]],
   }, BR = {
-    tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 15 }, { dmg: 0.12 }, { haste: 0.08, giam: 0.1, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
-    tumay: ['Trủng Hổ Lang Cố', { crit: 0.03 }, { patient: 0.02 }, { haste: 0.05, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
-    dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.5 }, { dmg: 0.06 }, { haste: 0.05, giam: 0.06, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
+    tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 20 }, { dmg: 0.12, armor: 0.4 }, { haste: 0.08, giam: 0.12, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
+    tumay: ['Trủng Hổ Lang Cố', { crit: 0.03, hp: 10 }, { patient: 0.02 }, { haste: 0.05, giam: 0.03, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
+    dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.8, hp: 15 }, { dmg: 0.08, regen: 0.2 }, { haste: 0.05, giam: 0.12, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
     chudu: ['Xích Bích Đô Đốc', { haste: 0.04, hp: 15 }, { dmg: 0.08 }, { haste: 0.06, giam: 0.08, tk: 3 }, 'Liệt Hỏa Cầm Khúc thêm 3 đốm lửa'],
-    quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 15 }, { dmg: 0.1 }, { area: 0.05, giam: 0.1, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
+    quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 22 }, { dmg: 0.1 }, { area: 0.05, giam: 0.13, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
   };
   for (const c in RIENG) for (const [o, ten, b] of RIENG[c]) { const ma = 'h:' + c + '.' + o; MON[ma] = { ma, ten, o, bac: 'h', b, chu: c, rieng: true }; }
   // bộ riêng là bí mật: chỉ hiện (trang Trang bị, số đếm, wiki) khi trong kho đã có ít nhất một trong ba món thêm của bộ đó
@@ -60,18 +60,27 @@
   // bán đồ trắng và xanh: mỗi lần đã nhặt được món đó tính một lần giá bán, bằng đúng số vàng đổi được khi món đã +5. Báu vật hoàng kim, món khắc tên và món đang mặc thì không bán
   const giaBan = (s, ma) => Object.hasOwn(s.kho, ma) && MON[ma].bac !== 'h' && s.mac[MON[ma].o] !== ma && !(s.khac && s.khac[ma]) ? BAN[MON[ma].bac] * (s.kho[ma] + 1) : 0;
   // THEM: báu vật không thuộc phe nào, không tính vào bộ của phe; để người chơi tự bù chỗ thiếu của tướng mình thích. [ô, tên, chỉ số, tướng hợp]: tướng hợp mặc thì gấp rưỡi như đúng chủ,
-  // không ghi tướng thì ai mặc cũng như nhau nên số gốc cao hơn. Mua đúng món bằng vàng (DUC), hoặc trùm nào cũng có thể rơi. Tướng nào cũng có một món hợp, khác ô với báu vật riêng để mặc được cả hai
-  // Thứ tự là thứ tự hình trong tb6, tb7 (4x4, mỗi tấm 14 món); thêm món thì nối vào cuối tấm
+  // không ghi tướng thì ai mặc cũng như nhau nên số gốc cao hơn. Mua đúng món bằng vàng (DUC), hoặc trùm nào cũng có thể rơi. Tướng nào cũng có báu vật riêng ở một ô và đúng một món hợp ở mỗi ô còn lại, để mặc được trọn bốn món gấp rưỡi. Hai món hoàng kim cùng ô không được có các dòng chỉ số giống hệt nhau (kiểm trong test-sim.js)
+  // Thứ tự là thứ tự hình trong tb6, tb7 (4x4, mỗi tấm 14 món), tb8 (4x4, 16 món, đã hết chỗ); thêm món thì nối vào cuối tấm
   const THEM = [{
-    kich: ['vk', 'Họa Long Kích', { dmg: 0.11 }, ['lubo', 'dienvi', 'vanuong']], songkiem: ['vk', 'Thư Hùng Song Kiếm', { haste: 0.07, crit: 0.04 }, ['luubi', 'thuonghuong', 'dieuthuyen']], ythien: ['vk', 'Thiên Tử Kiếm', { dmg: 0.08, trum: 0.1 }, ['taothao', 'tumay', 'tumaviem']], lienno: ['vk', 'Gia Cát Liên Nỗ', { haste: 0.07, far: 0.1 }, ['gialuong', 'nguyetanh', 'lucton']],
-    codinh: ['vk', 'Cổ Đĩnh Đao', { dmg: 0.08, leech: 0.7 }, ['tonsach', 'camninh', 'vuongtuan']], xamau: ['vk', 'Trượng Bát Xà Mâu', { crit: 0.06, dmg: 0.05 }, ['truongphi', 'macsieu', 'hahaudon']], thanhlong: ['vk', 'Thanh Long Yển Nguyệt Đao', { area: 0.05, dmg: 0.08 }, ['quanvu', 'huachu', 'doduc']], duongnghe: ['giap', 'Đường Nghê Khải', { hp: 16, armor: 0.5 }, ['dongtrac', 'nguydien', 'vienthieu']],
+    kich: ['vk', 'Họa Long Kích', { dmg: 0.11 }, ['lubo', 'dienvi', 'vanuong']], songkiem: ['vk', 'Thư Hùng Song Kiếm', { haste: 0.07, crit: 0.03, dodge: 0.01 }, ['luubi', 'thuonghuong', 'dieuthuyen']], ythien: ['vk', 'Thiên Tử Kiếm', { dmg: 0.08, trum: 0.1 }, ['taothao', 'tumay', 'tumaviem']], lienno: ['vk', 'Gia Cát Liên Nỗ', { haste: 0.07, far: 0.1 }, ['gialuong', 'nguyetanh', 'lucton']],
+    codinh: ['vk', 'Cổ Đĩnh Đao', { dmg: 0.08, leech: 0.5, pace: 0.02 }, ['tonsach', 'camninh', 'vuongtuan']], xamau: ['vk', 'Trượng Bát Xà Mâu', { crit: 0.06, dmg: 0.05 }, ['truongphi', 'macsieu', 'hahaudon']], thanhlong: ['vk', 'Thanh Long Yển Nguyệt Đao', { area: 0.05, dmg: 0.08 }, ['quanvu', 'huachu', 'doduc']], duongnghe: ['giap', 'Đường Nghê Khải', { hp: 15, armor: 0.4, thorn: 12 }, ['dongtrac', 'nguydien', 'vienthieu']],
     huyenquang: ['giap', 'Huyền Quang Trọng Khải', { armor: 1.3 }], bachvan: ['giap', 'Bạch Vân Bào', { dodge: 0.04, pace: 0.04 }, ['trieuvan', 'truonglieu', 'chunghoi']], danggiap: ['giap', 'Đằng Giáp', { giam: 0.05, hp: 8 }], kinhcuc: ['giap', 'Kinh Cức Giáp', { thorn: 30, armor: 0.7 }],
     huyetlong: ['giap', 'Huyết Long Bào', { dmg: 0.05, hp: 14, regen: 0.2 }], hoahoan: ['giap', 'Hỏa Hoán Bào', { boom: 0.08, hp: 18 }],
   }, {
     thattinh: ['mu', 'Thất Tinh Quan', { haste: 0.1, hp: 8 }], batquai: ['mu', 'Bát Quái Cân', { muu: 0.06, haste: 0.03 }, ['chudu', 'truonggiac', 'quachgia']], duocvuong: ['mu', 'Dược Vương Quan', { regen: 0.3, hp: 10 }, ['hoada', 'duongho']], thienlang: ['mu', 'Thiên Lang Khôi', { crit: 0.09, hp: 10 }],
-    trigia: ['mu', 'Trí Giả Cân', { wise: 0.12, dmg: 0.07 }], tranquoc: ['mu', 'Trấn Quốc Khôi', { patient: 0.035, hp: 12 }], kimung: ['mu', 'Kim Ưng Khôi', { far: 0.1, crit: 0.05 }, ['hoangtrung', 'tonquyen', 'dangngai']], hoathi: ['bao', 'Hòa Thị Bích', { hp: 22, regen: 0.25 }],
+    trigia: ['mu', 'Trí Giả Cân', { wise: 0.12, dmg: 0.07 }], tranquoc: ['mu', 'Trấn Quốc Khôi', { patient: 0.035, hp: 10, armor: 0.2 }], kimung: ['mu', 'Kim Ưng Khôi', { far: 0.1, crit: 0.05 }, ['hoangtrung', 'tonquyen', 'dangngai']], hoathi: ['bao', 'Hòa Thị Bích', { hp: 20, regen: 0.22, giam: 0.015 }],
     hophu: ['bao', 'Điều Binh Hổ Phù', { dmg: 0.12, armor: 0.4 }], thaibinh: ['bao', 'Thái Bình Yếu Thuật', { area: 0.05, haste: 0.05 }], dongiap: ['bao', 'Độn Giáp Thiên Thư', { dodge: 0.03, giam: 0.03 }], truyphong: ['bao', 'Truy Phong Linh', { pace: 0.08, haste: 0.04 }],
-    nhiephon: ['bao', 'Nhiếp Hồn Linh', { charm: 0.1, crit: 0.03 }, ['nguyenco']], tubao: ['bao', 'Tụ Bảo Bồn', { greed: 0.25, loot: 0.15, dmg: 0.03 }],
+    nhiephon: ['bao', 'Nhiếp Hồn Linh', { charm: 0.1, crit: 0.03, hp: 8 }, ['nguyenco']], tubao: ['bao', 'Tụ Bảo Bồn', { greed: 0.25, loot: 0.15, dmg: 0.03 }],
+  }, {
+    ngoctieu: ['vk', 'Thất Bảo Ngọc Tiêu', { dmg: 0.05, haste: 0.05, regen: 0.15 }, ['quachgia', 'chudu', 'hoada', 'duongho', 'nguyenco']], thuccam: ['giap', 'Thục Cẩm Bào', { hp: 12, haste: 0.04 }, ['gialuong', 'nguyetanh', 'lucton', 'truonggiac', 'vuongtuan']],
+    longlan: ['giap', 'Long Lân Hoàng Bào', { hp: 12, armor: 0.4, wise: 0.04 }, ['luubi', 'taothao', 'tonquyen', 'tumaviem', 'nguyenco']], toannghe: ['giap', 'Toan Nghê Xích Giáp', { dmg: 0.05, hp: 12 }, ['truongphi', 'tonsach', 'lubo', 'vanuong']],
+    khoatu: ['giap', 'Hộ Tâm Tỏa Giáp', { hp: 10, armor: 0.5, crit: 0.02 }, ['hoangtrung', 'hahaudon', 'camninh', 'dangngai']], hacvu: ['giap', 'Hạc Vũ Cừu', { hp: 12, regen: 0.15, dodge: 0.015 }, ['tumay', 'quachgia', 'chudu', 'hoada']],
+    phuonglinh: ['mu', 'Phượng Linh Khôi', { crit: 0.04, haste: 0.03, hp: 8 }, ['trieuvan', 'macsieu', 'truonglieu', 'chunghoi', 'thuonghuong']], hungsu: ['mu', 'Hùng Sư Khôi', { hp: 10, armor: 0.4, dmg: 0.02 }, ['quanvu', 'nguydien', 'dienvi', 'huachu', 'dongtrac']],
+    kimtoa: ['mu', 'Kim Tỏa Quan', { dmg: 0.05, armor: 0.4 }, ['luubi', 'taothao', 'camninh', 'vienthieu', 'doduc']], luuly: ['mu', 'Lưu Ly Bảo Quan', { area: 0.03, haste: 0.03, hp: 7 }, ['nguyetanh', 'lucton', 'vuongtuan', 'dieuthuyen']],
+    chienthan: ['bao', 'Chiến Thần Lệnh', { dmg: 0.06, hp: 8 }, ['truongphi', 'dienvi', 'tonsach', 'lubo', 'vanuong']], hodau: ['bao', 'Hổ Đầu Ngọc Bội', { crit: 0.04, dodge: 0.02, hp: 8 }, ['trieuvan', 'macsieu', 'truonglieu', 'thuonghuong', 'dieuthuyen']],
+    transon: ['bao', 'Trấn Sơn Ấn', { hp: 14, armor: 0.4 }, ['quanvu', 'hahaudon', 'huachu', 'dongtrac', 'duongho']], tienho: ['bao', 'Phá Quân Tiễn Hồ', { far: 0.08, dmg: 0.04 }, ['hoangtrung', 'tonquyen', 'vienthieu', 'doduc']],
+    thienco: ['bao', 'Thiên Cơ Bàn', { haste: 0.04, dmg: 0.04 }, ['gialuong', 'tumay', 'truonggiac', 'tumaviem']], phiho: ['bao', 'Phi Hổ Chiến Kỳ', { dmg: 0.05, crit: 0.03 }, ['nguydien', 'dangngai', 'chunghoi']],
   }], DUC = 6000;
   THEM.forEach(T => { for (const k in T) { const [o, ten, b, hop] = T[k], ma = 'h:them.' + k; MON[ma] = { ma, ten, o, bac: 'h', b, hop: hop || [], them: true }; } });
   // hình của bộ riêng: hai bộ đầu nằm trong tb4 (3x3), các bộ sau mỗi bộ một hàng trong tb5 (4x4)

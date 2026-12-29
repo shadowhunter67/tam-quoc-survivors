@@ -597,7 +597,7 @@
   let tnChon = '', tnKhoa = '';
   // dòng dưới hàng điểm: cộng để làm gì. Thứ đã đủ có dấu tích
   function loiTN() {
-    const k = Sim.rieng(S.p), w = S.weapons[k], T = Sim.TT[k]; if (!w || w.tt) return ''; const L = Object.entries(T.can).map(([a, v]) => [Sim.CHISO[a].name + ' ' + v, S.p.tn[a] >= v]); L.push(['bản tiến hóa', !!w.evo]);
+    const k = Sim.rieng(S.p), w = S.weapons[k], T = Sim.TT[k]; if (!w) return ''; if (w.tt) return '<span>Càng về cuối địch đánh càng đau: cộng <b class="roi">Sinh khí</b> để trụ lâu hơn</span>'; const L = Object.entries(T.can).map(([a, v]) => [Sim.CHISO[a].name + ' ' + v, S.p.tn[a] >= v]); L.push(['bản tiến hóa', !!w.evo]);
     const c = L.map(([t, r]) => `<b class="${r ? 'roi' : ''}">${t}${r ? ' ✓' : ''}</b>`); return `<span>★ Đủ ${c[0]}, ${c[1]} và ${c[2]} thì mở chiêu Tối thượng <b class="tthg">${T.name}</b></span>`;
   }
   const TNN = { suc: 'Chiêu ngoại công +3%', noi: 'Chiêu nội công +3%', than: 'Chạy nhanh, né, chí mạng', sinh: 'Thêm máu và hồi máu' };
