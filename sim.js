@@ -320,7 +320,7 @@
     if (e.dead) return; o = o || NONE; const B = p.B, boss = e.type === 'boss';
     const H = e.hieu; let m = 1, crit = false; if (!o.dot) { // dot: bỏng, độc đã tính đủ hệ số lúc trúng đòn
     m = satThuong(p) * heSo(p.char, hanhTran(S)) * (0.9 + S.rnd() * 0.2); if (H && H.kim > 0) m *= 1 + (H.them || HIEU.kim.them);
-    if (boss && B.trum) m *= 1 + B.trum; if (B.muu && (boss || e.slow > 0 || e.stun > 0)) m *= 1 + B.muu * (boss ? 0.5 : 1); if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * Math.min(S.t / 60, B.tranNhan || Infinity); if (B.nhan) m *= 1 + B.nhan * Math.min(S.t / 60, 8); /* tranNhan: Tư Mã Ý ngừng tăng sau phút thứ 8, tính cả phần cộng từ đồ */ if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.dam) m *= 1 + B.dam * Math.min(16, p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
+    if (boss && B.trum) m *= 1 + B.trum; if (B.muu && (boss || e.slow > 0 || e.stun > 0 || (e.burn > 0 && e.burnP && (e.burnP.B.burn || e.burnP.B.chay)))) m *= 1 + B.muu * (boss ? 0.5 : 1); if (B.far && dist(e, p) > 200) m *= 1 + B.far; if (B.rage) m *= 1 + B.rage * (1 - p.hp / p.maxHp); if (B.patient) m *= 1 + B.patient * Math.min(S.t / 60, B.tranNhan || Infinity); if (B.nhan) m *= 1 + B.nhan * Math.min(S.t / 60, 8); /* tranNhan: Tư Mã Ý ngừng tăng sau phút thứ 8, tính cả phần cộng từ đồ */ if (B.streak) m *= 1 + Math.min(0.35, B.streak * p.chuoi); if (B.crowd) m *= 1 + Math.min(0.4, B.crowd * p.vay); if (B.dam) m *= 1 + B.dam * Math.min(16, p.vay); if (B.ambit) m *= 1 + B.ambit * slots(p);
     crit = !o.quiet && S.rnd() < chiMang(p) * (o.crit || 1); if (crit) m *= 2; }
     if (e.type === 'thuan' && !o.dot && e.hx !== undefined && !(e.stun > 0) && (sx - e.x) * e.hx + (sy - e.y) * e.hy > 10) dmg *= CHAN; // khiên chặn đòn từ phía trước
     dmg *= m; { const v = Math.min(dmg, e.hp); p.tk.st += v; if (boss) p.tk.tr += v; } e.hp -= dmg; /* chỉ tính phần máu thật sự mất, đòn dư không tính */ if (!o.quiet && e.flash < -0.25) e.flash = 0.1; // lóe trắng khi trúng đòn, mỗi quân dưới 3 lần một giây cho khỏi chớp liên tục
@@ -572,7 +572,7 @@
   // ---- chọn thẻ: lên cấp (box = 0) hoặc mở rương (box = 1..3, mỗi thẻ cộng tới 1..3 cấp) ----
   const somGhep = p => p.B.early || (p.B.ghepSom && !Object.values(p.weapons).some(w => w.evo) ? 1 : 0); // được chia từ Hoàng Nguyệt Anh: chỉ sớm cho kỹ năng đầu tiên
   const canEvolve = (p, k) => { const w = p.weapons[k]; return !!w && !w.evo && w.lv >= WEAPONS[k].max - somGhep(p) && pas(p, EVOS[k].need) > 0; };
-  // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng ở cấp lúc ghép, không chiếm ô và không mời nâng cấp nữa.
+  // Tối đa MAX_O ô, tính chung kỹ năng và bổ trợ. Ghép xong thì bổ trợ nhập vào bản tiến hóa: vẫn còn tác dụng ở cấp lúc ghép, không chiếm ô, và vẫn mời nâng cấp như thường.
   // Bậc Tối thượng: chỉ tuyệt kỹ của chính mình, đã tiến hóa và đủ hai chỉ số tiềm năng
   const rieng = p => CHARS[p.char].w, canTT = (p, k) => { const w = p.weapons[k]; return k === rieng(p) && !!w && !!w.evo && !w.tt && Object.entries(TT[k].can).every(([a, v]) => p.tn[a] >= v); };
   // Chỉ số sẽ được cộng lần tới: cái người chơi vừa bấm chọn; không bấm thì đủ chỉ số chính của Tối thượng, rồi chỉ số phụ, rồi lại dồn vào chính
@@ -592,7 +592,7 @@
     const last = free === 1 && raw.length && !raw.some(w => pas(p, EVOS[w].need)), fits = k => WEAPONS[k] ? pas(p, EVOS[k].need) > 0 : raw.some(w => EVOS[w].need === k), room = k => free > 0 && (!last || fits(k));
     const cua = rieng(p), helps = k => Object.keys(p.weapons).some(w => EVOS[w].need === k && !p.weapons[w].evo); // trợ lực để tiến hóa thì dễ gặp hơn
     for (const k in WEAPONS) { const w = p.weapons[k], lv = w ? w.lv : 0; if (lv < WEAPONS[k].max && !(w && w.evo) && (lv || room(k))) pool.push({ kind: 'w', k, from: lv, lv: Math.min(WEAPONS[k].max, lv + add), w: lv ? (k === cua ? 5.5 : 3.2) : pas(p, EVOS[k].need) ? 0.6 : 0.24 }); } // tuyệt kỹ của chính mình dễ gặp nhất, để kịp lên Tối thượng
-    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? (merged(p, k) ? 0.5 : 0.9) : 0.45) * (lv || !helps(k) ? 1 : EVOS[cua].need === k ? 8 : 5) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5, cho tuyệt kỹ của mình thì gấp 8. Đã nhập vào bản tiến hóa thì vẫn nâng tiếp được, chỉ ít gặp hơn
+    for (const k in PASSIVES) { const lv = pas(p, k); if (lv < PASSIVES[k].max && (lv || room(k))) pool.push({ kind: 'p', k, from: lv, lv: Math.min(PASSIVES[k].max, lv + add), w: (lv ? 0.9 : 0.45) * (lv || !helps(k) ? 1 : EVOS[cua].need === k ? 8 : 5) }); } // bổ trợ còn thiếu để ghép: dễ gặp gấp 5, cho tuyệt kỹ của mình thì gấp 8. Đã nhập vào bản tiến hóa thì vẫn nâng tiếp được và dễ gặp như bổ trợ thường
     const out = []; if (canTT(p, cua)) out.push({ kind: 'tt', k: cua, from: 0, lv: 0 });
     for (const k in EVOS) if (canEvolve(p, k) && out.length < want) out.push({ kind: 'evo', k, from: 0, lv: 0 });
     // kỹ năng đã cấp 4 trở lên mà thiếu bổ trợ để ghép: chắc chắn mời một thẻ bổ trợ đó

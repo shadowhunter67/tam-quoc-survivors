@@ -18,7 +18,7 @@
     gialuong: ['mu', 'Luân Cân Ngọa Long', { haste: 0.05, wise: 0.06 }], macsieu: ['giap', 'Thú Diện Ngân Giáp', { pace: 0.05, armor: 0.55 }], hoangtrung: ['vk', 'Thước Họa Cung', { far: 0.12, crit: 0.03 }], nguydien: ['vk', 'Huyết Ẩm Đao', { leech: 0.7, dmg: 0.05 }],
     nguyetanh: ['bao', 'Thiên Công Đồ Phổ', { haste: 0.05, area: 0.04 }], taothao: ['bao', 'Mạnh Đức Tân Thư', { dmg: 0.03, greed: 0.15, wise: 0.06 }], hahaudon: ['mu', 'Bàn Long Khôi', { thorn: 20, armor: 0.5 }], truonglieu: ['vk', 'Câu Liêm Đao', { haste: 0.05, pace: 0.04 }],
     dienvi: ['giap', 'Ác Lai Thiết Giáp', { rage: 0.15, hp: 10 }], huachu: ['giap', 'Hổ Vệ Trọng Giáp', { hp: 18, armor: 0.5 }], tumay: ['mu', 'Trủng Hổ Quan', { patient: 0.03, hp: 8 }], quachgia: ['bao', 'Di Kế Cẩm Thư', { dmg: 0.03, muu: 0.08, wise: 0.05 }],
-    tonsach: ['mu', 'Bá Vương Khôi', { area: 0.05, dmg: 0.05 }], tonquyen: ['vk', 'Bạch Hồng Kiếm', { dmg: 0.06, loot: 0.12 }], chudu: ['bao', 'Cố Khúc Dao Cầm', { area: 0.05, haste: 0.04 }], lucton: ['bao', 'Đại Đô Đốc Ấn', { boom: 0.04, dmg: 0.05 }],
+    tonsach: ['mu', 'Bá Vương Khôi', { area: 0.05, dmg: 0.05 }], tonquyen: ['vk', 'Bạch Hồng Kiếm', { dmg: 0.06, loot: 0.12 }], chudu: ['bao', 'Cố Khúc Dao Cầm', { muu: 0.06, haste: 0.04 }], lucton: ['bao', 'Đại Đô Đốc Ấn', { boom: 0.04, dmg: 0.05 }],
     camninh: ['bao', 'Cẩm Phàm Linh Đang', { haste: 0.03, loot: 0.2, pace: 0.04 }], thuonghuong: ['giap', 'Loan Phụng Giáp', { crit: 0.03, dodge: 0.03 }], lubo: ['mu', 'Tam Xoa Tử Kim Quan', { dmg: 0.07, crit: 0.03 }], dieuthuyen: ['giap', 'Nghê Thường Vũ Y', { charm: 0.08, dodge: 0.03 }],
     dongtrac: ['vk', 'Thất Bảo Đao', { dmg: 0.06, armor: 0.5 }], vienthieu: ['vk', 'Tư Triệu Kiếm', { far: 0.08, dmg: 0.05 }], truonggiac: ['vk', 'Cửu Tiết Trượng', { area: 0.05, haste: 0.04 }], hoada: ['bao', 'Thanh Nang Kim Châm', { regen: 0.3, hp: 10 }],
     tumaviem: ['mu', 'Cửu Lưu Miện', { haste: 0.03, wise: 0.08, greed: 0.12 }], doduc: ['giap', 'Vũ Khố Giáp', { armor: 0.55, dmg: 0.05 }], vuongtuan: ['bao', 'Lâu Thuyền Soái Kỳ', { pace: 0.05, area: 0.04 }], duongho: ['giap', 'Khinh Cừu Bào', { hp: 12, regen: 0.2 }],
@@ -31,13 +31,13 @@
     tonsach: [['vk', 'Phá Trận Thương', { dmg: 0.07, area: 0.04 }], ['giap', 'Mãnh Hổ Chiến Giáp', { hp: 16, armor: 0.7 }], ['bao', 'Cam Lộ Ngọc Tỷ', { dmg: 0.04, regen: 0.4 }]],
     tumay: [['vk', 'Hắc Vũ Phiến', { dmg: 0.05, haste: 0.04 }], ['giap', 'Lang Cừu Bào', { hp: 12, dodge: 0.03 }], ['bao', 'Ưng Nhãn Hổ Phù', { patient: 0.02, armor: 0.4 }]],
     dongtrac: [['giap', 'Thao Thiết Hùng Giáp', { hp: 14, armor: 0.5 }], ['mu', 'Thao Thiết Ma Khôi', { dmg: 0.05, regen: 0.2 }], ['bao', 'Tửu Trì Kim Đỉnh', { area: 0.05, greed: 0.12 }]],
-    chudu: [['vk', 'Phượng Hoàng Cổ Kiếm', { dmg: 0.05, haste: 0.04 }], ['giap', 'Bạch Long Chiến Bào', { hp: 15, armor: 0.6 }], ['mu', 'Vũ Linh Kim Quan', { area: 0.05, regen: 0.2 }]],
+    chudu: [['vk', 'Phượng Hoàng Cổ Kiếm', { dmg: 0.05, haste: 0.04 }], ['giap', 'Bạch Long Chiến Bào', { hp: 15, armor: 0.6 }], ['mu', 'Vũ Linh Kim Quan', { muu: 0.05, regen: 0.2 }]],
     quachgia: [['vk', 'Huyền Băng Ngọc Phiến', { dmg: 0.05, crit: 0.03 }], ['giap', 'Tuyết Hồ Cừu', { hp: 14, dodge: 0.03 }], ['mu', 'Thanh Vân Luân Cân', { haste: 0.04, regen: 0.2 }]],
   }, BR = {
     tonsach: ['Giang Đông Mãnh Hổ', { area: 0.08, hp: 15 }, { dmg: 0.12 }, { haste: 0.08, giam: 0.1, tk: 4 }, 'Bá Vương Thương thêm 4 mũi thương'],
     tumay: ['Trủng Hổ Lang Cố', { crit: 0.03 }, { patient: 0.02 }, { haste: 0.05, tk: 2 }, 'Ưng Thị Lang Cố thêm 2 dấu ấn'],
     dongtrac: ['Tây Lương Bạo Chúa', { armor: 0.5 }, { dmg: 0.06 }, { haste: 0.05, giam: 0.06, tk: 1 }, 'Tửu Trì Nhục Lâm thêm 1 hũ rượu độc'],
-    chudu: ['Xích Bích Đô Đốc', { area: 0.06, hp: 15 }, { dmg: 0.08 }, { haste: 0.06, giam: 0.08, tk: 3 }, 'Liệt Hỏa Cầm Khúc thêm 3 đốm lửa'],
+    chudu: ['Xích Bích Đô Đốc', { haste: 0.04, hp: 15 }, { dmg: 0.08 }, { haste: 0.06, giam: 0.08, tk: 3 }, 'Liệt Hỏa Cầm Khúc thêm 3 đốm lửa'],
     quachgia: ['Quỷ Tài Phụng Hiếu', { haste: 0.05, hp: 15 }, { dmg: 0.1 }, { area: 0.05, giam: 0.1, tk: 3 }, 'Thiên Đố Kỳ Mưu thêm 3 bẫy băng'],
   };
   for (const c in RIENG) for (const [o, ten, b] of RIENG[c]) { const ma = 'h:' + c + '.' + o; MON[ma] = { ma, ten, o, bac: 'h', b, chu: c, rieng: true }; }
@@ -68,7 +68,7 @@
     huyenquang: ['giap', 'Huyền Quang Trọng Khải', { armor: 1.3 }], bachvan: ['giap', 'Bạch Vân Bào', { dodge: 0.04, pace: 0.04 }, ['trieuvan', 'truonglieu', 'chunghoi']], danggiap: ['giap', 'Đằng Giáp', { giam: 0.05, hp: 8 }], kinhcuc: ['giap', 'Kinh Cức Giáp', { thorn: 30, armor: 0.7 }],
     huyetlong: ['giap', 'Huyết Long Bào', { dmg: 0.05, hp: 14, regen: 0.2 }], hoahoan: ['giap', 'Hỏa Hoán Bào', { boom: 0.08, hp: 18 }],
   }, {
-    thattinh: ['mu', 'Thất Tinh Quan', { haste: 0.1, hp: 8 }], batquai: ['mu', 'Bát Quái Cân', { area: 0.05, haste: 0.03 }, ['chudu', 'truonggiac', 'quachgia']], duocvuong: ['mu', 'Dược Vương Quan', { regen: 0.3, hp: 10 }, ['hoada', 'duongho']], thienlang: ['mu', 'Thiên Lang Khôi', { crit: 0.09, hp: 10 }],
+    thattinh: ['mu', 'Thất Tinh Quan', { haste: 0.1, hp: 8 }], batquai: ['mu', 'Bát Quái Cân', { muu: 0.06, haste: 0.03 }, ['chudu', 'truonggiac', 'quachgia']], duocvuong: ['mu', 'Dược Vương Quan', { regen: 0.3, hp: 10 }, ['hoada', 'duongho']], thienlang: ['mu', 'Thiên Lang Khôi', { crit: 0.09, hp: 10 }],
     trigia: ['mu', 'Trí Giả Cân', { wise: 0.12, dmg: 0.07 }], tranquoc: ['mu', 'Trấn Quốc Khôi', { patient: 0.035, hp: 12 }], kimung: ['mu', 'Kim Ưng Khôi', { far: 0.1, crit: 0.05 }, ['hoangtrung', 'tonquyen', 'dangngai']], hoathi: ['bao', 'Hòa Thị Bích', { hp: 22, regen: 0.25 }],
     hophu: ['bao', 'Điều Binh Hổ Phù', { dmg: 0.12, armor: 0.4 }], thaibinh: ['bao', 'Thái Bình Yếu Thuật', { area: 0.05, haste: 0.05 }], dongiap: ['bao', 'Độn Giáp Thiên Thư', { dodge: 0.03, giam: 0.03 }], truyphong: ['bao', 'Truy Phong Linh', { pace: 0.08, haste: 0.04 }],
     nhiephon: ['bao', 'Nhiếp Hồn Linh', { charm: 0.1, crit: 0.03 }, ['nguyenco']], tubao: ['bao', 'Tụ Bảo Bồn', { greed: 0.25, loot: 0.15, dmg: 0.03 }],
