@@ -20,15 +20,15 @@
     ws.onmessage = e => { if (Net.ws === ws) take(e.data); };
     ws.onclose = () => drop(ws);
   };
-  function drop(ws, dut) { // dut: đứt hẳn (chủ phòng đóng, hoặc đã mở ở tab khác), khỏi nối lại
-    if (Net.ws !== ws) return; if (thu && !dut) return fail(''); const was = Net.on || !!thu && !thu.phong, phong = !was && !dut && Net.p2p && !hub && !!Net.room && { duoi: ws.duoi || '' }, code = Net.code, tiep = was && Net.p2p && dut !== 'thay' && ke && ke.L.length ? ke : null; mat = tiep && { ke: tiep, dong: dut === 'dong' }; ke = null; thu = null; clear(); boSan(); if (Net.p2p && !hub && peer && peer.open) { san = peer; peer = null; } stopP2P(); if (san) ws.close(); Net.on_.lost(was, code, tiep ? '' : dut, tiep && tiep.ten, phong); if (!thu) boSan();
+  function drop(ws, dut, em) { /* em: chủ phòng yếu chủ động chuyển trận sang máy khác, không báo gì cho người chơi */ // dut: đứt hẳn (chủ phòng đóng, hoặc đã mở ở tab khác), khỏi nối lại
+    if (Net.ws !== ws) return; if (thu && !dut) return fail(''); const was = Net.on || !!thu && !thu.phong, phong = !was && !dut && Net.p2p && !hub && !!Net.room && { duoi: ws.duoi || '' }, code = Net.code, tiep = was && Net.p2p && dut !== 'thay' && ke && ke.L.length ? ke : null; mat = tiep && { ke: tiep, dong: dut === 'dong', em: !!em }; ke = null; thu = null; clear(); boSan(); if (Net.p2p && !hub && peer && peer.open) { san = peer; peer = null; } else if (em && sanChu) { san = sanChu; sanChu = null; } stopP2P(em ? 400 : 0); if (san) ws.close(); Net.on_.lost(was, code, tiep ? '' : dut, tiep && tiep.ten, phong, !!(tiep && em)); if (!thu) boSan();
   }
   // tự nối lại: thử liên tục trong một phút, mỗi lần cách nhau 2 giây. phong: đứt lúc ở phòng chờ (thường do chủ phòng hoặc mình chuyển sang ứng dụng khác, điện thoại ngắt mạng của trang) thì chờ ba phút
   const HAN = t => performance.now() + (t ? 180000 : 60000); Net.dangCho = () => !!(thu && thu.phong);
-  Net.noiLai = (hello, code, phong) => { dong(); thu = { hello, code, phong, den: HAN(phong), tu: performance.now(), i: 0, ke: mat && mat.ke, dong: mat && mat.dong }; lan(thu); };
+  Net.noiLai = (hello, code, phong) => { dong(); thu = { hello, code, phong, den: HAN(phong), tu: performance.now(), i: 0, ke: mat && mat.ke, dong: mat && mat.dong, em: mat && mat.em }; lan(thu); };
   Net.conThu = () => thu ? Math.max(0, Math.ceil((thu.den - performance.now()) / 1000)) : 0;
   function lan(t) { if (thu !== t) return; if (!Net.p2p) return Net.connect(t.hello); const K = t.ke; if (!K) return vao(t.hello, t.code, t.phong && t.i++ % 2 ? t.phong.duoi : '');
-    const v = K.toi ? K.L.indexOf(K.toi) : -1; if (v >= 0 && K.luu && (t.dong || t.chuMat) && performance.now() - t.tu > v * (t.dong ? 12000 : 18000)) { const kia = K.L.find(x => x !== K.toi); if (kia && !t.daDo && performance.now() - t.tu > (v ? 10000 : 14000)) { t.daDo = true; return vao(t.hello, t.code, '-' + kia); } return lenChu(t); } // chậm chân thì xem người kia đã lên thay chưa
+    if (t.em && cua && cua.d && cua.toi === K.toi) return lenChu(t); const v = K.toi ? K.L.indexOf(K.toi) : -1; if (v >= 0 && K.luu && (t.dong || t.chuMat) && performance.now() - t.tu > v * (t.dong ? 12000 : 18000)) { const kia = K.L.find(x => x !== K.toi); if (kia && !t.daDo && performance.now() - t.tu > (v ? 10000 : 14000)) { t.daDo = true; return vao(t.hello, t.code, '-' + kia); } return lenChu(t); } // chậm chân thì xem người kia đã lên thay chưa
     if (K.uu !== undefined && t.i % 2 === 0) { t.i++; return vao(t.hello, t.code, K.uu); } // tới lượt mình lên thay; người thứ hai chờ người thứ nhất 12 giây
     const kia = x => x === K.toi ? '' : '-' + x, a = kia(K.L[0]), b = kia(K.L[1] || K.L[0]); /* khỏi gọi chính mình */ vao(t.hello, t.code, (t.dong ? [a, a, a, a, b, a, a, b, a, ''] : ['', a, a, '', a, b, a, '', a, b])[t.i++ % 10]); }
   // san: máy mình còn giữ liên lạc với máy tìm phòng thì lần gọi kế dùng lại, khỏi xin mối mới (lúc đông có khi mất hơn 10 giây)
@@ -47,22 +47,42 @@
 
   // ---- chủ phòng rời giữa trận ----
   const nenDuoc = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function', qua = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
-  const TRANG_CHU = 'chu:'; let luuSo = 0, hang = []; async function guiLuu(L, ds, d) { // nén rồi cắt khúc 6 KB, nhỏ giọt cho khỏi chen gói vị trí. Đầu khúc: [số bản, khúc thứ, tổng số khúc, có nén]
-    const H = hub; cat('tst-ke', ds.length ? TRANG_CHU + ds : ''); cat('tst-dang', ds.length ? Net.code : ''); if (!L.length || hang.length > 40) return;
-    let b = new TextEncoder().encode(JSON.stringify(d)); if (nenDuoc) b = await qua(b, new CompressionStream('deflate')); const n = Math.ceil(b.length / 6000), so = luuSo = luuSo + 1 & 255; if (n > 200 || hub !== H) return;
-    for (let i = 0; i < n; i++) { const k = new Uint8Array(4 + Math.min(6000, b.length - i * 6000)); k.set([so, i, n, +nenDuoc]); k.set(b.subarray(i * 6000, (i + 1) * 6000), 4); for (const c of L) if (c.khuc) hang.push([c, k.buffer]); }
+  const TRANG_CHU = 'chu:'; let luuSo = 0, luuCuoi = null, hang = []; async function guiLuu(L, ds, d, xong) { /* xong(số bản): bản cuối trước khi chuyển trận, gửi liền một mạch */ // nén rồi cắt khúc 6 KB, nhỏ giọt cho khỏi chen gói vị trí. Đầu khúc: [số bản, khúc thứ, tổng số khúc, có nén]
+    const H = hub; cat('tst-ke', ds.length ? TRANG_CHU + ds : ''); cat('tst-dang', ds.length ? Net.code : ''); if (xong) hang = []; else if (!L.length || hang.length > 40) return;
+    let b = new TextEncoder().encode(JSON.stringify(d)); if (nenDuoc) b = await qua(b, new CompressionStream('deflate')); const n = Math.ceil(b.length / 6000), so = luuSo = luuSo + 1 & 255; if (xong) luuCuoi = { L: [b], nen: +nenDuoc, so }; if (n > 200 || hub !== H) return;
+    for (let i = 0; i < n; i++) { const k = new Uint8Array(4 + Math.min(6000, b.length - i * 6000)); k.set([so, i, n, +nenDuoc]); k.set(b.subarray(i * 6000, (i + 1) * 6000), 4); for (const c of L) if (c.khuc) { if (xong) c.khuc(k.buffer); else hang.push([c, k.buffer]); } } if (xong) xong(so);
   }
   function nhoGiot(H) { hang = []; let n = 0; const het = every(() => { if (hub !== H) return het(); if (++n % 6 || !hang.length) return; const [c, b] = hang.shift(); if (c.queued() < 60000) c.khuc(b); }); }
-  let gom = null; function nhanLuu(b) { const k = new Uint8Array(b); if (k.length < 5 || !ke) return; heard = performance.now(); if (!gom || gom.so !== k[0]) gom = { so: k[0], L: [], n: 0 }; if (!gom.L[k[1]]) { gom.L[k[1]] = k.subarray(4); gom.n++; } if (gom.n === k[2]) { ke.luu = { L: gom.L, nen: k[3] }; gom = null; } }
+  let gom = null; function nhanLuu(b) { const k = new Uint8Array(b); if (k.length < 5 || !ke) return; heard = performance.now(); if (!gom || gom.so !== k[0]) gom = { so: k[0], L: [], n: 0 }; if (!gom.L[k[1]]) { gom.L[k[1]] = k.subarray(4); gom.n++; } if (gom.n === k[2]) { ke.luu = { L: gom.L, nen: k[3], so: k[0] }; gom = null; } }
+  const moLuu = async ({ L, nen }) => { let b = new Uint8Array(await new Blob(L).arrayBuffer()); if (nen) b = await qua(b, new DecompressionStream('deflate')); return JSON.parse(new TextDecoder().decode(b)); };
   async function lenChu(t) {
-    let d; try { const { L, nen } = t.ke.luu; let b = new Uint8Array(await new Blob(L).arrayBuffer()); if (nen) b = await qua(b, new DecompressionStream('deflate')); d = JSON.parse(new TextDecoder().decode(b)); } catch (e) { console.warn('Bản lưu trận hỏng', e); t.ke.toi = ''; return lan(t); }
+    let d = t.em && cua && cua.toi === t.ke.toi && cua.d; if (!d) try { d = await moLuu(t.ke.luu); } catch (e) { console.warn('Bản lưu trận hỏng', e); t.ke.toi = ''; return lan(t); }
     if (thu !== t) return; boSan(); dong(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn || thu !== t) return;
-    const H = moHub(t.code); H.keCu = t.ke.L; try { H.phucHoi(d); } catch (e) { console.warn('Bản lưu trận hỏng', e); t.ke.toi = ''; dong(); return lan(t); } Net.hello = t.hello; Net.send(t.hello); dangKy('-' + t.ke.toi, my); dangKy('', my); Net.on_.lenChu(); // mã phòng cũ vẫn dùng được khi máy tìm phòng nhả ra
+    const H = moHub(t.code); H.keCu = t.ke.L; try { H.phucHoi(d); } catch (e) { console.warn('Bản lưu trận hỏng', e); t.ke.toi = ''; dong(); return lan(t); } Net.hello = t.hello; Net.send(t.hello); dangKy('-' + t.ke.toi, my); dangKy('', my); if (!t.em) Net.on_.lenChu(); // mã phòng cũ vẫn dùng được khi máy tìm phòng nhả ra
   }
   function dangKy(duoi, my) { // mở cửa cho người khác nối vào bằng mã phòng + đuôi; mã đang bị giữ thì thử lại
-    if (my !== turn || !hub) return; const P = new Peer(PRE + Net.code + duoi, CAU_HINH); phu.add(P); let mo = false; P.on('open', () => { mo = true; }); P.on('connection', khach);
+    if (my !== turn || !hub) return; const c = cua && duoi === '-' + cua.toi && cua.P.open ? cua : null; if (!c) dongCua(); cua = null; const P = c ? c.P : new Peer(PRE + Net.code + duoi, CAU_HINH); phu.add(P); let mo = !!c; P.on('open', () => { mo = true; }); if (!c) P.on('connection', khach);
     const lai = setInterval(() => { if (my !== turn || P.destroyed) return clearInterval(lai); if (mo && P.disconnected) P.reconnect(); }, 3000); P.on('error', e => { if (my !== turn || mo && e.type !== 'unavailable-id') return; clearInterval(lai); phu.delete(P); P.destroy(); setTimeout(dangKy, 4000, duoi, my); });
   }
+  // chuyển trận sang máy khỏe hơn. cua: cửa mở sẵn ở máy sắp nhận trận { toi, P, d: bản lưu đã mở }; sanChu: mối với máy tìm phòng mà chủ cũ giữ sẵn để sang ngay
+  let cua = null, sanChu = null; function dongCua() { if (cua) cua.P.destroy(); cua = null; }
+  function moCua(k) {
+    dongCua(); if (!ke || !k || ke.toi !== k || !window.Peer) return Net.send({ t: 'san', ok: 0 }); const c = cua = { toi: k, P: new Peer(PRE + Net.code + '-' + k, CAU_HINH), d: null };
+    c.P.on('open', () => { if (cua === c) Net.send({ t: 'san', ok: 1 }); }); c.P.on('connection', x => hub ? khach(x) : x.close()); c.P.on('error', () => { if (cua === c && !c.P.open) { dongCua(); Net.send({ t: 'san', ok: 0 }); } }); setTimeout(() => { if (cua === c) dongCua(); }, 45000);
+  }
+  async function chot(so) { const c = cua; let ok = 0; try { if (c && ke && ke.luu && ke.luu.so === so) { c.d = await moLuu(ke.luu); ok = +!!c.d.em; } } catch (e) { console.warn('Bản lưu trận hỏng', e); } if (!ok && c) c.d = null; Net.send({ t: 'chot', so, ok }); }
+  const chuyenDi = H => ({
+    chuan() { if (sanChu && !sanChu.destroyed && sanChu.open) return; if (sanChu) sanChu.destroy(); const P = sanChu = new Peer(maMay(), CAU_HINH); P.on('error', () => { if (!P.open) { P.destroy(); if (sanChu === P) sanChu = null; } }); }, san: () => !!(sanChu && sanChu.open),
+    giao(c, L, ten) { if (hub !== H()) return; for (const x of new Set([c, ...hub.clients])) if (!x.chu) x.tx('{"t":"dong","em":1}'); ke = { L: L.slice(), toi: '', ten, luu: luuCuoi }; drop(Net.ws, 'dong', true); },
+  });
+  // đo sức máy một lần, chia nhỏ cho khỏi giật: mili giây cho một lượt tính cố định, lấy lượt nhanh nhất
+  function doSuc(n = 0) {
+    if (document.hidden || Net.on) return setTimeout(doSuc, 3000, n); const L = Array.from({ length: 260 }, (_, i) => ({ x: i * 37 % 911, y: i * 53 % 877, vx: 1, vy: 1, hp: 9 })), t = performance.now();
+    for (let v = 0; v < 8; v++) for (const a of L) { let g = 1e9, o = null; for (const b of L) if (a !== b) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < g) { g = d; o = b; } } a.x += (o.x - a.x) * 0.01 + a.vx; a.y += (o.y - a.y) * 0.01 + a.vy; }
+    const d = Math.max(0.1, performance.now() - t); doTot = Math.min(doTot, d); if (n < 9) setTimeout(doSuc, 70, n + 1); else Net.suc = Math.round(doTot * 100) / 100;
+  }
+  let doTot = 1e9, khung = 16, khungLuc = 0; if (Net.p2p) setTimeout(doSuc, 2000);
+  const maMay = () => 'tqs-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), v => v.toString(16).padStart(2, '0')).join('');
   // hai nửa phòng lạc nhau (chủ phòng ngủ rồi dậy, mất mạng rồi có lại, hoặc máy lên thay chỉ tại mạng của nó hỏng): nửa đang thiếu người dò nửa kia,
   // bên ít người hơn (bằng nhau thì bên có đồng hồ trận chậm hơn) bỏ trận của mình, sang nhập với bên kia
   const the = H => { const R = [...H.rooms.values()][0]; return R && R.S && R.S.mode !== 'win' && R.S.mode !== 'dead' ? { t: 'the', n: R.members.length, T: Math.round(R.S.t) } : { t: 'the', n: 0, T: 0 }; };
@@ -96,14 +116,14 @@
     turn++; clearInterval(watch); if (hub) { const L = [...hub.clients]; hub.end(); hub = null; for (const c of L) c.tx('{"t":"dong"}'); } { const Q = phu; phu = new Set(); const f = () => Q.forEach(p => p.destroy()); if (cho) setTimeout(f, cho); else f(); } if (peer) { const P = peer; peer = null; if (cho) setTimeout(() => P.destroy(), cho); else P.destroy(); }
   }
   function every(f) { // nhịp chạy trong Worker để trận không bị chậm khi chủ phòng chuyển sang tab khác
-    let w; try { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/60)'])); w = new Worker(u); URL.revokeObjectURL(u); w.onmessage = f; return () => w.terminate(); } catch (e) { const t = setInterval(f, 1000 / 60); return () => clearInterval(t); }
+    let w; try { const u = URL.createObjectURL(new Blob(['let b=0;onmessage=()=>{b=0};setInterval(()=>{if(!b){b=1;postMessage(0)}},1000/60)'])); w = new Worker(u); URL.revokeObjectURL(u); w.onmessage = () => { try { f(); } finally { w.postMessage(0); } }; /* làm xong nhịp này mới nhận nhịp sau: máy yếu mà để dồn hàng thì nghẽn cứng cả trang */ return () => w.terminate(); } catch (e) { const t = setInterval(f, 1000 / 60); return () => clearInterval(t); }
   }
   function fail(m, dut) { // dut: thử nữa cũng vô ích
     dong(); if (!thu) { boSan(); return Net.on_.err(m); } const t = thu; if (!dut && performance.now() < t.den) return setTimeout(lan, t.ke ? 800 : 2000, t); thu = null; boSan(); Net.on_.hetNoi(m, t.code, dut, t.phong);
   }
   const WHY = { network: 'Không nối được máy chủ tìm phòng. Kiểm tra mạng rồi thử lại.', 'peer-unavailable': 'Không có phòng này. Xem lại mã, hoặc phòng đã đóng.', 'browser-incompatible': 'Trình duyệt này không hỗ trợ nối thẳng.' };
   function moHub(code) { // phòng chạy trong trình duyệt này, mình là người chơi đầu tiên
-    hub = Rooms({ every, maxQueue: 60000, luu: guiLuu }); const H = hub; Net.code = code;
+    hub = Rooms({ every, maxQueue: 60000, luu: guiLuu, doi: chuyenDi(() => H) }); const H = hub; Net.code = code;
     const ws = Net.ws = { readyState: 1, close() {} }, me = H.open({ chu: true, nhanh: { san: () => true, cho: () => 0, gui: b => queueMicrotask(() => { if (Net.ws === ws) takeB(b); }) }, tx: s => queueMicrotask(() => { if (Net.ws === ws) take(s); }), queued: () => 0, kill() {} });
     ws.send = s => queueMicrotask(() => { if (hub === H) H.say(me, s); }); canhChu(H); nhoGiot(H); return H;
   }
@@ -132,7 +152,7 @@
   Net.join = (hello, code) => { thu = null; return vao(hello, code); };
   async function vao(hello, code, duoi = '', lanVao = 0) { // duoi: đuôi mã máy lên thay chủ phòng; lanVao: bấm vào phòng mà lời gọi bị rớt thì tự gọi lại, tối đa ba lần
     const cu = san; san = null; dong(); const my = turn; try { await loadLib(); } catch (e) { return my === turn && fail(WHY.network); } if (my !== turn) return cu && cu.destroy();
-    const dungLai = cu && cu.open && !cu.destroyed; if (dungLai) cu.removeAllListeners(); else if (cu) cu.destroy(); const P = peer = dungLai ? cu : new Peer('tqs-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), v => v.toString(16).padStart(2, '0')).join(''), CAU_HINH), bd = performance.now(); if (!dungLai) tim = 0; let in_ = false, mo = false; /* tự đặt mã máy: bớt một lượt hỏi máy tìm phòng */ daThu = new Map(); P.on('connection', c => setTimeout(() => c.close(), 12000)); 
+    const dungLai = cu && cu.open && !cu.destroyed; if (dungLai) cu.removeAllListeners(); else if (cu) cu.destroy(); const P = peer = dungLai ? cu : new Peer(maMay(), CAU_HINH), bd = performance.now(); if (!dungLai) tim = 0; let in_ = false, mo = false; /* tự đặt mã máy: bớt một lượt hỏi máy tìm phòng */ daThu = new Map(); P.on('connection', c => setTimeout(() => c.close(), 12000)); 
     // hết giờ một lần có thể chỉ do mạng chậm hay rớt tin: hai lần gọi chủ phòng đều im mới coi là chủ đã mất, kẻo hai máy cùng làm chủ
     let slow = 0; const hen = ms => { clearTimeout(slow); slow = setTimeout(quaGio, ms); }, quaGio = () => { if (my === turn && !in_ && !thu && lanVao < 2) return vao(hello, code, duoi, lanVao + 1); if (my === turn && !in_ && thu && mo && !duoi && (thu.im = (thu.im | 0) + 1) > 1) thu.chuMat = true; if (my === turn && !in_) fail((thu ? 'Hai máy chưa nối được với nhau, thường do mạng một bên chặn.' : 'Chưa vào được phòng ' + code + '. Xem lại mã phòng trước. Nếu mã đúng thì thường do mạng một bên chặn.') + ' Thử cho một bên đổi sang 4G hoặc wifi phát từ điện thoại, rồi bấm Vào phòng lại. Chủ phòng nhớ để mở trang trò chơi.'); }; hen(thu ? 12000 : 15000);
     const goi = () => {
@@ -150,7 +170,7 @@
     if (hub) { if (lau > 8000) for (const P of [peer, ...phu]) if (P && P.open) { P.disconnect(); P.reconnect(); } return; } // chủ phòng: đăng ký lại mã phòng để người bị rớt vào được
     const ws = Net.ws; if (Net.on || !ws || !Net.room || lau < 3000) return; const h = heard; Net.on_.chao(); setTimeout(() => { if (Net.ws === ws && !Net.on && heard === h) drop(ws); }, 4000);
   });
-  addEventListener('pagehide', () => { boSan(); stopP2P(); }); // đóng trang thì báo ngay cho người còn lại
+  addEventListener('pagehide', () => { boSan(); dongCua(); if (sanChu) sanChu.destroy(); stopP2P(); }); // đóng trang thì báo ngay cho người còn lại
 
   function msg(m) {
     if (m.t === 'rooms') { if (Net.p2p) return; thu = null; Net.rooms = m.rooms; Net.room = null; Net.on_.lobby(); }
@@ -158,13 +178,16 @@
     else if (m.t === 'm') { if (Net.on && m.v === Net.S.van) doMac(Net.S.p, m.me); }
     else if (m.t === 'po') { piCho = 0; const r = performance.now() - m.v; if (r >= 0 && r < 60000) Net.tre = Net.tre ? Net.tre + (r - Net.tre) * 0.35 : r; Net.pings = Array.isArray(m.L) ? m.L.map(v => Math.max(-1, Math.min(9999, Math.round(Number(v)) || 0))) : []; if (Net.S && Net.pings[Net.S.p.id] > 0) Net.pings[Net.S.p.id] = Math.max(1, Math.round(Net.tre)); }
     else if (m.t === 'room') { if (m.pb !== GoiTin.PB) return fail('Chủ phòng đang mở bản cũ của trò chơi. Nhờ chủ phòng tải lại trang rồi tạo phòng mới.', true); Net.room = m; if (!m.playing || !m.dang) { const p = Net.dangCho(); thu = null; Net.on_.lobby(); if (p) Net.on_.chao(); } }
-    else if (m.t === 'dong') { if (hub === null) drop(Net.ws, 'dong'); }
+    else if (m.t === 'dong') { if (hub === null) drop(Net.ws, 'dong', !!m.em); }
+    else if (m.t === 'em') { if (Net.on) { Net.dung = !!m.d; snapLuc = performance.now(); } }
+    else if (m.t === 'san') { if (m.huy) dongCua(); else moCua(String(m.k)); }
+    else if (m.t === 'chot') chot(m.so);
     else if (m.t === 'thay') drop(Net.ws, 'thay');
     else if (m.t === 'lai') Net.on_.lai(m.name);
     else if (m.t === 'go') { Net.names = m.names; Net.chars = m.chars; Net.ngua = m.ngua || []; Net.than = Array.isArray(m.than) ? m.than : []; Net.bo = Array.isArray(m.bo) ? m.bo : []; Net.diff = m.diff; }
-    else if (m.t === 'you') { Net.tre = 0; Net.pings = []; Net.S = make(m.id, Net.names.length); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; Net.on = true; Net.dung = false; snapLuc = performance.now(); thu = null; ke = mat = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai); }
+    else if (m.t === 'you') { Net.tre = 0; Net.pings = []; const em = !!(thu && thu.em), cu = Net.S; Net.S = make(m.id, Net.names.length); if (em && cu) giuHinh(cu, Net.S); docCS(m); Net.S.tu = Math.max(0, Number(m.tu) || 0); Net.S.daQN = !!m.dq; Net.S.van = m.van; Net.S.lan = 0; Net.on = true; Net.dung = false; snapLuc = performance.now(); ke = em && !hub ? thu.ke : null; /* máy mới chưa kịp gửi bản lưu mà mất thì còn đường cũ */ thu = mat = null; sent = ''; cat('tst-dang', Net.code); Net.on_.go(Net.S, m.qn, m.lai, em); }
     else if (m.t === 'lv') { const S = Net.S; if (!S) return; S.lan = m.n | 0; doMac(S.p, m.w); S.p.level = m.level; S.p.choices = m.ch; S.p.box = m.box; S.p.rerolls = m.rr; Net.on_.cards(m); }
-    else if (m.t === 'ke') { if (Net.on && Array.isArray(m.L)) ke = { L: m.L.map(String).filter(x => /^[a-z0-9]{4,20}$/.test(x)).slice(0, 2), toi: String(m.toi || ''), ten: String(m.ten || ''), luu: ke && m.toi && ke.toi === m.toi ? ke.luu : null }; luuKe(); if (ke && Net.on && Array.isArray(m.P)) thuTruoc(m.P); }
+    else if (m.t === 'ke') { if (Net.on && Array.isArray(m.L)) ke = { L: m.L.map(String).filter(x => /^[a-z0-9]{4,20}$/.test(x)).slice(0, 2), toi: String(m.toi || ''), ten: String(m.ten || ''), luu: ke && m.toi ? ke.luu : null /* bản lưu cũ vẫn dùng được tới khi có bản mới */ }; luuKe(); if (ke && Net.on && Array.isArray(m.P)) thuTruoc(m.P); }
     else if (m.t === 'dung') { Net.dung = !!m.ai; snapLuc = performance.now(); if (Net.on) Net.on_.dung(m); }
     else if (m.t === 'end') { if (!Net.on) return; Net.on = false; ke = null; cat('tst-dang', ''); cat('tst-ke', ''); Net.on_.end(m); }
     else if (m.t === 'st') { if (Net.on) docCS(m); }
@@ -178,6 +201,7 @@
     p.weapons = m.w; p.passives = m.ps; p.o = Math.max(0, Math.min(99, m.o | 0)); p.power = Number(m.pw) || 1; p.revived = m.rv | 0; for (const k in Sim.CHISO) p.tn[k] = Math.max(0, Math.floor(Number(m.tn && m.tn[k])) || 0); p.tuChon = Object.hasOwn(Sim.CHISO, m.tc) ? m.tc : '';
   }
   const nguoi = i => { const p = { id: i, char: Sim.isChar(Net.chars[i]) ? Net.chars[i] : 'quanvu', ngua: Sim.isNgua(Net.ngua[i]) ? Net.ngua[i] : '', than: KyDuyen.isThan(Net.than && Net.than[i]) ? Net.than[i] : '', bo: ((Net.bo && Net.bo[i]) | 0) & 1, m10: Math.min(4, ((Net.bo && Net.bo[i]) | 0) >> 1), /* gộp hai cờ vào một số */ vot: 0, box: 0, x: 0, y: 0, r: 15, hp: 100, maxHp: 100, fx: 1, inv: 0, dead: false, gone: false, rev: 0, moving: false, pace: 1, level: 1, xp: 0, next: 7, weapons: {}, passives: {}, tn: { suc: 0, noi: 0, than: 0, sinh: 0 }, tuChon: '', power: 1, greed: 1, loot: 1, revived: 0, choices: [], rerolls: 0 }; p.B = Sim.CHARS[p.char]; return p; };
+  function giuHinh(cu, S) { for (const k of ['t', 'enemies', 'gems', 'vung', 'boss', 'bosses', 'lord', 'bossSpawned', 'kills', 'gold', 'spawnR', 'M']) S[k] = cu[k]; S.players.forEach((p, i) => { const q = cu.players[i]; if (q) for (const k of ['x', 'y', 'hp', 'maxHp', 'fx', 'dead', 'gone', 'level', 'xp', 'next', 'weapons', 'passives', 'o', 'tn', 'power']) p[k] = q[k]; }); } // đổi chủ phòng: giữ cảnh đang thấy cho khỏi chớp trống
   function make(id, n) {
     const players = Array.from({ length: n }, (_, i) => nguoi(i));
     const S = { net: true, t: 0, mode: 'play', diff: Net.diff, players, p: players[id], enemies: [], shots: [], eshots: [], vung: [], gems: [], events: [], boss: null, bosses: 0, lord: Sim.DIFFS[Net.diff].lord, bossSpawned: false, kills: 0, gold: 0, spawnR: 0, M: { E: new Map(), S: new Map(), H: new Map(), G: new Map() }, fresh: true };
@@ -228,8 +252,8 @@
       if (!nhanh || dung_ || key !== chacKey && now - chacAt > 150 || now - chacAt > 500) { chacAt = now; chacKey = key; Net.send(o); }
     }
     if (snapLuc && now - snapLuc > 2000 && screenSang() && !(now - S.baoCham < 4000)) { S.baoCham = now; Net.on_.cham(); } // màn hình đứng thì nói rõ vì sao
-    if (now - (S.pi || 0) > 1500) { S.pi = now; if (Net.p2p && snapLuc && now - snapLuc > 3000 && heard > snapLuc + 1500 && screenSang()) { snapLuc = now; Net.send({ t: 'nghe', d: 0 }); } /* đường chính còn sống mà gói vị trí không tới: bỏ đường nhanh, đi chung đường chắc chắn */ piCho = piCho || now; Net.send({ t: 'pi', v: Math.round(now * 10) / 10, r: Net.tre || 0, d: +DT_ }); }
-    if (S.mode !== 'play') return; S.t += dt;
+    if (now - (S.pi || 0) > 1500) { S.pi = now; if (Net.p2p && snapLuc && now - snapLuc > 3000 && heard > snapLuc + 1500 && screenSang()) { snapLuc = now; Net.send({ t: 'nghe', d: 0 }); } /* đường chính còn sống mà gói vị trí không tới: bỏ đường nhanh, đi chung đường chắc chắn */ piCho = piCho || now; Net.send({ t: 'pi', v: Math.round(now * 10) / 10, r: Net.tre || 0, d: +DT_, s: Net.suc || 0, k: Math.round(khung * 10) / 10 }); }
+    { const d = now - khungLuc; khungLuc = now; if (d < 300) khung += (d - khung) * 0.03; } if (S.mode !== 'play' || Net.dung) return; S.t += dt;
     if (!p.dead) {
       p.moving = l > 0.1; if (p.moving) { const v = Sim.speed(p) * dt; p.x += x * v; p.y += y * v; p.fx = x; }
       const D = S.doan; if (D && p.tx_ !== undefined) {
