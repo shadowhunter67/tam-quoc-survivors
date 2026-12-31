@@ -256,7 +256,7 @@
     doKho(S, n); S.p.next = need(S, 1); return S;
   }
   // ---- đóng cả trận thành dữ liệu thường rồi dựng lại ở máy khác, khi chủ phòng rời giữa trận. Vật tham chiếu nhau (người, quân, đạn) vẫn đúng quan hệ; đòn hẹn giờ và hình thoáng qua thì bỏ ----
-  const BO_QUA = new Set(['D', 'rnd', 'grid', 'events', 'hen', 'later', 'shots', 'eshots']), BO_QUAI = new Set(['vx', 'vy', 'kx', 'ky', 'flash', 'dn', 'dnT', 'lk', 'loan']), gon = v => Number.isFinite(v) ? Math.abs(v) > 50 ? Math.round(v) : Math.abs(v) < 0.1 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100 : null; // số nhỏ giữ bốn chữ số, không thì +0,5% thành +1%
+  const BO_QUA = new Set(['D', 'rnd', 'grid', 'events', 'hen', 'later', 'shots', 'eshots']), BO_QUAI = new Set(['vx', 'vy', 'kx', 'ky', 'flash', 'dn', 'dnT', 'lk', 'loan', 'banT']), gon = v => Number.isFinite(v) ? Math.abs(v) > 50 ? Math.round(v) : Math.abs(v) < 0.1 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100 : null; // số nhỏ giữ bốn chữ số, không thì +0,5% thành +1%
   function dongTran(S) {
     const quan = new Set(S.enemies), so = new Map(), T = [], ma = v => { // vật -> [số thứ tự trong T]
       if (typeof v === 'number') return gon(v); if (typeof v !== 'object' || v === null) return v; let i = so.get(v); if (i !== undefined) return [i]; so.set(v, i = T.length); T.push(0);
@@ -570,7 +570,7 @@
     } else if (boss) trumDi(S, e, p, dx, dy, d, k); else { if (quaiMoi(S, e, nham, dx / d, dy / d, d)) return; }
     e.x += e.vx * k * DT; e.y += e.vy * k * DT;
     if (d > S.spawnR * 1.7 && !boss && !e.bc) { const a = S.rnd() * TAU; e.x = p.x + Math.cos(a) * S.spawnR; e.y = p.y + Math.sin(a) * S.spawnR; }
-    if ((nham === p ? d : dist(e, p)) < e.r + p.r - 3 && !(e.loan > S.t)) hitPlayer(S, p, e.dmg * sucDich(e, S.t));
+    if ((nham === p ? d : dist(e, p)) < e.r + p.r - 3 && !(e.loan > S.t) && !(e.banT > S.t)) hitPlayer(S, p, e.dmg * sucDich(e, S.t));
   }
   function separate(S) {
     for (const e of S.enemies) {
