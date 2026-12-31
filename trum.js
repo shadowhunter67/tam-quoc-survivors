@@ -1,4 +1,4 @@
-// Chiêu riêng của 36 trùm: bản nhẹ ra ngay từ đầu, bản đầy đủ khi nổi giận (dưới 35% máu). Cuối file (RI) là ba chiêu thường, cũng riêng từng trùm. Nạp TRƯỚC sim.js; sim.js đưa bộ đồ nghề K vào khi ra chiêu.
+// Chiêu riêng của mọi trùm: bản nhẹ ra ngay từ đầu, bản đầy đủ khi nổi giận (dưới 35% máu). Cuối file (RI) là ba chiêu thường, cũng riêng từng trùm. Nạp TRƯỚC sim.js; sim.js đưa bộ đồ nghề K vào khi ra chiêu.
 // NE: mã tướng -> [mô tả, cách né]. Tên chiêu lấy theo bản Tối thượng của chính tướng đó (tuyet-ky.js).
 // Vùng đánh có bốn hình (kieu): 0 tròn; 1 vệt dài (từ x,y theo góc a, dài d, nửa bề ngang r); 2 vành khuyên (trong..r); 3 hình quạt (góc a, nửa góc goc, tầm r).
 (function (root) {
@@ -41,6 +41,18 @@
     chunghoi: ['Vòng kiếm hiện quanh bạn rồi cùng đâm vào', 'Chạy ra chỗ hở của vòng kiếm'],
     vanuong: ['Roi sắt quất lần lượt đủ một vòng quanh trùm', 'Chạy vòng theo sau ngọn roi'],
     nguyenco: ['Chín con hạc bay vòng tròn rồi về tổ', 'Lùi xa trùm hoặc áp sát trùm'],
+    tonkien: ['Sáu vạch đao vây thành vòng quanh bạn, rồi giữa vòng nổ', 'Chui qua khe giữa hai vạch ra ngoài'],
+    thaisutu: ['Vòng đấu khóa quanh bạn, sáu nhát song kích bổ dồn', 'Ở trong vòng, đổi chỗ liên tục'],
+    lamong: ['Đâm thẳng, quét ngang, bổ nổ, rồi lặp lại từ hướng khác', 'Bước ngang, lùi ra, rồi chạy tiếp'],
+    tieukieu: ['Bốn lốc xoáy đuổi theo bạn rồi nổ tung', 'Chạy một mạch cho tới khi lốc dừng'],
+    manhhoach: ['Năm lính đằng giáp vây quanh, lần lượt nổ, rồi tâm nổ', 'Đứng giữa lúc đầu, rồi thoát qua chỗ vừa nổ'],
+    chucdung: ['Mười hai phi đao tỏa ra, dừng lại rồi bay ngược về', 'Lách khe lúc ra, đừng đứng cùng hướng lúc về'],
+    tatu: ['Bốn phân thân hiện ra, mỗi phân thân tung bùa một vòng', 'Đứng xa các phân thân, lách giữa các lá bùa'],
+    hoahung: ['Ba nhát chém nửa vòng nối nhau, nhát sau dài hơn nhát trước', 'Lùi xa dần sau mỗi nhát'],
+    truongcap: ['Hai hàng vuốt từ hai bên khép lại, rồi thêm hai hàng trên dưới', 'Đứng chính giữa rồi chạy dọc theo khe'],
+    chanco: ['Sáu nốt nhạc nối thành dây quanh bạn, dây nổ rồi nốt nổ', 'Ở giữa vòng dây, hoặc ra hẳn ngoài'],
+    giahu: ['Khói độc loang từ sáu góc vào tâm, xen kẽ hai đợt', 'Bước vào vũng vừa nổ xong'],
+    khuongduy: ['Chín nhát thương liên hoàn quanh trùm, rồi vành thương quét rộng', 'Lùi khỏi trùm, đợi vành thương quét xong'],
   };
   // K: { S, e, p, th, vung(x, y, r, t, o), dan(x, y, a, v, life, o), nghi(giây), tuong(p, a, cho), lao(số lượt, giây báo trước), goi([loại quân]), R() }
   const RA = {};
@@ -84,6 +96,18 @@
     chunghoi(K) { K.nghi(1.2); const b = K.R() * 16 | 0; for (let i = 3; i < 16; i++) { const a = (b + i) / 16 * TAU; K.dan(K.p.x + Math.cos(a) * 215, K.p.y + Math.sin(a) * 215, a + PI, 320, 1.35, { cho: 1 }); } },
     vanuong(K) { K.nghi(2.2); const s = K.R() < 0.5 ? 1 : -1; for (let i = 0; i < 12; i++) tuTrum(K, K.th + (i - 2) * PI / 6 * s, 330, 24, 0.8 + i * 0.13); },
     nguyenco(K) { K.nghi(1); vong(9, (i, a) => K.dan(K.e.x, K.e.y, K.th + a, 250, 3.55, { w: 1.75, cho: 0.3 })); },
+    tonkien(K) { K.nghi(1.5); const { x, y } = K.p, a = K.R() * TAU; vong(6, (i, b) => { const [u, v] = [x + Math.cos(a + b) * 150, y + Math.sin(a + b) * 150], c = a + b + PI / 2; vet(K, u - Math.cos(c) * 62, v - Math.sin(c) * 62, c, 124, 20, 1 + i * 0.06); }); K.vung(x, y, 112, 2.1); },
+    thaisutu(K) { K.nghi(2.4); const { x, y } = K.p; vanh(K, x, y, 190, 285, 1); for (let i = 0; i < 6; i++) K.vung(x, y, 56, 0.72, { cho: 0.3 + i * 0.36, bam: K.p }); },
+    lamong(K) { K.nghi(2.5); for (let i = 0; i < 2; i++) { const o = i * 1.35, a = K.th + i * 0.5; tuTrum(K, a, 520, 30, 0.85, { cho: o }); quat(K, a, 1.05, 250, 0.85, { cho: o + 0.4 }); K.vung(K.p.x, K.p.y, 84, 0.85, { cho: o + 0.8, bam: K.p }); } },
+    tieukieu(K) { K.nghi(1.2); for (const q of nhom(K)) vong(4, (i, a) => K.vung(q.x + Math.cos(a) * 190, q.y + Math.sin(a) * 190, 50, 1.9 + i * 0.35, { duoi: 104, bam2: q })); },
+    manhhoach(K) { K.nghi(1.5); const { x, y } = K.p, a = K.R() * TAU; vong(5, (i, b) => K.vung(x + Math.cos(a + b) * 135, y + Math.sin(a + b) * 135, 72, 1 + i * 0.28)); K.vung(x, y, 70, 2.75); },
+    chucdung(K) { K.nghi(1.2); vong(12, (i, a) => K.dan(K.e.x, K.e.y, K.th + a + 0.13, 265, 3.3, { cho: 0.3 + (i % 3) * 0.12, ve: 1.55 })); },
+    tatu(K) { K.nghi(1.4); const a = K.R() * TAU; vong(4, (i, b) => { const x = K.p.x + Math.cos(a + b) * 210, y = K.p.y + Math.sin(a + b) * 210; K.vung(x, y, 42, 0.85); vong(6, (j, u) => K.dan(x, y, u + i * 0.26, 170, 2.6, { cho: 0.9 + i * 0.25 })); }); },
+    hoahung(K) { K.nghi(2.3); for (let i = 0; i < 3; i++) quat(K, K.th + (i - 1) * 0.45, 1.2, 200 + i * 75, 0.9, { cho: i * 0.62 }); },
+    truongcap(K) { K.nghi(1.7); const { x, y } = K.p, a = K.R() * TAU; for (let j = 0; j < 2; j++) for (const s of [-1, 1]) for (let i = -2; i < 3; i++) { const b = a + j * PI / 2, u = 185 * s, v = i * 60; K.vung(x + Math.cos(b) * u - Math.sin(b) * v, y + Math.sin(b) * u + Math.cos(b) * v, 28, 1.75, Object.assign({ cho: j * 0.95 }, troi(s > 0 ? b + PI : b, 122))); } },
+    chanco(K) { K.nghi(1.7); const a = K.R() * TAU, D = [0, 1, 2, 3, 4, 5].map(i => cach(K.p, a + i * TAU / 6, 165)); for (let i = 0; i < 6; i++) { noi(K, ...D[i], ...D[(i + 1) % 6], 20, 1 + i * 0.1); K.vung(...D[i], 74, 2 + i * 0.1); } },
+    giahu(K) { K.nghi(1.6); const { x, y } = K.p, a = K.R() * TAU; for (let j = 0; j < 3; j++) vong(6, (i, b) => K.vung(x + Math.cos(a + b + j * 0.26) * (230 - j * 85), y + Math.sin(a + b + j * 0.26) * (230 - j * 85), 52 - j * 8, (i % 2 ? 1.75 : 1) + j * 0.3)); },
+    khuongduy(K) { K.nghi(2.4); const s = K.R() < 0.5 ? 1 : -1; for (let i = 0; i < 9; i++) tuTrum(K, K.th + (i * 4 % 9) * TAU / 9 * s, 350, 21, 0.85 + i * 0.13); vanh(K, K.e.x, K.e.y, 100, 260, 2.6); },
   });
   // Ba chiêu thường của từng trùm, không trùm nào dùng chung với trùm nào: mã tướng -> [[tên, mô tả, cách né, ra chiêu] x 3]. Chiêu thứ ba chỉ có từ khi dưới 70% máu.
   // Vùng biết động (dừng lại 0,45 giây trước khi nổ): vx, vy trôi; xoay quay quanh gốc; duoi: tốc độ bám theo người trong bam2; lon: phình to mỗi giây.
@@ -235,6 +259,54 @@
       ['Quạt hạc xòe', 'Sáu lông hạc xòe quanh trùm nổ trước, sáu khe còn lại nổ sau', 'Đứng khe trống, rồi bước sang lông vừa nổ', K => { K.nghi(1.8); vong(12, (i, a) => quat(K, K.th + a, 0.2, 390, 0.95, i % 2 ? { cho: 0.75 } : null)); }],
       ['Đàn hạc di cư', 'Hai đàn hạc bay hình chữ V từ hai phía lướt qua', 'Lách sang cạnh chữ V, đừng đứng trước mũi', K => { K.nghi(1.4); const a = K.R() * TAU; for (let j = 0; j < 2; j++) for (let i = -4; i < 5; i++) { const b = a + j * 1.9, [x, y] = cach(K.p, b + PI, 290 + Math.abs(i) * 34); K.dan(x - Math.sin(b) * i * 42, y + Math.cos(b) * i * 42, b, 235, 3, { cho: 0.5 + j * 0.85 }); } }],
       ['Gương băng song ảnh', 'Từng cặp vùng đối xứng qua bạn nổ lần lượt theo vòng', 'Xoay theo thứ tự nổ, đứng vào cặp vừa tắt', K => { K.nghi(1.8); const a = K.R() * TAU; for (let i = 0; i < 4; i++) for (const b of [0, PI]) K.vung(...cach(K.p, a + b + i * PI / 4, 112), 64, 0.95 + i * 0.32); }]],
+    tonkien: [
+      ['Hổ gầm Tị Thủy', 'Tiếng gầm hình quạt lan theo ba nấc xa dần', 'Vòng ra sau lưng trùm', K => { K.nghi(1.7); for (let i = 0; i < 3; i++) quat(K, K.th, 0.95 - i * 0.22, 180 + i * 130, 0.9 + i * 0.35); }],
+      ['Khăn đỏ kim thiền', 'Để lại chiếc khăn rồi hiện ra bên kia, cả hai chỗ đều nổ', 'Chạy ngang, tránh đường nối hai chỗ', K => { K.nghi(1.7); const { x, y } = K.e, [u, v] = cach(K.p, K.th, 150); K.vung(x, y, 105, 0.95); K.vung(u, v, 88, 1.35, { dich: 1 }); noi(K, x, y, u, v, 22, 1.7); }],
+      ['Tiên phong phá Đổng', 'Gọi ba bộ binh và hai kỵ binh, cắm bốn cọc cờ chặn quanh bạn', 'Lách giữa hai cọc cờ, tránh kỵ binh', K => { K.nghi(1.2); const a = K.R() * TAU; vong(4, (i, b) => K.vung(...cach(K.p, a + b, 95), 46, 1 + i * 0.15)); K.goi(['tot', 'ma', 'tot', 'ma', 'tot']); }]],
+    thaisutu: [
+      ['Song kích đoạt mũ', 'Hai kích ném chéo nhau rồi quay đầu bay về', 'Đứng giữa hai đường kích', K => { K.nghi(1.4); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) K.dan(K.e.x, K.e.y, K.th + s * (0.18 + i * 0.13), 290, 3, { cho: 0.4 + i * 0.1, ve: 1.4 }); }],
+      ['Xạ tiễn ghim tay', 'Bốn mũi tên thật nhanh nhắm thẳng chỗ bạn, xen giữa là vệt đâm dài', 'Bước ngang đều tay, đừng đổi chiều', K => { K.nghi(2.2); for (let i = 0; i < 4; i++) tuTrum(K, 0, 760, i % 2 ? 26 : 14, 0.75, { cho: i * 0.48, bam: K.p }); }],
+      ['Bắc Hải cầu viện', 'Phá vây ba bước, bước nào cũng quét một vành', 'Áp sát chỗ trùm đáp xuống', K => { K.nghi(2.3); const d = Math.max(90, xa(K) * 0.5); for (let i = 1; i < 4; i++) { const [x, y] = cach(K.e, K.th, d * i); K.vung(x, y, 40, 0.5 + i * 0.5, { dich: 1 }); vanh(K, x, y, 62, 140, 0.75 + i * 0.5); } }]],
+    lamong: [
+      ['Áo trắng vượt sông', 'Bốn chiếc thuyền buôn trôi so le từ hai bên, tới nơi thì nổ', 'Chạy dọc giữa hai hàng thuyền', K => { K.nghi(1.5); const a = K.R() * TAU, c = Math.cos(a), n = Math.sin(a); for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, u = 230 * s, v = (i - 1.5) * 82; K.vung(K.p.x + c * u - n * v, K.p.y + n * u + c * v, 52, 1.85 + i * 0.12, troi(s > 0 ? a + PI : a, 150)); } }],
+      ['Đọc sách ba ngày', 'Ba trang sách mở ra lần lượt, trang sau rộng hơn trang trước', 'Lùi dần theo từng trang', K => { K.nghi(1.9); for (let i = 0; i < 3; i++) { const [x, y] = cach(K.e, K.th, 95 + i * 120); vet(K, x - Math.sin(K.th) * (80 + i * 45), y + Math.cos(K.th) * (80 + i * 45), K.th - PI / 2, 160 + i * 90, 46, 0.9 + i * 0.42); } }],
+      ['Úp sọt Kinh Châu', 'Gọi bốn thuẫn binh, hai vòng vây khép lại quanh bạn', 'Ra khỏi vòng trong rồi đợi vòng ngoài nổ', K => { K.nghi(1.4); const { x, y } = K.p; K.vung(x, y, 78, 1); vanh(K, x, y, 140, 215, 1.65); K.goi(['thuan', 'thuan', 'thuan', 'thuan']); }]],
+    tieukieu: [
+      ['Hoa rơi Đồng Tước', 'Cánh hoa rơi thành bốn cánh cung lệch nhau', 'Lách khe theo từng lượt hoa', K => { K.nghi(1.6); for (let j = 0; j < 4; j++) for (let i = -2; i < 3; i++) K.dan(K.e.x, K.e.y, K.th + i * 0.36 + (j % 2) * 0.18, 150 + j * 22, 3.6, { cho: 0.35 + j * 0.3, w: (j % 2 ? 1 : -1) * 0.28 }); }],
+      ['Quạt tròn che trăng', 'Mặt quạt xoay nửa vòng quanh trùm', 'Chạy cùng chiều quạt xoay', K => { K.nghi(1.9); const s = dau(K) * 1.1; quat(K, K.th - s * 1.1, 0.62, 330, 1.7, { xoay: s }); quat(K, K.th - s * 1.1 + PI, 0.62, 330, 1.7, { xoay: s }); }],
+      ['Hương phong mê trận', 'Bảy cơn gió nhỏ trôi loạn quanh bạn', 'Nhìn hướng gió trôi rồi đi ngược lại', K => { K.nghi(1.4); for (let i = 0; i < 7; i++) { const a = K.R() * TAU; K.vung(...cach(K.p, a, 90 + K.R() * 110), 40, 1.4 + i * 0.14, troi(a + PI * (0.6 + K.R() * 0.8), 80)); } }]],
+    manhhoach: [
+      ['Vua voi đất nam', 'Gọi hai lực sĩ và ba con sói, giậm một vòng rộng quanh người', 'Lùi khỏi vòng giậm, dọn sói trước', K => { K.nghi(1.3); K.vung(K.e.x, K.e.y, 165, 1.15); K.goi(['xe', 'soi', 'soi', 'xe', 'soi']); }],
+      ['Chùy gai Tượng Lâm', 'Ba cú bổ chùy đuổi theo bạn, chỗ nào trúng cũng nứt chữ thập', 'Chạy chéo, đừng chạy thẳng hàng', K => { K.nghi(2.4); for (let i = 0; i < 3; i++) { const [x, y] = cach(K.p, K.R() * TAU, i * 45); K.vung(x, y, 60, 0.85 + i * 0.5); for (let j = 0; j < 2; j++) giua(K, { x, y }, i * 0.4 + j * PI / 2, 260, 15, 1.15 + i * 0.5); } }],
+      ['Suối độc Tây Nhĩ', 'Suối độc uốn khúc chảy qua chỗ bạn', 'Bước sang bờ suối, đừng đi dọc dòng', K => { K.nghi(1.5); const a = K.R() * TAU, c = Math.cos(a), n = Math.sin(a); for (let i = 0; i < 12; i++) { const u = (i - 5.5) * 58, v = Math.sin(i * 0.95) * 62; K.vung(K.p.x + c * u - n * v, K.p.y + n * u + c * v, 42, 0.95 + i * 0.1); } }]],
+    chucdung: [
+      ['Dây thừng bắt tướng', 'Hai dây thừng quăng từ trùm, đầu dây thắt lại thành vòng', 'Bước ngang, tránh đầu dây', K => { K.nghi(1.7); const d = xa(K); for (const s of [-1, 1]) { const a = K.th + s * 0.17; tuTrum(K, a, d, 17, 0.9); K.vung(...cach(K.e, a, d), 66, 1.35); } }],
+      ['Hỏa vũ Chúc Dung', 'Múa lửa: tám ngọn lửa chạy vòng tròn quanh bạn', 'Đứng yên ở giữa vòng lửa', K => { K.nghi(1.5); const a = K.R() * TAU, s = dau(K); vong(8, (i, b) => K.vung(...cach(K.p, a + b * s, 128), 47, 0.9 + i * 0.13)); }],
+      ['Năm dao ghim đất', 'Năm phi đao cắm thành hàng, từng con dao nổ bung', 'Chạy về phía dao đã nổ', K => { K.nghi(1.8); const a = K.th + PI / 2; for (let i = -2; i < 3; i++) { const [x, y] = cach(K.p, a, i * 92); K.vung(x, y, 34, 0.8 + (i + 2) * 0.14); vanh(K, x, y, 34, 74, 1.4 + (i + 2) * 0.14); } }]],
+    tatu: [
+      ['Chén rượu cắt đôi', 'Một vệt xẻ đôi màn hình, nửa bên này nổ rồi tới nửa bên kia', 'Đứng xa đường xẻ, rồi đổi sang nửa vừa nổ', K => { K.nghi(2); const { x, y } = K.p, a = K.R() * TAU; giua(K, { x, y }, a, 760, 20, 0.85); for (const s of [-1, 1]) giua(K, { x, y }, a, 640, 62, s < 0 ? 1.4 : 2.1, { le: s * 84 }); }],
+      ['Hóa dê lẫn bầy', 'Biến mất rồi hiện ra ở một trong ba chỗ', 'Đứng xa cả ba chỗ', K => { K.nghi(1.8); const a = K.R() * TAU, that = K.R() * 3 | 0; vong(3, (i, b) => K.vung(...cach(K.p, a + b, 120), 84, 1.15 + i * 0.2, i === that ? { dich: 1 } : null)); }],
+      ['Bùa âm dương', 'Hai nửa âm dương quay quanh bạn rồi chập lại', 'Ra ngoài trước khi hai nửa chập', K => { K.nghi(1.7); const { x, y } = K.p, a = K.R() * TAU; for (const s of [0, PI]) for (let i = 0; i < 5; i++) K.vung(x + Math.cos(a + s + i * 0.5) * (150 - i * 26), y + Math.sin(a + s + i * 0.5) * (150 - i * 26), 44, 0.95 + i * 0.22); }]],
+    hoahung: [
+      ['Chém tướng trước trận', 'Một nhát bổ dọc rất rộng, rồi hai nhát chẻ hai bên', 'Bước ngang thật xa, đừng dừng giữa đường', K => { K.nghi(1.9); tuTrum(K, K.th, 440, 58, 1.1); for (const s of [-1, 1]) tuTrum(K, K.th + s * 0.42, 440, 26, 1.75); }],
+      ['Đêm cướp trại Lương Đông', 'Gọi ba kỵ binh và hai cảm tử quân, rồi trùm lao tới', 'Tránh cảm tử quân, bước ngang khi trùm lao', K => { K.goi(['ma', 'camtu', 'ma', 'camtu', 'ma']); K.lao(1, 0.95); }],
+      ['Đao lớn Quan Tây', 'Đao quay trọn một vòng, nửa trong trước, nửa ngoài sau', 'Đứng ngoài trước, nổ xong thì vào sát', K => { K.nghi(1.8); K.vung(K.e.x, K.e.y, 135, 0.95); vanh(K, K.e.x, K.e.y, 135, 285, 1.65); }]],
+    truongcap: [
+      ['Bướm vờn hoa', 'Bay lượn chữ chi tới chỗ bạn, để lại ba vết vuốt', 'Đứng yên tới khi thấy đường, rồi bước ngang', K => { K.nghi(2); const d = (xa(K) + 60) / 4; for (let i = 1; i < 5; i++) { const [x, y] = cach(K.e, K.th, d * i), s = (i % 2 ? 1 : -1) * 70; K.vung(x - Math.sin(K.th) * s, y + Math.cos(K.th) * s, 52, 0.55 + i * 0.28, i === 4 ? { dich: 1 } : null); } }],
+      ['Trảo ảnh ba hàng', 'Ba bộ vuốt cào chéo qua chỗ bạn, mỗi bộ ba vệt sát nhau', 'Lùi khỏi chỗ cào, không chui giữa các vệt', K => { K.nghi(2); for (let i = 0; i < 3; i++) for (let j = -1; j < 2; j++) giua(K, K.p, K.th + 0.8 * (i % 2 ? 1 : -1), 300, 14, 0.78, { cho: i * 0.55, bam: K.p, giua: 1, le: j * 34 }); }],
+      ['Nhai Đình chặn suối', 'Đá chặn kín một nửa quanh bạn, nửa kia để trống', 'Nhìn nửa trống rồi chạy sang', K => { K.nghi(1.5); const a = K.R() * TAU; for (let i = 0; i < 9; i++) K.vung(...cach(K.p, a + (i % 5 - 2) * 0.62, i < 5 ? 78 : 168), i < 5 ? 48 : 62, 1.15 + (i > 4 ? 0.3 : 0)); }]],
+    chanco: [
+      ['Sáo ngọc ba cung', 'Ba cung âm bay ra, cung giữa lượn trái, hai cung bên lượn phải', 'Đi vòng, lách giữa hai cung', K => { K.nghi(1.6); for (let j = 0; j < 3; j++) for (let i = -3; i < 4; i++) K.dan(K.e.x, K.e.y, K.th + i * 0.25, 175, 3.4, { cho: 0.35 + j * 0.5, w: j % 2 ? 0.42 : -0.42 }); }],
+      ['Bước sen trên sóng', 'Bảy đóa sen nở theo bước chân, đi quanh bạn rồi khép vào', 'Thoát qua chỗ sen chưa nở', K => { K.nghi(1.6); const a = K.R() * TAU; for (let i = 0; i < 7; i++) K.vung(...cach(K.p, a + i * 0.9, 175 - i * 22), 50, 0.9 + i * 0.17); }],
+      ['Nước Lạc dâng', 'Nước dâng thành vành từ xa thu về phía bạn, chừa tâm', 'Đứng yên ở tâm', K => { K.nghi(1.7); const { x, y } = K.p; for (let i = 0; i < 3; i++) vanh(K, x, y, 210 - i * 72, 282 - i * 72, 0.95 + i * 0.4); }]],
+    giahu: [
+      ['Kế độc Uyển Thành', 'Khói độc dưới chân bạn, bốn vũng nữa chờ ở bốn đường chéo', 'Thoát theo hàng dọc hoặc hàng ngang', K => { K.nghi(1.5); const { x, y } = K.p; K.vung(x, y, 96, 1); vong(4, (i, a) => K.vung(x + Math.cos(a + PI / 4) * 172, y + Math.sin(a + PI / 4) * 172, 74, 1.35)); }],
+      ['Phản gián trong quân', 'Gọi bốn bộ binh và một phù thủy, khói độc trôi theo hai hàng', 'Hạ phù thủy trước, đi ngược chiều khói', K => { K.nghi(1.2); const a = K.R() * TAU; for (const s of [-1, 1]) for (let i = -1; i < 2; i++) K.vung(K.p.x + Math.cos(a) * i * 100 - Math.sin(a) * 105 * s, K.p.y + Math.sin(a) * i * 100 + Math.cos(a) * 105 * s, 44, 1.6, troi(a, 70 * s)); K.goi(['tot', 'tot', 'phuthuy', 'tot', 'tot']); }],
+      ['Mặt nạ hai mặt', 'Trước mặt nổ, sau lưng nổ, rồi hai bên hông cùng nổ', 'Đứng bên hông trùm, nổ xong thì ra trước', K => { K.nghi(1.9); quat(K, K.th, 0.78, 330, 0.95); quat(K, K.th + PI, 0.78, 330, 0.95); for (const s of [-1, 1]) quat(K, K.th + s * PI / 2, 0.78, 330, 1.65); }]],
+    khuongduy: [
+      ['Đấu trí Thiên Thủy', 'Thương đâm bốn góc quanh bạn rồi đâm thẳng vào giữa', 'Đứng giữa lúc đầu, rồi bước ngang', K => { K.nghi(1.8); const { x, y } = K.p, a = K.R() * TAU; vong(4, (i, b) => { const [u, v] = cach({ x, y }, a + b, 130); vet(K, u, v, a + b + PI / 2, 150, 23, 0.95 + i * 0.12); }); tuTrum(K, K.th, xa(K) + 140, 32, 1.75); }],
+      ['Gạt tên bắn trả', 'Tên bay ngược từ quanh bạn về phía trùm', 'Nhìn khe giữa hai mũi, đừng đứng thẳng hàng với trùm', K => { K.nghi(1.4); for (let i = -4; i < 5; i++) { const [x, y] = cach(K.p, K.th + i * 0.3, 230); K.dan(x, y, Math.atan2(K.e.y - y, K.e.x - x), 255, 2.3, { cho: 0.75 + Math.abs(i) * 0.1 }); } }],
+      ['Kỳ lân vượt núi', 'Nhảy hai bước dài rồi thương tỏa bảy hướng', 'Chạy ngang, rồi đứng giữa hai mũi thương', K => { K.nghi(2.2); const d = xa(K), [x, y] = cach(K.e, K.th, d); K.vung(...cach(K.e, K.th, d / 2), 62, 0.8, { dich: 1 }); K.vung(x, y, 74, 1.2, { dich: 1 }); vong(7, (i, b) => vet(K, x, y, K.th + b + 0.22, 300, 17, 1.95)); }]],
   };
   const tin = ma => { const i = 'abc'.indexOf(ma[0]), c = ma.slice(2); return i < 0 ? ['', ...NE[c]] : RI[c][i].slice(0, 3); }; // mã chiêu -> [tên, mô tả, cách né]; chiêu tủ thì tên để trống, lấy theo bản Tối thượng
   root.TrumTu = { NE, RA, RI, tin };
